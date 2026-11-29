@@ -159,8 +159,19 @@ tr.click{cursor:pointer}
 .pickrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);width:100%;text-align:left;cursor:pointer;color:var(--tx2);font:inherit}
 .pickrow:hover{border-color:#2E3C36}.pickrow.on{border-color:var(--em);background:#0F1F18}
 .skel{color:var(--mut2);padding:40px;text-align:center}
+/* phone shell: hidden on computers */
+.ptop,.tabbar{display:none}
 @media (max-width:760px){
-  .main{padding:20px 16px 48px}.side{padding:16px}.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side{display:none}
+  .ptop{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;width:100%;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#0B0F0E;box-shadow:0 1px 0 #1A2320}
+  .ptop-r{margin-left:auto;display:flex;align-items:center;gap:10px}.ptop .sync{font-size:11px;max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0B0F0E;box-shadow:0 -1px 0 #1A2320;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:#7E8D86;text-decoration:none;font-size:10.5px}
+  .tabbar a.on{color:#3DDC97}
+  .tabbar a.tb-pri svg{background:#3DDC97;color:#06120D;border-radius:12px;padding:6px;width:34px;height:34px;margin-top:-4px}
+  .main{padding:16px 14px calc(96px + env(safe-area-inset-bottom));flex-basis:100%}
+  .morerow{display:flex;align-items:center;gap:14px;padding:16px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line);font-size:16px}.morerow span:first-of-type{flex:1}
+  .side{padding:16px}.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g2.stack,.g3.stack{grid-template-columns:1fr}.span3,.span2{grid-column:1/-1}
   .head h1{font-size:26px}
 }
@@ -570,6 +581,7 @@ function paintSync() {
   else if (S.syncErr && S.syncErr.code === 'revoked') { dot = 'bad'; txt = 'Access changed — reload'; }
   else { txt = 'Synced · live on every device'; }
   el.innerHTML = `<span class="dot ${dot}"></span>${esc(txt)}`;
+  const ph = $('#syncline-p'); if (ph) { ph.innerHTML = `<span class="dot ${dot}"></span>${esc(dot ? txt.split(' — ')[0] : 'Synced')}`; }
 }
 // ── system log (developer maintenance) ────────────────────────────
 // Errors from this app and from the Firebase backend land in the shared `syslog` collection.
@@ -689,6 +701,12 @@ function lockScreen() {
 // ── shell ─────────────────────────────────────────────────────────
 const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
+/* Phone "More" tab: the rest of the sidebar as big rows. */
+function pMore(member) {
+  const rest = NAV.filter(([k]) => !['dashboard', 'inventory', 'money'].includes(k) && (k !== 'settings' || !member));
+  return head('Everything else in the vault.', 'More') + `<section class="card" style="overflow:hidden">${rest.map(([k, l, i]) => `<a class="morerow" href="#/${k}">${ic(i)}<span>${l}</span><span class="mut2">›</span></a>`).join('')}</section>
+    <section class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(ownerName(S.owner))}</span><button class="btn" data-act="lock">${ic('lock', 15)}Lock</button></section>`;
+}
 function shell() {
   const requested = S.route.page; const p = requested === 'settings' && !isOwnerProfile(S.owner) ? 'dashboard' : requested; const on = NAV_ALIAS[p] || p; const o = S.owner; const member = !isOwnerProfile(o);
   const side = `<aside class="side">
@@ -701,7 +719,13 @@ function shell() {
   const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
-  return `<div class="shell">${side}<main class="main">${notLive}${loading || (PAGES[p] || pDashboard)()}</main></div>`;
+  // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
+  const tabs = [['dashboard', 'Home', 'dash'], ['inventory', 'Inventory', 'box'], ['intake', 'Intake', 'plus'], ['money', 'Money', 'wallet'], ['more', 'More', 'sliders']];
+  const tabOn = k => k === 'intake' ? p === 'intake' : k === 'inventory' ? on === 'inventory' && p !== 'intake' : k === 'more' ? !['dashboard', 'inventory', 'money', 'intake', 'item', 'sell'].includes(p) : on === k;
+  const phone = `<header class="ptop"><span class="gem" style="color:#3DDC97">${ic('gem', 18, 1.6)}</span><span style="font-weight:600">Obsidian Gadget</span><span class="ptop-r"><span class="sync" id="syncline-p"></span><button class="btn sm" data-act="lock" aria-label="Lock">${ic('lock', 15)}</button></span></header>
+    <nav class="tabbar">${tabs.map(([k, l, i]) => `<a href="#/${k}" class="${k === 'intake' ? 'tb-pri ' : ''}${tabOn(k) ? 'on' : ''}" aria-label="${l}">${ic(i, k === 'intake' ? 22 : 20, k === 'intake' ? 2.2 : 1.8)}<span>${l}</span></a>`).join('')}</nav>`;
+  const page = p === 'more' ? pMore(member) : (PAGES[p] || pDashboard)();
+  return `<div class="shell">${side}${phone}<main class="main">${notLive}${loading || page}</main></div>`;
 }
 const head = (sub, title, acts = '', eyebrow = '') => `<header class="head"><div>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : `<div class="sm mut2" style="font-size:13px">${sub}</div>`}<h1>${title}</h1>${eyebrow && sub ? `<div class="mut2" style="font-size:14px;margin-top:6px">${sub}</div>` : ''}</div><div class="acts">${acts}</div></header>`;
 
