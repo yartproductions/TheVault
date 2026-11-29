@@ -6,7 +6,7 @@ const { FieldValue, getFirestore } = require('firebase-admin/firestore');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const { HttpsError, onCall, onRequest } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
-const { vaultSku, listingUnits } = require('./sku');
+const { vaultSku, listingUnits, ebaySkuFor } = require('./sku');
 const orders = require('./orders');
 const listing = require('./listing');
 const photos = require('./photos');
@@ -1459,26 +1459,39 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   if (!inStock.length) throw new HttpsError('failed-precondition', 'No units in stock for this listing.');
   const policies = { fulfillment: settings.fulfillmentPolicyId, payment: settings.paymentPolicyId, returns: (gen.ebay || {}).ebay_returns_accepted === 'No' && settings.noReturnPolicyId ? settings.noReturnPolicyId : settings.returnPolicyId };
 
+  // eBay's SKU (custom label) is the Vault code plus the storage location. A live listing keeps the SKU
+  // it went up with (eBay can't rename one); anything not live yet takes the current location.
+  const prev = packet.ebay || {};
+  const prevSku = prev.sku || sku;
+  const liveNow = prev.status === 'ACTIVE' && !!prev.listingId;
+  const eSku = liveNow ? prevSku : ebaySkuFor(sku, item.bin);
+  let staleOfferId = prev.offerId || '';
+  if (!liveNow && prevSku !== eSku) {
+    // Drop the old, unpublished or ended inventory item (and its offers) so only the new label exists.
+    await ebaySell('DELETE', `/sell/inventory/v1/inventory_item/${encodeURIComponent(prevSku)}`).catch(e => { if (e.status !== 404) throw e; });
+    staleOfferId = '';
+  }
+
   const pictures = await ebayPictures(itemRef, packet);
   const itemBody = ebaysell.inventoryItem({ gen, quantity: inStock.length, photos: pictures, aspects: d.aspects, packageInfo: packet.package || null });
   try {
-    await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(sku)}`, itemBody);
+    await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(eSku)}`, itemBody);
   } catch (error) {
     // 25001 is eBay's catch-all; it is sometimes momentary, so try once more before giving up.
     if (!(error.ebayErrors || []).some(e => e.errorId === 25001)) throw error;
     await new Promise(r => setTimeout(r, 2000));
-    try { await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(sku)}`, itemBody); }
+    try { await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(eSku)}`, itemBody); }
     catch (again) {
       const summary = { title: itemBody.product.title, condition: itemBody.condition, aspects: itemBody.product.aspects, pictures: itemBody.product.imageUrls.length, package: itemBody.packageWeightAndSize || null, conditionDescriptionChars: (itemBody.conditionDescription || '').length };
-      await writeSyslog('error', 'ebayPublish', `eBay inventory item refused for ${sku}`, JSON.stringify(summary).slice(0, 3000));
+      await writeSyslog('error', 'ebayPublish', `eBay inventory item refused for ${eSku}`, JSON.stringify(summary).slice(0, 3000));
       throw again;
     }
   }
   const descriptionHtml = ebaysell.descriptionHtml(gen, { photos: pictures, standardWear: true });
-  const offerBody = ebaysell.offer({ sku, categoryId: d.category.id, price, quantity: inStock.length, policies, locationKey: settings.locationKey, descriptionHtml });
-  let offerId = (packet.ebay || {}).offerId || '';
+  const offerBody = ebaysell.offer({ sku: eSku, categoryId: d.category.id, price, quantity: inStock.length, policies, locationKey: settings.locationKey, descriptionHtml });
+  let offerId = staleOfferId;
   if (!offerId) {
-    const existing = await ebaySell('GET', `/sell/inventory/v1/offer?sku=${encodeURIComponent(sku)}&marketplace_id=EBAY_US`).catch(() => ({}));
+    const existing = await ebaySell('GET', `/sell/inventory/v1/offer?sku=${encodeURIComponent(eSku)}&marketplace_id=EBAY_US`).catch(() => ({}));
     offerId = ((existing.offers || [])[0] || {}).offerId || '';
   }
   if (offerId) await ebaySell('PUT', `/sell/inventory/v1/offer/${offerId}`, offerBody);
@@ -1491,7 +1504,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
     catch (error) {
       // An item first saved with half a Brand/MPN pair can keep it on eBay's side; start that SKU over once.
       if (!/BrandMPN/i.test(error.message)) throw error;
-      const itemPath = `/sell/inventory/v1/inventory_item/${encodeURIComponent(sku)}`;
+      const itemPath = `/sell/inventory/v1/inventory_item/${encodeURIComponent(eSku)}`;
       try {
         await ebaySell('DELETE', itemPath).catch(e => { if (e.status !== 404) throw e; });
         await ebaySell('PUT', itemPath, itemBody);
@@ -1499,7 +1512,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
         listingId = await publish(offerId);
       } catch (again) {
         const p = itemBody.product;
-        await writeSyslog('error', 'ebayPublish', `eBay publish refused for ${sku}`, JSON.stringify({ category: d.category, brand: p.brand || null, mpn: p.mpn || null, aspects: p.aspects, condition: itemBody.condition, error: again.message }).slice(0, 3000));
+        await writeSyslog('error', 'ebayPublish', `eBay publish refused for ${eSku}`, JSON.stringify({ category: d.category, brand: p.brand || null, mpn: p.mpn || null, aspects: p.aspects, condition: itemBody.condition, error: again.message }).slice(0, 3000));
         await itemRef.set({ packet: { ebay: { ...(packet.ebay || {}), offerId, status: 'UNPUBLISHED' } } }, { merge: true });
         throw again;
       }
@@ -1507,7 +1520,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   }
 
   const now = new Date().toISOString();
-  const ebay = { offerId, listingId, url: ebaysell.listingUrl(ebayEnv(), listingId), status: 'ACTIVE', categoryId: d.category.id, categoryName: d.category.name, quantity: inStock.length, price, publishedAt: (packet.ebay || {}).publishedAt || now, updatedAt: now, seller: settings.seller || '' };
+  const ebay = { offerId, listingId, url: ebaysell.listingUrl(ebayEnv(), listingId), status: 'ACTIVE', categoryId: d.category.id, categoryName: d.category.name, quantity: inStock.length, price, publishedAt: (packet.ebay || {}).publishedAt || now, updatedAt: now, seller: settings.seller || '', sku: eSku };
   const batch = db.batch();
   batch.set(itemRef, { packet: { ebay, units, ebayCheck: { at: now, categoryId: d.category.id, categoryName: d.category.name, missing: [], filled: d.filled, problems: [] } } }, { merge: true });
   inStock.forEach(code => batch.set(db.doc(`items/${code}`), code === sku ? { status: 'list', updatedAt: now } : { status: 'list', updatedAt: now, listedIn: sku }, { merge: true }));
@@ -1551,7 +1564,7 @@ async function ebaySyncStock(sku) {
   if (!e.offerId || e.status !== 'ACTIVE') return null;
   const { inStock } = await resolveUnits(sku, packet, item);
   if (!inStock.length) return ebayEndListing(sku, 'sold out');
-  await ebaySell('POST', '/sell/inventory/v1/bulk_update_price_quantity', { requests: [{ sku, shipToLocationAvailability: { quantity: inStock.length }, offers: [{ offerId: e.offerId, availableQuantity: inStock.length }] }] });
+  await ebaySell('POST', '/sell/inventory/v1/bulk_update_price_quantity', { requests: [{ sku: e.sku || sku, shipToLocationAvailability: { quantity: inStock.length }, offers: [{ offerId: e.offerId, availableQuantity: inStock.length }] }] });
   await snap.ref.set({ packet: { ebay: { ...e, quantity: inStock.length, updatedAt: new Date().toISOString() } } }, { merge: true });
   return { quantity: inStock.length };
 }
@@ -1568,13 +1581,14 @@ async function bookEbayOrder(order, feePct) {
     if ((await t.get(marker)).exists) return { sales: [], skus: [], duplicate: true };
     const picks = [];
     for (const l of lines) {
-      const mainSnap = await t.get(db.doc(`items/${l.sku}`));
+      if (!l.code) { picks.push({ ...l, picked: [], reason: 'not a Vault SKU' }); continue; }
+      const mainSnap = await t.get(db.doc(`items/${l.code}`));
       if (!mainSnap.exists) { picks.push({ ...l, picked: [], reason: 'listing not in the Vault' }); continue; }
       const main = mainSnap.data();
-      const units = [{ code: l.sku, ...main }];
-      for (const code of listingUnits(l.sku, (main.packet || {}).units).filter(c => c !== l.sku)) {
+      const units = [{ code: l.code, ...main }];
+      for (const code of listingUnits(l.code, (main.packet || {}).units).filter(c => c !== l.code)) {
         const u = await t.get(db.doc(`items/${code}`));
-        if (u.exists && (!u.data().listedIn || u.data().listedIn === l.sku)) units.push({ code, ...u.data() });
+        if (u.exists && (!u.data().listedIn || u.data().listedIn === l.code)) units.push({ code, ...u.data() });
       }
       const taken = new Set(picks.flatMap(p => p.picked));
       const picked = orders.pickUnits(units.filter(u => !taken.has(u.code)), l.qty);
@@ -1602,7 +1616,7 @@ async function bookEbayOrder(order, feePct) {
     }
     if (soldCount) for (const k of ['SL', 'TX']) t.set(db.doc(`counters/${k}`), { n: counters[k] });
     t.set(marker, { date, buyer, sales: sales.map(x => x.sl), items: sales.map(x => x.code), problems: picks.filter(p => p.reason).map(p => ({ sku: p.sku, qty: p.qty, reason: p.reason })), receivedAt: now });
-    return { sales, skus: [...new Set(picks.filter(p => p.picked.length).map(p => p.sku))], problems: picks.filter(p => p.reason) };
+    return { sales, skus: [...new Set(picks.filter(p => p.picked.length).map(p => p.code))], problems: picks.filter(p => p.reason) };
   });
 }
 

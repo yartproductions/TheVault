@@ -91,3 +91,9 @@ test('orders: paid lines with Vault SKUs, cancelled orders skipped, fees', () =>
   assert.match(E.consentUrl('production', 'id', 'Ru-Name', 'st'), /^https:\/\/auth\.ebay\.com\/oauth2\/authorize\?client_id=id&redirect_uri=Ru-Name&response_type=code&scope=.*sell\.inventory/);
   assert.equal(E.listingUrl('sandbox', '123'), 'https://www.sandbox.ebay.com/itm/123');
 });
+
+test('order lines find the Vault code inside a location SKU', () => {
+  const lines = E.orderLines({ orderPaymentStatus: 'PAID', lineItems: [{ sku: 'VR-00043-A-01', quantity: 1, lineItemCost: { value: '319.99' } }] });
+  assert.equal(lines[0].sku, 'VR-00043-A-01');
+  assert.equal(lines[0].code, 'VR-00043');
+});

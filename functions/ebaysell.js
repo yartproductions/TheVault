@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const listing = require('./listing');
+const { vaultCodeOf } = require('./sku');
 
 const ENV = {
   production: { api: 'https://api.ebay.com', auth: 'https://auth.ebay.com', web: 'https://www.ebay.com' },
@@ -208,7 +209,8 @@ function orderLines(order) {
     const qty = Math.max(0, Number(l.quantity) || 0);
     const total = Number((l.lineItemCost || {}).value) || 0;
     const ship = Number(((l.deliveryCost || {}).shippingCost || {}).value) || 0;
-    return { sku: String(l.sku || '').trim(), qty, price: qty ? +(total / qty).toFixed(2) : 0, shipping: qty ? +(ship / qty).toFixed(2) : 0, lineItemId: l.lineItemId };
+    const sku = String(l.sku || '').trim();
+    return { sku, code: vaultCodeOf(sku), qty, price: qty ? +(total / qty).toFixed(2) : 0, shipping: qty ? +(ship / qty).toFixed(2) : 0, lineItemId: l.lineItemId };
   }).filter(l => l.sku && l.qty);
 }
 const ebayFee = (price, shipping, feePct) => +(((Number(price) || 0) + (Number(shipping) || 0)) * (Number(feePct) || 13.25) / 100 + 0.30).toFixed(2);
