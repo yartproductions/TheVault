@@ -64,6 +64,17 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // ── notification subscriptions: each person manages only their own devices; only the backend reads them all ──
+    match /pushSubs/{id} {
+      allow read, delete: if isVaultUser() && resource.data.uid == request.auth.uid;
+      allow create, update: if isVaultUser()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.matches('https://.*')
+        && request.resource.data.keys is map
+        && request.resource.data.size() <= 12;
+    }
+
     // ── activity log: members can only append entries; owners can do anything ──
     match /activity/{id} {
       allow read: if isVaultUser();

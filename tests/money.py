@@ -10,6 +10,8 @@ ok = []
 def check(n, c, d=''):
     ok.append(bool(c)); print(('PASS ' if c else 'FAIL ') + n + (f'  [{d}]' if d and not c else ''))
 site = Path(tempfile.mkdtemp()); shutil.copy(ROOT / 'index.html', site / 'index.html')
+for f in ['sw.js', 'manifest.webmanifest']: shutil.copy(ROOT / f, site / f)
+shutil.copytree(ROOT / 'icons', site / 'icons')
 (site / 'config.js').write_text("window.VAULT_CONFIG={photos:'firestore',firebase:null,test:true};")
 H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site)); H.log_message = lambda *a: None
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -88,6 +90,12 @@ with sync_playwright() as p:
     check('More lists the rest: Master Vault, Market, Customers, Bookkeeping, Activity, Settings', all(x in pg.inner_text('main') for x in ['Master Vault', 'Market', 'Customer Vault', 'Bookkeeping', 'Activity', 'Settings']))
     pg.click('.morerow[href="#/books"]'); pg.wait_for_timeout(400)
     check('…and opens them', 'Bookkeeping' in pg.inner_text('main'))
+    # Home Screen install + notifications panel
+    check('installable: manifest, Home Screen icon and full-screen tags', pg.locator('link[rel="manifest"]').count() == 1 and pg.locator('link[rel="apple-touch-icon"]').count() == 1 and pg.locator('meta[name="apple-mobile-web-app-capable"]').count() == 1)
+    man = pg.evaluate("fetch('manifest.webmanifest').then(r=>r.json())")
+    check('the manifest opens full screen with the Vault icon', man['display'] == 'standalone' and man['short_name'] == 'Vault' and len(man['icons']) == 2, man)
+    pg.goto(url + '#/money'); pg.wait_for_timeout(500)
+    check('Money shows the Notifications panel (local mode explains it needs live sync)', 'Notifications' in pg.inner_text('main') and 'live sync' in pg.inner_text('main'))
     check('no page errors', not errors, errors)
     b.close()
 srv.shutdown(); print(f'\n{sum(ok)}/{len(ok)} passed'); sys.exit(0 if all(ok) else 1)
