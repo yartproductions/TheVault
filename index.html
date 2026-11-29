@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Obsidian Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vault">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B0F0E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <script src="config.js?v=photo-cleanup-20261104"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -159,8 +166,19 @@ tr.click{cursor:pointer}
 .pickrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);width:100%;text-align:left;cursor:pointer;color:var(--tx2);font:inherit}
 .pickrow:hover{border-color:#2E3C36}.pickrow.on{border-color:var(--em);background:#0F1F18}
 .skel{color:var(--mut2);padding:40px;text-align:center}
+/* phone shell: hidden on computers */
+.ptop,.tabbar{display:none}
 @media (max-width:760px){
-  .main{padding:20px 16px 48px}.side{padding:16px}.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .side{display:none}
+  .ptop{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;width:100%;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#0B0F0E;box-shadow:0 1px 0 #1A2320}
+  .ptop-r{margin-left:auto;display:flex;align-items:center;gap:10px}.ptop .sync{font-size:11px;max-width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0B0F0E;box-shadow:0 -1px 0 #1A2320;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:#7E8D86;text-decoration:none;font-size:10.5px}
+  .tabbar a.on{color:#3DDC97}
+  .tabbar a.tb-pri svg{background:#3DDC97;color:#06120D;border-radius:12px;padding:6px;width:34px;height:34px;margin-top:-4px}
+  .main{padding:16px 14px calc(96px + env(safe-area-inset-bottom));flex-basis:100%}
+  .morerow{display:flex;align-items:center;gap:14px;padding:16px;color:inherit;text-decoration:none;border-bottom:1px solid var(--line);font-size:16px}.morerow span:first-of-type{flex:1}
+  .side{padding:16px}.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g2.stack,.g3.stack{grid-template-columns:1fr}.span3,.span2{grid-column:1/-1}
   .head h1{font-size:26px}
 }
@@ -427,8 +445,8 @@ async function write(fn, label) {
   } finally { S.pending--; paintSync(); }
 }
 const ref = p => S.db.doc(p);
-/* Patch one nested field without wiping its siblings. Firestore's update() replaces a whole map when given a
-   nested object, so in Firebase mode use a dotted field path; the local store deep-merges nested objects. */
+/* Patch one nested field: a dotted path in Firebase mode, a nested object for the local store (which deep-merges).
+   (The Firebase wrapper's update() also flattens nested objects itself, so both forms are safe there.) */
 const fieldPatch = (path, v) => S.mode === 'firebase' ? { [path]: v } : path.split('.').reduceRight((acc, k) => ({ [k]: acc }), v);
 
 // Record codes — atomic counters so two devices never get the same number
@@ -570,6 +588,7 @@ function paintSync() {
   else if (S.syncErr && S.syncErr.code === 'revoked') { dot = 'bad'; txt = 'Access changed — reload'; }
   else { txt = 'Synced · live on every device'; }
   el.innerHTML = `<span class="dot ${dot}"></span>${esc(txt)}`;
+  const ph = $('#syncline-p'); if (ph) { ph.innerHTML = `<span class="dot ${dot}"></span>${esc(dot ? txt.split(' — ')[0] : 'Synced')}`; }
 }
 // ── system log (developer maintenance) ────────────────────────────
 // Errors from this app and from the Firebase backend land in the shared `syslog` collection.
@@ -689,6 +708,13 @@ function lockScreen() {
 // ── shell ─────────────────────────────────────────────────────────
 const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
+/* Phone "More" tab: the rest of the sidebar as big rows. */
+function pMore(member) {
+  const rest = NAV.filter(([k]) => !['dashboard', 'inventory', 'money'].includes(k) && (k !== 'settings' || !member));
+  return head('Everything else in the vault.', 'More') + `<section class="card" style="overflow:hidden">${rest.map(([k, l, i]) => `<a class="morerow" href="#/${k}">${ic(i)}<span>${l}</span><span class="mut2">›</span></a>`).join('')}</section>
+    ${notifCard()}
+    <section class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(ownerName(S.owner))}</span><button class="btn" data-act="lock">${ic('lock', 15)}Lock</button></section>`;
+}
 function shell() {
   const requested = S.route.page; const p = requested === 'settings' && !isOwnerProfile(S.owner) ? 'dashboard' : requested; const on = NAV_ALIAS[p] || p; const o = S.owner; const member = !isOwnerProfile(o);
   const side = `<aside class="side">
@@ -701,7 +727,13 @@ function shell() {
   const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
-  return `<div class="shell">${side}<main class="main">${notLive}${loading || (PAGES[p] || pDashboard)()}</main></div>`;
+  // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
+  const tabs = [['dashboard', 'Home', 'dash'], ['inventory', 'Inventory', 'box'], ['intake', 'Intake', 'plus'], ['money', 'Money', 'wallet'], ['more', 'More', 'sliders']];
+  const tabOn = k => k === 'intake' ? p === 'intake' : k === 'inventory' ? on === 'inventory' && p !== 'intake' : k === 'more' ? !['dashboard', 'inventory', 'money', 'intake', 'item', 'sell'].includes(p) : on === k;
+  const phone = `<header class="ptop"><span class="gem" style="color:#3DDC97">${ic('gem', 18, 1.6)}</span><span style="font-weight:600">Obsidian Gadget</span><span class="ptop-r"><span class="sync" id="syncline-p"></span><button class="btn sm" data-act="lock" aria-label="Lock">${ic('lock', 15)}</button></span></header>
+    <nav class="tabbar">${tabs.map(([k, l, i]) => `<a href="#/${k}" class="${k === 'intake' ? 'tb-pri ' : ''}${tabOn(k) ? 'on' : ''}" aria-label="${l}">${ic(i, k === 'intake' ? 22 : 20, k === 'intake' ? 2.2 : 1.8)}<span>${l}</span></a>`).join('')}</nav>`;
+  const page = p === 'more' ? pMore(member) : (PAGES[p] || pDashboard)();
+  return `<div class="shell">${side}${phone}<main class="main">${notLive}${loading || page}</main></div>`;
 }
 const head = (sub, title, acts = '', eyebrow = '') => `<header class="head"><div>${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : `<div class="sm mut2" style="font-size:13px">${sub}</div>`}<h1>${title}</h1>${eyebrow && sub ? `<div class="mut2" style="font-size:14px;margin-top:6px">${sub}</div>` : ''}</div><div class="acts">${acts}</div></header>`;
 
@@ -800,6 +832,7 @@ function pMoney() {
     <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Coming up</h2>
       ${dl.map(d => { const n = daysTo(d.date); return `<div class="mdl ${n <= 14 ? 'soon' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">${esc(d.title)}</span><span class="mono sm" style="white-space:nowrap">${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days'}</span></div><div class="sm mut2">${fmtShort(d.date)} · ${esc(d.what)}</div>${owner ? `<button class="btn sm" data-act="moneyDone" data-key="${esc(d.key)}">Done</button>` : ''}</div>`; }).join('')}
       <div class="sm mut2">Check dates and amounts with your accountant. Done items disappear.</div></section>
+    ${notifCard()}
     <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Per person</h2>
       ${ppl.map((p, i) => `<div class="row"><span>${esc(p)}</span><span class="mono sm mut2">share ${money0(Math.max(0, st.profit) / ppl.length)} · paid ${money0(paidBy[i])}</span></div>`).join('')}
       <div class="sm mut2">Tax on each share is owed whether or not it's paid out — that's what the jar is for (about ${money0(st.buckets[0].need / ppl.length)} each right now).</div></section>
@@ -809,6 +842,47 @@ function pMoney() {
     </div></div>`;
 }
 if ((window.VAULT_CONFIG || {}).test) window.__vault = { S, moneyState, moneyCfg, moneyDeadlines };   // test hook, off in real configs
+/* NOTIFICATIONS (Web Push). On iPhone this works once the Vault is added to the Home Screen and opened from
+   there (iOS 16.4+). Each person turns it on per device; the server sends sales, payouts, deadlines, returns. */
+const PUSH_KINDS = [['sale', 'Every sale, with profit'], ['payout', 'Payouts unlocked'], ['deadline', 'Tax deadlines & bills'], ['returns', 'Returns & cases']];
+const pushEnv = () => {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const support = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  return { ios, standalone, support };
+};
+async function pushSubId(endpoint) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint)); return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join(''); }
+const b64uBytes = s => { const p = s.replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(p + '='.repeat((4 - p.length % 4) % 4)); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+async function pushRefresh() {
+  const env = pushEnv(); S.push = S.push || {};
+  if (S.mode !== 'firebase') { S.push.state = 'local'; return renderSoon(); }
+  if (env.ios && !env.standalone) { S.push.state = 'home'; return renderSoon(); }
+  if (!env.support) { S.push.state = 'unsupported'; return renderSoon(); }
+  if (Notification.permission === 'denied') { S.push.state = 'denied'; return renderSoon(); }
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js'); const sub = await reg.pushManager.getSubscription();
+    if (!sub) { S.push.state = 'off'; return renderSoon(); }
+    const id = await pushSubId(sub.endpoint); const snap = await ref('pushSubs/' + id).get();
+    S.push = { state: snap.exists ? 'on' : 'off', id, prefs: snap.exists ? (snap.data().prefs || {}) : {} };
+  } catch (e) { S.push.state = 'off'; }
+  renderSoon();
+}
+function notifCard() {
+  const P = S.push || {}, st = P.state;
+  if (!st) { setTimeout(pushRefresh, 0); S.push = { state: 'checking' }; }
+  const body = st === 'home' ? `<div class="sm mut" style="line-height:1.55">On iPhone, notifications come through the Home Screen version:<br>1. Open the Vault in <b>Safari</b>.<br>2. Tap <b>Share</b> → <b>Add to Home Screen</b>.<br>3. Open the Vault from your Home Screen and turn notifications on here.</div>`
+    : st === 'local' ? '<div class="sm mut2">Notifications need live sync (Firebase).</div>'
+    : st === 'unsupported' ? '<div class="sm mut2">This browser can’t receive notifications.</div>'
+    : st === 'denied' ? '<div class="sm" style="color:#F2C063">Notifications are blocked for the Vault on this device. On iPhone: Settings › Notifications › Vault › Allow Notifications, then reopen the Vault.</div>'
+    : st === 'off' ? `<div class="sm mut2">Get a notification on this device for sales, payouts, deadlines and returns.</div><div class="acts" style="justify-content:flex-start"><button class="btn pri" data-act="pushOn">Turn on notifications</button></div>`
+    : st === 'on' ? `${PUSH_KINDS.map(([k, l]) => `<button class="sscheck ${(P.prefs || {})[k] !== false ? 'on' : ''}" data-act="pushPref" data-k="${k}" aria-pressed="${(P.prefs || {})[k] !== false}"><span class="box">${(P.prefs || {})[k] !== false ? '✓' : ''}</span><span>${l}</span></button>`).join('')}
+        <div class="acts" style="justify-content:flex-start"><button class="btn" data-act="pushTest">Send a test</button><button class="btn" data-act="pushOff">Turn off on this device</button></div>`
+    : '<div class="sm mut2">Checking…</div>';
+  return `<section class="card pad" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Notifications</h2>${st === 'on' ? '<span class="tag" style="color:#5FE6AC">on for this device</span>' : ''}</div>${body}</section>`;
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'open' && e.data.hash) location.hash = e.data.hash.replace(/^#/, ''); });
+function deviceName() { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows PC' : 'Browser'; }
+
 function dashMoneyStrip() {
   const st = moneyState(), d = moneyDeadlines()[0];
   return `<section class="card pad" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between"><a href="#/money" style="display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none"><span class="sm mut">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="mono" style="font-size:20px;color:${st.locked ? '#F2C063' : '#5FE6AC'}">${st.locked ? money0(st.short.gap) + ' to go · ' + esc(st.short.name) : money0(st.withdrawable)}</span></a>${d ? `<a href="#/money" style="display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none;text-align:right"><span class="sm mut">Next deadline · ${daysTo(d.date)} days</span><span style="font-weight:600">${esc(d.title)}</span></a>` : ''}</section>`;
@@ -1072,7 +1146,7 @@ function packetCard(it, pk, photos, up, sh) {
 }
 function saleCard(it) {
   const s = it.sale;
-  return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Sale ${s.code ? codeChip(s.code) : ''}</h2><span class="sm mut2">Edit any field — totals update</span></div>
+  return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Sale ${s.code ? codeChip(s.code) : ''}</h2><span class="sm mut2">${s.soldAt ? 'Paid ' + new Date(s.soldAt).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET · ' : ''}Edit any field — totals update</span></div>
     <div class="grid g3 stack">${fSel(it, 'sale.channel', 'Channel', Object.keys(CHANNELS))}${fIn(it, 'sale.date', 'Sale date', { type: 'date' })}${fIn(it, 'sale.price', 'Sale price', { money: 1 })}${fIn(it, 'sale.fees', 'Marketplace fees', { money: 1 })}${fIn(it, 'sale.ship', 'Shipping cost', { money: 1 })}${fIn(it, 'sale.buyer', 'Buyer')}${fIn(it, 'sale.order', 'Order number', { mono: 1 })}${fIn(it, 'sale.tracking', 'Tracking', { mono: 1, cls: 'span2' })}</div>
     ${shipSafe(it)}
     <div class="acts"><button class="btn danger" data-act="returnSale" data-code="${esc(it.code)}">Process a return</button></div></section>`;
@@ -1972,6 +2046,23 @@ const ACT = {
     if (!await confirmBox({ title: `Pay out ${money(each * ppl.length)}?`, body: `${ppl.map(p => p + ' gets ' + money(each)).join(', ')}. Each payout is logged in Bookkeeping. Only do this once the money has actually been sent.`, ok: 'Log payouts' })) return;
     for (const p of ppl) { const tx = await nextCode('TX'); await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: `Payout · ${p}`, amount: -each, category: 'Owner payout', method: 'Transfer', by: S.owner, payee: p, ref: '', link: '', tags: 'payout', notes: '', createdAt: nowISO() }), tx); }
     logAct('SYS', 'paid out', '', money(each * ppl.length), `${ppl.length} × ${money(each)}`); toast('Payouts logged.'); },
+  pushOn: async () => {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { S.push = { state: perm === 'denied' ? 'denied' : 'off' }; return render(); }
+      const { publicKey } = await S.fb.call('webPushKey', {});
+      const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(publicKey) });
+      const j = sub.toJSON(), id = await pushSubId(j.endpoint), prefs = { sale: true, payout: true, deadline: true, returns: true };
+      await write(() => ref('pushSubs/' + id).set({ uid: S.uid, endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth }, device: deviceName(), prefs, createdAt: nowISO() }), 'notifications');
+      S.push = { state: 'on', id, prefs }; render(); toast('Notifications are on for this device.');
+      S.fb.call('webPushTest', {}).catch(() => {});
+    } catch (e) { toast('Couldn’t turn on notifications: ' + ((e && e.message) || e), 'err'); }
+  },
+  pushPref: async el => { const P = S.push || {}; if (!P.id) return; const k = el.dataset.k, v = (P.prefs || {})[k] === false; P.prefs = { ...(P.prefs || {}), [k]: v }; render();
+    await write(() => ref('pushSubs/' + P.id).update(fieldPatch('prefs.' + k, v)), 'notifications'); },
+  pushTest: async () => { await S.fb.call('webPushTest', {}).then(() => toast('Test sent — it should arrive in a few seconds.')).catch(() => {}); },
+  pushOff: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); if ((S.push || {}).id) await write(() => ref('pushSubs/' + S.push.id).delete(), 'notifications'); } catch (e) {} S.push = { state: 'off' }; render(); },
   shipCheck: async el => { const it = S.items[el.dataset.code]; if (!it || !it.sale) return; const k = el.dataset.k, v = !((it.sale.checks || {})[k]);
     await write(() => ref('items/' + it.code).update({ ...fieldPatch('sale.checks.' + k, v), updatedAt: nowISO() }), it.code); },
   returnSale: async el => { const it = S.items[el.dataset.code]; if (!await confirmBox({ title: `Process a return for ${it.code}?`, body: 'The item goes back to Processing, and a refund equal to the sale payout is logged in Bookkeeping.', ok: 'Process return', danger: 1 })) return; const rt = await nextCode('RT'); const tx = await nextCode('TX'); const s = it.sale || {}; const net = num(s.price) - num(s.fees) - num(s.ship); await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: `Return ${rt} · ${it.title}`, amount: -net, category: 'Sales', method: 'Payout', by: S.owner, payee: s.buyer || s.channel || '', ref: s.order || '', link: rt, tags: 'return', notes: '', createdAt: nowISO() })); await write(() => ref('items/' + it.code).update({ status: 'proc', sale: null, lastSale: { ...s, returned: rt }, updatedAt: nowISO() })); logAct('RT', 'processed return', rt, it.title, `Refunded ${money(net)}`, [it.code, s.code, tx].filter(Boolean), 'Sold', 'Processing'); toast(`Return ${rt} recorded.`); syncShopifyAfter(it, 'return'); },

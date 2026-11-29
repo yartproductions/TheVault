@@ -10,6 +10,7 @@ const { vaultSku, listingUnits, ebaySkuFor } = require('./sku');
 const orders = require('./orders');
 const listing = require('./listing');
 const photos = require('./photos');
+const notify = require('./notify');
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -790,6 +791,7 @@ exports.shopifyOrderWebhook = onRequest({ secrets: [SHOPIFY_SHOP, SHOPIFY_CLIENT
 
     if (outcome.duplicate) return res.status(200).send('Already recorded');
     for (const x of outcome.sales) {
+      await notifyAll(notify.msg.sale({ ...x, at: new Date().toISOString() }));
       await appendActivity({ verb: 'recorded Shopify sale', code: x.sl, obj: x.title, detail: `Shopify ${orderName} · $${x.price.toFixed(2)} · net $${x.profit.toFixed(2)}`, links: [x.code, x.tx], from: x.from, to: 'Sold' });
     }
     // A Shopify sale changes stock: the eBay listing (if any) follows, ending at zero.
@@ -1575,7 +1577,9 @@ async function bookEbayOrder(order, feePct) {
   if (!lines.length) return { sales: [], skus: [] };
   const orderName = String(order.orderId);
   const buyer = String((order.buyer && order.buyer.username) || '');
-  const date = String(order.creationDate || new Date().toISOString()).slice(0, 10);
+  // Booked on the New York day the buyer paid (eBay's dates are UTC, so a 9 PM sale isn't pushed to tomorrow).
+  const soldAt = notify.orderPaidAt(order);
+  const date = notify.nyDate(soldAt);
   return db.runTransaction(async t => {
     const marker = db.doc(`ebayOrders/${order.orderId}`);
     if ((await t.get(marker)).exists) return { sales: [], skus: [], duplicate: true };
@@ -1607,21 +1611,23 @@ async function bookEbayOrder(order, feePct) {
         const tx = `TX-${String(++counters.TX).padStart(4, '0')}`;
         const net = +(p.price - fees).toFixed(2);
         const profit = +(net - (Number(unit.cost) || 0)).toFixed(2);
-        const sale = { code: sl, txCode: tx, channel: 'eBay', price: p.price, fees, ship: 0, date, order: orderName, tracking: '', buyer };
+        const sale = { code: sl, txCode: tx, channel: 'eBay', price: p.price, fees, ship: 0, date, soldAt, order: orderName, tracking: '', buyer };
         t.set(db.doc(`sales/${sl}`), { ...sale, item: code, net, profit, by: 'sys', ebayOrderId: orderName, createdAt: now });
         t.set(db.doc(`items/${code}`), { status: 'sold', sale, updatedAt: now, updatedBy: 'sys' }, { merge: true });
         t.set(db.doc(`txs/${tx}`), { code: tx, date, desc: `Sale ${sl} · ${unit.title || code}`, amount: net, category: 'Sales', method: 'Payout', by: 'sys', payee: buyer, ref: orderName, link: sl, tags: 'eBay', notes: `eBay order ${orderName}: price ${p.price.toFixed(2)} − est. fees ${fees.toFixed(2)} (buyer paid shipping ${p.shipping.toFixed(2)})`, createdAt: now });
-        sales.push({ sl, tx, code, title: unit.title || code, price: p.price, profit, from: unit.status });
+        sales.push({ sl, tx, code, title: unit.title || code, price: p.price, profit, from: unit.status, at: soldAt });
       }
     }
     if (soldCount) for (const k of ['SL', 'TX']) t.set(db.doc(`counters/${k}`), { n: counters[k] });
-    t.set(marker, { date, buyer, sales: sales.map(x => x.sl), items: sales.map(x => x.code), problems: picks.filter(p => p.reason).map(p => ({ sku: p.sku, qty: p.qty, reason: p.reason })), receivedAt: now });
+    t.set(marker, { date, soldAt, buyer, sales: sales.map(x => x.sl), items: sales.map(x => x.code), problems: picks.filter(p => p.reason).map(p => ({ sku: p.sku, qty: p.qty, reason: p.reason })), receivedAt: now });
     return { sales, skus: [...new Set(picks.filter(p => p.picked.length).map(p => p.code))], problems: picks.filter(p => p.reason) };
   });
 }
 
-// Every 10 minutes: new paid eBay orders → Sold in the Vault, then quantities on eBay and Shopify follow.
-exports.ebayOrdersPoll = onSchedule({ schedule: 'every 10 minutes', timeZone: 'America/New_York', secrets: [...EBAY_SECRETS, SHOPIFY_SHOP, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET], timeoutSeconds: 300 }, async () => {
+// Every 2 minutes: new paid eBay orders → Sold in the Vault (+ a sale notification), then quantities on eBay and
+// Shopify follow. Asks for orders *modified* since the last run, so an order paid later than it was created
+// (a Best Offer, a delayed payment) is still caught; markers keep every order booked exactly once.
+exports.ebayOrdersPoll = onSchedule({ schedule: 'every 2 minutes', timeZone: 'America/New_York', secrets: [...EBAY_SECRETS, SHOPIFY_SHOP, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET], timeoutSeconds: 300 }, async () => {
   const settings = await ebaySettings();
   if (!settings.connected) return;
   const stateRef = db.doc('private/ebayPoll');
@@ -1630,12 +1636,17 @@ exports.ebayOrdersPoll = onSchedule({ schedule: 'every 10 minutes', timeZone: 'A
   const startedAt = new Date().toISOString();
   const s = (await db.doc('meta/settings').get()).data() || {};
   try {
-    let next = `/sell/fulfillment/v1/order?filter=${encodeURIComponent(`creationdate:[${since}..]`)}&limit=50`;
+    let next = `/sell/fulfillment/v1/order?filter=${encodeURIComponent(`lastmodifieddate:[${since}..]`)}&limit=50`;
     const touched = new Set();
+    const oldest = Date.now() - 30 * 864e5;   // eBay can re-touch years-old orders; those were never Vault sales
+    let booked = 0;
     for (let page = 0; next && page < 10; page++) {
       const r = await ebaySell('GET', next);
       for (const order of r.orders || []) {
+        if (Date.parse(order.creationDate || 0) < oldest) continue;
         const out = await bookEbayOrder(order, s.feePct);
+        booked += out.sales.length;
+        for (const x of out.sales) await notifyAll(notify.msg.sale(x));
         out.skus.forEach(x => touched.add(x));
         for (const x of out.sales) await appendActivity({ verb: 'recorded eBay sale', code: x.sl, obj: x.title, detail: `eBay ${order.orderId} · $${x.price.toFixed(2)} · net $${x.profit.toFixed(2)}`, links: [x.code, x.tx], from: x.from, to: 'Sold' });
         if ((out.problems || []).length) await writeSyslog('warn', 'ebayOrdersPoll', `eBay order ${order.orderId}: ${out.problems.length} line(s) not matched to Vault stock.`, out.problems.map(p => `${p.sku} ×${p.qty}: ${p.reason}`).join('\n'));
@@ -1648,7 +1659,140 @@ exports.ebayOrdersPoll = onSchedule({ schedule: 'every 10 minutes', timeZone: 'A
       if ((it.packet || {}).shopifyId) await shopifyToken().then(c => syncListingStock(c, sku)).catch(e => writeSyslog('warn', 'ebayOrdersPoll', `Couldn’t update Shopify quantity for ${sku}: ${e.message}`, ''));
     }
     await stateRef.set({ since: startedAt, lastRunAt: startedAt }, { merge: true });
+    if (booked) await checkPayoutUnlock();
   } catch (error) {
     await writeSyslog('error', 'ebayOrdersPoll', `eBay order check failed: ${error.message}`, '');
   }
+});
+
+
+// ── Notifications (Web Push) ─────────────────────────────────────────────────────────────────────────────
+// Phones that added the Vault to the Home Screen (and desktop browsers) subscribe in Settings › Notifications.
+// Subscriptions live in pushSubs/{id}; the VAPID private key lives in private/webpush, created on first use.
+const PUSH_SUBJECT = 'https://yartproductions.github.io/TheVault/';
+
+async function vapidKeys() {
+  const ref = db.doc('private/webpush');
+  return db.runTransaction(async t => {
+    const snap = await t.get(ref);
+    if (snap.exists && snap.data().publicKey && snap.data().privateKey) return snap.data();
+    const keys = notify.newVapidKeys();
+    t.set(ref, { ...keys, createdAt: new Date().toISOString() });
+    return keys;
+  });
+}
+
+// Sends to every subscribed device that wants this kind of alert (or only to one person's devices).
+async function notifyAll(message, onlyUid = '') {
+  try {
+    const keys = await vapidKeys();
+    let q = db.collection('pushSubs');
+    if (onlyUid) q = q.where('uid', '==', onlyUid);
+    const subs = (await q.get()).docs;
+    await Promise.all(subs.map(async d => {
+      const sub = d.data();
+      if (!onlyUid && (sub.prefs || {})[message.kind] === false) return;
+      try {
+        const res = await notify.sendPush({ endpoint: sub.endpoint, keys: sub.keys }, message, keys, PUSH_SUBJECT);
+        if (res.gone) await d.ref.delete();
+        else if (!res.ok) await writeSyslog('warn', 'notify', `A device refused a notification (HTTP ${res.status}).`, `${sub.device || ''}\n${message.title}`);
+        else await d.ref.set({ lastSentAt: new Date().toISOString() }, { merge: true });
+      } catch (error) { await writeSyslog('warn', 'notify', `Couldn’t send a notification: ${error.message}`, sub.device || ''); }
+    }));
+  } catch (error) { console.error('notifyAll failed', error); }
+}
+
+exports.webPushKey = onCall(logged('webPushKey', async request => {
+  await memberFor(request);
+  return { publicKey: (await vapidKeys()).publicKey };
+}));
+
+exports.webPushTest = onCall(logged('webPushTest', async request => {
+  const member = await memberFor(request);
+  await notifyAll({ kind: 'test', title: 'Vault notifications are on', body: 'Sales, payouts, deadlines and returns will show up here.', url: '#/money', tag: 'test' }, member.uid);
+  return { sent: true };
+}));
+
+// Payouts unlocked: tell everyone once, when the money waterfall goes from locked to open.
+async function checkPayoutUnlock() {
+  const [txs, items, settingsSnap] = await Promise.all([db.collection('txs').get(), db.collection('items').where('status', '==', 'sold').get(), db.doc('meta/settings').get()]);
+  const st = notify.moneyState({ txs: txs.docs.map(d => d.data()), items: items.docs.map(d => d.data()), settings: settingsSnap.data() || {} });
+  const ref = db.doc('private/alertState');
+  const prev = (await ref.get()).data() || {};
+  if (prev.locked === true && !st.locked && st.withdrawable > 0) await notifyAll(notify.msg.payout(st));
+  await ref.set({ locked: st.locked, checkedAt: new Date().toISOString() }, { merge: true });
+}
+
+// Every morning at 9:05 New York: deadlines 3 days out and on the day, running costs that are due, payouts.
+exports.vaultAlertsDaily = onSchedule({ schedule: '5 9 * * *', timeZone: 'America/New_York', timeoutSeconds: 120 }, async () => {
+  const settings = (await db.doc('meta/settings').get()).data() || {};
+  const today = notify.nyDate();
+  const ref = db.doc('private/alertState');
+  const sent = ((await ref.get()).data() || {}).sent || {};
+  const mark = {};
+  for (const d of notify.deadlines(settings, today)) {
+    const days = notify.daysBetween(today, d.date);
+    if (days !== 3 && days !== 0) continue;
+    const key = `dl:${d.key}:${days}`;
+    if (sent[key]) continue;
+    await notifyAll(notify.msg.deadline(d, days)); mark[key] = today;
+  }
+  for (const c of ((settings.money || {}).recurring || [])) {
+    if (!c.next || c.next > today) continue;
+    const key = `bill:${c.id}:${c.next}`;
+    if (sent[key]) continue;
+    await notifyAll(notify.msg.bill(c)); mark[key] = today;
+  }
+  // keep the last few months of keys only
+  const keep = Object.fromEntries(Object.entries({ ...sent, ...mark }).filter(([, d]) => notify.daysBetween(d, today) < 120));
+  await ref.update({ sent: keep }).catch(() => ref.set({ sent: keep }, { merge: true }));   // update replaces the map, so old keys drop out
+  await checkPayoutUnlock();
+});
+
+// Every 10 minutes: new eBay returns, item-not-received inquiries and cases → an alert, so you can respond within
+// 2 business days. Uses eBay's Post-Order API with the seller's sign-in. The first run only learns what's
+// already open (no alert flood). If eBay refuses the call, the System log says so once.
+async function postOrder(path) {
+  const token = await ebayUserToken();
+  const res = await fetch(`${ebaysell.ENV[ebayEnv()].api}${path}`, { headers: { Authorization: `IAF ${token}`, 'Content-Type': 'application/json', Accept: 'application/json', 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US' } });
+  const text = await res.text();
+  if (!res.ok) { const e = new Error(`HTTP ${res.status}${text ? ': ' + text.slice(0, 200) : ''}`); e.status = res.status; throw e; }
+  try { return JSON.parse(text || '{}'); } catch (e) { return {}; }
+}
+async function vaultItemForOrder(orderId, itemId) {
+  if (orderId) { const m = await db.doc(`ebayOrders/${orderId}`).get(); if (m.exists && (m.data().items || [])[0]) { const code = m.data().items[0]; const it = await db.doc(`items/${code}`).get(); return { code, title: (it.data() || {}).title || code }; } }
+  if (itemId) { const q = await db.collection('items').where('packet.ebay.listingId', '==', String(itemId)).limit(1).get(); if (!q.empty) return { code: q.docs[0].id, title: q.docs[0].data().title || q.docs[0].id }; }
+  return { code: '', title: itemId ? `eBay item ${itemId}` : 'an eBay order' };
+}
+exports.ebayCasesPoll = onSchedule({ schedule: 'every 10 minutes', timeZone: 'America/New_York', secrets: EBAY_SECRETS, timeoutSeconds: 120 }, async () => {
+  const settings = await ebaySettings();
+  if (!settings.connected) return;
+  const ref = db.doc('private/ebayCases');
+  const state = (await ref.get()).data() || {};
+  const seen = new Set(state.seen || []), first = !state.started, fresh = [];
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const kinds = [
+    ['return', `/post-order/v2/return/search?creation_date_range_from=${encodeURIComponent(since)}&limit=50`, 'members', m => m.returnId],
+    ['inquiry', '/post-order/v2/inquiry/search?limit=50', 'members', m => m.inquiryId],
+    ['case', '/post-order/v2/casemanagement/search?limit=50', 'members', m => m.caseId]];
+  const errors = [];
+  for (const [kind, path, listKey, idOf] of kinds) {
+    try {
+      const r = await postOrder(path);
+      for (const m of (r[listKey] || [])) {
+        const id = `${kind}:${idOf(m)}`; if (!idOf(m) || seen.has(id)) continue;
+        seen.add(id); if (first) continue;
+        const ci = m.creationInfo || {}, item = ci.item || {};
+        const where = await vaultItemForOrder(m.orderId || ci.orderId || '', m.itemId || item.itemId || '');
+        const state2 = String(m.state || m.status || m.returnState || '').toLowerCase();
+        if (/closed/.test(state2)) continue;
+        fresh.push(kind === 'return'
+          ? notify.msg.returnOpened({ id: idOf(m), code: where.code, title: where.title, reason: String(ci.reason || m.reason || '').replace(/_/g, ' ').toLowerCase() })
+          : notify.msg.caseOpened({ id: idOf(m), code: where.code, title: where.title, type: kind === 'inquiry' ? 'Item-not-received request' : 'eBay case', detail: kind === 'case' ? 'The buyer asked eBay to step in.' : 'The buyer says it hasn’t arrived.' }));
+      }
+    } catch (error) { errors.push(`${kind}: ${error.message}`); }
+  }
+  for (const m of fresh) await notifyAll(m);
+  if (errors.length && !state.warned) await writeSyslog('warn', 'ebayCasesPoll', 'eBay didn’t allow reading returns/cases, so return alerts are off for now.', errors.join('\n'));
+  await ref.set({ started: true, warned: !!errors.length, seen: [...seen].slice(-500), checkedAt: new Date().toISOString() }, { merge: true });
 });

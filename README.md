@@ -197,3 +197,16 @@ The numbers come from shared counters, so two devices never create the same code
 - **A list of items:** paste up to 50 models or part numbers, get a table, download it as CSV.
 - **What would I make?:** what you keep after eBay's fee and your label, profit at your cost,
   and the most to pay for a profit you choose. These settings stay in that browser.
+
+## Notifications (Home Screen app)
+
+Install on iPhone: open the site in **Safari** → **Share** → **Add to Home Screen**, then open the Vault from the Home Screen and go to **Money** (or **More**) → **Notifications** → **Turn on notifications**. Each person does this once per device and picks which alerts they want:
+
+- **Every sale, with profit:** the moment `ebayOrdersPoll` books an eBay order (it now checks every 2 minutes). Shopify sales too.
+- **Payouts unlocked:** when the Money waterfall goes from locked to open.
+- **Tax deadlines & bills:** 3 days before and on the day (9:05 AM New York, `vaultAlertsDaily`), plus running costs when due.
+- **Returns & cases:** new eBay returns, item-not-received requests and cases (`ebayCasesPoll`, every 10 minutes, eBay Post-Order API). If eBay refuses that API for this app, the System log says so once.
+
+No setup: the server creates its own Web Push (VAPID) keys in `private/webpush` on first use. Subscriptions live in `pushSubs/` (each person can only see and change their own). Messages are encrypted per RFC 8291 using Node's built-in crypto (`functions/notify.js`, tested against the RFC's example).
+
+**eBay order timing:** sales are booked on the **New York date the buyer paid** (eBay's timestamps are UTC), and the exact paid time is kept on the sale (`soldAt`). Orders are fetched by **last-modified** time, so an order paid after it was created is still caught; orders older than 30 days are ignored.

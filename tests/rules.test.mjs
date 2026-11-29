@@ -104,6 +104,17 @@ await ok('owner deletes an item', deleteDoc(doc(bootstrap, 'items/VR-00002')));
 await no('owner cannot edit member accounts directly', updateDoc(doc(owner, 'members/mem1'), { role: 'owner' }));
 await no('owner cannot lower a counter', setDoc(doc(owner, 'counters/VR'), { n: 2 }));
 
+// notification subscriptions: your own devices only
+const sub = uid => ({ uid, endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: 'x', auth: 'y' }, device: 'iPhone', prefs: { sale: true } });
+await ok('member saves their own phone for notifications', setDoc(doc(member, 'pushSubs/m1'), sub('mem1')));
+await ok('member reads their own subscription', getDoc(doc(member, 'pushSubs/m1')));
+await no('member cannot save a subscription for someone else', setDoc(doc(member, 'pushSubs/x1'), sub('own2')));
+await no('owner cannot read another person’s subscription', getDoc(doc(owner, 'pushSubs/m1')));
+await no('nobody can list every subscription', getDocs(collection(owner, 'pushSubs')));
+await no('a non-https endpoint is refused', setDoc(doc(member, 'pushSubs/m2'), { ...sub('mem1'), endpoint: 'http://evil.example/' }));
+await no('a stranger cannot subscribe', setDoc(doc(stranger, 'pushSubs/s1'), sub('str1')));
+await ok('member turns their phone off', deleteDoc(doc(member, 'pushSubs/m1')));
+
 await env.cleanup();
 if (failures) { console.error(`\n${failures} rules check(s) failed.`); process.exit(1); }
 console.log('\nAll rules checks passed.');

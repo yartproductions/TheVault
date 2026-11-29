@@ -1,0 +1,5 @@
+Vault.xcodeproj/
+Info.plist
+*.xcuserstate
+xcuserdata/
+DerivedData/
