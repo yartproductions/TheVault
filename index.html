@@ -60,6 +60,14 @@ html,*{scrollbar-width:thin;scrollbar-color:#2A3A33 transparent}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .span2{grid-column:span 2}.span3{grid-column:span 3}.spanall{grid-column:1/-1}
 .cols{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.shipsafe{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:#111816;border:1px solid var(--line)}
+.sscheck{display:flex;gap:12px;align-items:flex-start;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:6px 0;cursor:pointer}
+.sscheck .box{flex:0 0 22px;height:22px;border-radius:6px;border:2px solid #3B4A44;display:grid;place-items:center;color:#06120D;font-weight:700}.sscheck.on .box{background:#3DDC97;border-color:#3DDC97}
+.ssbad{padding:12px;border-radius:10px;background:#3A1A14;color:#F6C2B3;font-size:13px;line-height:1.5}
+.mbucket{display:flex;flex-direction:column;gap:8px}.mbucket.open{padding:14px;border-radius:12px;background:#0F2A1F}
+.mblocks{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.mblocks i{height:14px;border-radius:2px;background:#1F2725}.mblocks i.on{background:#3DDC97}.mblocks i.mk{box-shadow:inset 0 0 0 2px #F2C063}
+.mdue{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:#2A2412;color:#F2C063}
+.mdl{display:flex;flex-direction:column;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}.mdl.soon{border-left:3px solid #F2C063;padding-left:10px}.mdl .btn{align-self:flex-start}
 .col-main{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .col-side{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .mk-cols{flex-wrap:nowrap}.mk-side{flex:0 0 380px;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;border-radius:16px}
@@ -239,7 +247,7 @@ const CONDS = { Excellent: '#3DDC97', Good: '#7FD6E8', Fair: '#F2C063', 'For Par
 const SOURCES = ['Walk-in', 'Meta Ads', 'Google Search', 'Direct / Referral'];
 const PAY = ['Cash', 'Zelle', 'Venmo', 'Other'];
 const TX_METHODS = ['Card', 'Cash', 'Zelle', 'Venmo', 'Transfer', 'Payout'];
-const TX_CATS = ['Inventory acquisition', 'Sales', 'Marketplace fees', 'Shipping', 'Supplies', 'Repairs', 'Computer parts', 'Marketing', 'Software & subscriptions', 'Rent & utilities', 'Travel', 'Taxes & filing', 'Owner funding', 'Transfers', 'Other'];
+const TX_CATS = ['Inventory acquisition', 'Sales', 'Marketplace fees', 'Shipping', 'Supplies', 'Repairs', 'Computer parts', 'Marketing', 'Software & subscriptions', 'Rent & utilities', 'Travel', 'Taxes & filing', 'Owner funding', 'Owner payout', 'Transfers', 'Other'];
 const CHANNELS = { eBay: 'Fees from your fee % setting', Shopify: '2.9% + $0.30', Local: 'In-store / meetup', Other: 'Enter fees manually' };
 const CODES = {
   VR: ['Vault record · item', '#3DDC97', '#0F2A1F'], PU: ['Purchase / intake', '#8EC3FF', '#13243A'], LT: ['Listing', '#C9CCD6', '#1E2026'],
@@ -261,7 +269,7 @@ const S = {
   route: { page: 'dashboard', arg: '' },
   ui: {
     inv: { tab: 'all', q: '' }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
-    cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) },
+    cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO() },
     act: { type: 'all', who: 'all', q: '' }, intake: null, sale: null, edit: {}, memberInvite: null
   },
   modal: null, toasts: [], lastAct: Date.now()
@@ -419,6 +427,9 @@ async function write(fn, label) {
   } finally { S.pending--; paintSync(); }
 }
 const ref = p => S.db.doc(p);
+/* Patch one nested field without wiping its siblings. Firestore's update() replaces a whole map when given a
+   nested object, so in Firebase mode use a dotted field path; the local store deep-merges nested objects. */
+const fieldPatch = (path, v) => S.mode === 'firebase' ? { [path]: v } : path.split('.').reduceRight((acc, k) => ({ [k]: acc }), v);
 
 // Record codes — atomic counters so two devices never get the same number
 const PADS = { VR: 5, PU: 4, LT: 4, SL: 4, RT: 4, TX: 4, AJ: 4, CU: 4 };
@@ -676,7 +687,7 @@ function lockScreen() {
 }
 
 // ── shell ─────────────────────────────────────────────────────────
-const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['books', 'Bookkeeping', 'book'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
+const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
 function shell() {
   const requested = S.route.page; const p = requested === 'settings' && !isOwnerProfile(S.owner) ? 'dashboard' : requested; const on = NAV_ALIAS[p] || p; const o = S.owner; const member = !isOwnerProfile(o);
@@ -687,7 +698,7 @@ function shell() {
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? '#13243A' : OWNER_COLORS[o][0]};color:${member ? '#8EC3FF' : OWNER_COLORS[o][1]}">${member ? esc(ownerName(o)[0].toUpperCase()) : o === 'o1' ? 1 : 2}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
-  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, books: pBooks, activity: pActivity, settings: pSettings };
+  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
   return `<div class="shell">${side}<main class="main">${notLive}${loading || (PAGES[p] || pDashboard)()}</main></div>`;
@@ -708,6 +719,101 @@ function econ(it) {
 const itemsArr = () => Object.values(S.items);
 const byNewest = (a, b) => (b.acquired || '').localeCompare(a.acquired || '') || (b.code || '').localeCompare(a.code || '');
 
+// ── MONEY: where every dollar has to go before anyone gets paid ───
+/* Cash on hand (every transaction in the books) fills these in order. Payouts unlock only when all are full:
+   1. Tax jar      — taxPct of all profit so far, minus taxes already paid. Owed money; never touched.
+   2. Running costs — cushionMonths × what the business costs per month (recurring costs below).
+   3. eBay float   — returns and refunds money: floatMin first, growing to floatTarget.
+   4. Next buy     — the acquisition budget for the next controlled batch.
+   Whatever is left is withdrawable: REINVEST (adds to the next buy) or PAY OUT in equal shares. */
+const MONEY_DEFAULTS = { taxPct: 30, cushionMonths: 3, floatMin: 3500, floatTarget: 5000, acqBudget: 0, people: '', llcMonth: '', recurring: [], done: {} };
+const moneyCfg = () => ({ ...MONEY_DEFAULTS, ...(S.settings.money || {}) });
+const NON_OPEX = ['Inventory acquisition', 'Sales', 'Owner funding', 'Owner payout', 'Taxes & filing', 'Transfers'];
+function moneyPeople() { const m = moneyCfg(); const list = String(m.people || '').split(',').map(x => x.trim()).filter(Boolean); return list.length ? list : [ownerName('o1'), ownerName('o2'), 'Partner 3']; }
+function monthlyRunning() { return moneyCfg().recurring.reduce((a, c) => a + num(c.amount) / (c.every === 'year' ? 12 : 1), 0); }
+function moneyState() {
+  const m = moneyCfg(), txs = Object.values(S.txs);
+  const cash = txs.reduce((a, t) => a + num(t.amount), 0);
+  const sales = txs.filter(t => t.category === 'Sales').reduce((a, t) => a + num(t.amount), 0);              // payouts after fees, minus refunds
+  const soldCost = itemsArr().filter(i => i.status === 'sold' && i.sale).reduce((a, i) => a + num(i.cost), 0);
+  const opex = -txs.filter(t => !NON_OPEX.includes(t.category) && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
+  const profit = sales - soldCost - opex;
+  const taxPaid = -txs.filter(t => t.category === 'Taxes & filing' && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
+  const paidOut = -txs.filter(t => t.category === 'Owner payout').reduce((a, t) => a + num(t.amount), 0);
+  const buckets = [
+    { key: 'tax', name: 'Tax jar', why: `${num(m.taxPct)}% of profit, minus taxes already paid. This is owed — never touch it.`, need: Math.max(0, profit * num(m.taxPct) / 100 - taxPaid) },
+    { key: 'run', name: 'Running costs', why: `${num(m.cushionMonths)} months × ${money0(monthlyRunning())}/month of running costs.`, need: num(m.cushionMonths) * monthlyRunning() },
+    { key: 'float', name: 'eBay float', why: `Returns & refunds money. ${money0(num(m.floatMin))} first, growing to ${money0(num(m.floatTarget))}.`, need: num(m.floatTarget), mark: num(m.floatMin) },
+    { key: 'acq', name: 'Next buy', why: num(m.acqBudget) ? 'The budget for the next controlled batch.' : 'Set the budget for the next batch below.', need: num(m.acqBudget) }];
+  let left = Math.max(0, cash);
+  for (const b of buckets) { b.have = Math.min(b.need, left); left -= b.have; b.full = b.key === 'acq' && !b.need ? false : b.have >= b.need - 0.005; }   // no budget set = not ready to pay out
+  const firstShort = buckets.find(b => !b.full);
+  return { cash, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null };
+}
+/* Deadlines: dates move to the next business day when they land on a weekend. */
+function nextBizDay(d) { const x = new Date(d + 'T12:00:00'); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return localISO(x); }
+function moneyDeadlines(from = localISO()) {
+  const m = moneyCfg(), y = +from.slice(0, 4), out = [];
+  for (const yr of [y, y + 1]) {
+    const add = (md, title, what) => out.push({ key: yr + '-' + md + '-' + title, date: nextBizDay(yr + '-' + md), title, what });
+    add('01-15', 'Estimated taxes · Q4', 'Each person pays federal (1040-ES) and NJ (NJ-1040-ES) estimated tax on their share. Use the tax jar.');
+    add('04-15', 'Estimated taxes · Q1', 'Each person: federal + NJ estimated tax for Jan–Mar.');
+    add('06-15', 'Estimated taxes · Q2', 'Each person: federal + NJ estimated tax for Apr–May.');
+    add('09-15', 'Estimated taxes · Q3', 'Each person: federal + NJ estimated tax for Jun–Aug.');
+    add('01-20', 'NJ sales tax return (ST-50) · Oct–Dec', 'File even if $0 is due. eBay sales go in as marketplace sales.');
+    add('04-20', 'NJ sales tax return (ST-50) · Jan–Mar', 'File even if $0 is due.');
+    add('07-20', 'NJ sales tax return (ST-50) · Apr–Jun', 'File even if $0 is due.');
+    add('10-20', 'NJ sales tax return (ST-50) · Jul–Sep', 'File even if $0 is due.');
+    add('03-15', 'Federal partnership return (Form 1065)', 'With a K-1 for each member. Late = a penalty per member, per month.');
+    add('04-15', 'NJ partnership return (NJ-1065)', 'Due with the NJ-K-1s.');
+    if (+m.llcMonth >= 1 && +m.llcMonth <= 12) { const end = new Date(yr, +m.llcMonth, 0); out.push({ key: yr + '-llc', date: localISO(end), title: 'NJ LLC annual report ($75)', what: 'Filed online in your formation month.' }); }
+  }
+  return out.filter(d => d.date >= from && !(m.done || {})[d.key]).sort((a, b) => a.date.localeCompare(b.date));
+}
+const daysTo = d => Math.round((new Date(d + 'T12:00:00') - new Date(localISO() + 'T12:00:00')) / 864e5);
+function blocksBar(have, need, mark) {
+  const n = 20, f = need > 0 ? Math.round(Math.min(1, have / need) * n) : n, mk = mark && need ? Math.round(mark / need * n) : -1;
+  return `<div class="mblocks" role="img" aria-label="${money0(have)} of ${money0(need)}">${Array.from({ length: n }, (_, i) => `<i class="${i < f ? 'on' : ''}${i === mk - 1 ? ' mk' : ''}"></i>`).join('')}</div>`;
+}
+function pMoney() {
+  const st = moneyState(), m = moneyCfg(), ppl = moneyPeople(), dl = moneyDeadlines().slice(0, 5), owner = isOwnerProfile(S.owner);
+  const due = m.recurring.filter(c => c.next && c.next <= localISO());
+  const share = st.withdrawable / ppl.length;
+  const paidBy = ppl.map(p => -Object.values(S.txs).filter(t => t.category === 'Owner payout' && t.payee === p).reduce((a, t) => a + num(t.amount), 0));
+  const mf = (k, label, o = {}) => `<div class="fld"><label for="mf-${k}">${label}</label>${o.money ? '<div class="money"><span>$</span>' : ''}<input class="in mono" id="mf-${k}" data-mfield="${k}" value="${esc(m[k] ?? '')}" ${o.num !== false ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" ${owner ? '' : 'disabled'}>${o.money ? '</div>' : ''}</div>`;
+  return head('Where every dollar has to go before anyone gets paid.', 'Money', '', 'OBSIDIAN GADGET / MONEY') +
+    `<section class="grid g-auto">
+      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">everything in Bookkeeping</span></div>
+      <div class="card kpi"><span class="mut" style="font-size:13px">Profit so far</span><span class="v mono ${st.profit >= 0 ? 'em' : 'cor'}">${money0(st.profit)}</span><span class="sm mut2">sales after fees − item costs − running costs</span></div>
+      <div class="${st.locked ? 'card' : 'glow'} kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="v mono ${st.locked ? 'cor' : 'em'}">${st.locked ? money0(st.short.gap) : money0(st.withdrawable)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : money0(share) + ' each if paid out'}</span></div></section>
+    <div class="cols"><div class="col-main">
+    <section class="card pad" style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Before anyone gets paid</h2><span class="sm mut2">fills top to bottom</span></div>
+      ${st.buckets.map((b, i) => `<div class="mbucket"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font-weight:600">${i + 1}. ${esc(b.name)} ${b.full ? '<span class="tag" style="color:#5FE6AC">full</span>' : ''}</span><span class="mono">${money0(b.have)} <span class="mut2">of ${money0(b.need)}</span></span></div>${blocksBar(b.have, b.need, b.mark)}<div class="sm mut2">${esc(b.why)}</div></div>`).join('')}
+      <div class="mbucket ${st.locked ? '' : 'open'}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">5. Withdrawable</span><span class="mono ${st.locked ? 'mut2' : 'em'}">${money0(st.withdrawable)}</span></div>
+        ${st.locked ? `<div class="sm" style="color:#F2C063">${st.short.unset ? 'Payouts locked until the next-buy budget is set (Rules, below).' : `Payouts locked until the ${esc(st.short.name)} is full · ${money0(st.short.gap)} to go.`}</div>` : `<div class="sm mut2">Reinvest adds it to the next buy. Pay out splits it ${ppl.length} ways (${money0(share)} each) and logs it in Bookkeeping.</div>
+        <div class="acts" style="justify-content:flex-start"><button class="btn pri" data-act="moneyReinvest" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Reinvest ${money0(st.withdrawable)}</button><button class="btn" data-act="moneyPayout" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Pay out ${money0(st.withdrawable)}</button></div>`}</div></section>
+    <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Running costs</h2><div class="sm mut2">What it costs to keep the business open. ${money0(monthlyRunning())} a month.</div>
+      ${due.map(c => `<div class="mdue"><span>${esc(c.name)} is due · <b class="mono">${money(num(c.amount))}</b></span><button class="btn sm pri" data-act="moneyLogDue" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'}>Log it</button></div>`).join('')}
+      ${m.recurring.length ? `<div class="tblwrap"><table><thead><tr><th>Cost</th><th>Every</th><th>Next</th><th class="r">Amount</th><th></th></tr></thead><tbody>${m.recurring.map(c => `<tr><td>${esc(c.name)}<div class="sm mut2">${esc(c.category || 'Software & subscriptions')}</div></td><td class="mut">${c.every === 'year' ? 'Year' : 'Month'}</td><td class="mono mut">${fmtShort(c.next)}</td><td class="mono r">${money(num(c.amount))}</td><td class="r"><button class="btn sm" data-act="moneyDelCost" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'} aria-label="Remove ${esc(c.name)}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="sm mut2">No running costs yet — add the eBay store plan, Firebase, supplies, the $75 LLC report…</div>'}
+      ${owner ? `<div class="grid g4 stack" style="align-items:end"><div class="fld"><label for="rc-name">Name</label><input class="in" id="rc-name" data-bind="ui.money.name" value="${esc(S.ui.money.name)}" placeholder="eBay store"></div><div class="fld"><label for="rc-amt">Amount</label><div class="money"><span>$</span><input class="in mono" id="rc-amt" inputmode="decimal" data-bind="ui.money.amount" value="${esc(S.ui.money.amount)}"></div></div><div class="fld"><label for="rc-every">Every</label><select class="sel" id="rc-every" data-bind="ui.money.every"><option value="month" ${S.ui.money.every !== 'year' ? 'selected' : ''}>Month</option><option value="year" ${S.ui.money.every === 'year' ? 'selected' : ''}>Year</option></select></div><div class="fld"><label for="rc-next">Next due</label><input class="in" type="date" id="rc-next" data-bind="ui.money.next" value="${esc(S.ui.money.next)}"></div></div><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="moneyAddCost">${ic('plus', 14, 2.2)}Add running cost</button></div>` : ''}</section>
+    </div><div class="col-side">
+    <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Coming up</h2>
+      ${dl.map(d => { const n = daysTo(d.date); return `<div class="mdl ${n <= 14 ? 'soon' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">${esc(d.title)}</span><span class="mono sm" style="white-space:nowrap">${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days'}</span></div><div class="sm mut2">${fmtShort(d.date)} · ${esc(d.what)}</div>${owner ? `<button class="btn sm" data-act="moneyDone" data-key="${esc(d.key)}">Done</button>` : ''}</div>`; }).join('')}
+      <div class="sm mut2">Check dates and amounts with your accountant. Done items disappear.</div></section>
+    <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Per person</h2>
+      ${ppl.map((p, i) => `<div class="row"><span>${esc(p)}</span><span class="mono sm mut2">share ${money0(Math.max(0, st.profit) / ppl.length)} · paid ${money0(paidBy[i])}</span></div>`).join('')}
+      <div class="sm mut2">Tax on each share is owed whether or not it's paid out — that's what the jar is for (about ${money0(st.buckets[0].need / ppl.length)} each right now).</div></section>
+    <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><h2>Rules</h2>
+      <div class="grid g2" style="gap:12px">${mf('taxPct', 'Tax jar (% of profit)')}${mf('cushionMonths', 'Running-cost cushion (months)')}${mf('floatMin', 'eBay float — first', { money: 1 })}${mf('floatTarget', 'eBay float — full', { money: 1 })}${mf('acqBudget', 'Next buy budget', { money: 1 })}${mf('llcMonth', 'LLC formed in (month 1–12)')}</div>
+      ${mf('people', 'Split between (comma-separated)', { num: false, ph: ppl.join(', ') })}</section>
+    </div></div>`;
+}
+if ((window.VAULT_CONFIG || {}).test) window.__vault = { S, moneyState, moneyCfg, moneyDeadlines };   // test hook, off in real configs
+function dashMoneyStrip() {
+  const st = moneyState(), d = moneyDeadlines()[0];
+  return `<section class="card pad" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between"><a href="#/money" style="display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none"><span class="sm mut">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="mono" style="font-size:20px;color:${st.locked ? '#F2C063' : '#5FE6AC'}">${st.locked ? money0(st.short.gap) + ' to go · ' + esc(st.short.name) : money0(st.withdrawable)}</span></a>${d ? `<a href="#/money" style="display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none;text-align:right"><span class="sm mut">Next deadline · ${daysTo(d.date)} days</span><span style="font-weight:600">${esc(d.title)}</span></a>` : ''}</section>`;
+}
+
 // ── DASHBOARD ─────────────────────────────────────────────────────
 function pDashboard() {
   const all = itemsArr(); const stock = all.filter(i => STOCK.includes(i.status));
@@ -724,7 +830,7 @@ function pDashboard() {
   const lead = SOURCES.map(s => [s, all.filter(i => i.source === s && (i.acquired || '') >= since).length]); const lmax = Math.max(1, ...lead.map(l => l[1]));
   const h = new Date().getHours(); const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   return head(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), `${greet}, ${esc(ownerName(S.owner))}`,
-    `<button class="btn" data-act="backup">${ic('down', 16)}Backup</button><a class="btn pri" href="#/intake">${ic('plus', 16, 2.2)}New Intake</a>`) +
+    `<button class="btn" data-act="backup">${ic('down', 16)}Backup</button><a class="btn pri" href="#/intake">${ic('plus', 16, 2.2)}New Intake</a>`) + dashMoneyStrip() +
     `<section class="grid g-auto">${kpi('Total inventory', stock.length, 'units in stock or listed', 'box', '#8EC3FF', '#13243A')}${kpi('Ready to list', cnt('prep'), 'prepared, waiting for a listing', 'tag', '#5FE6AC', '#0F2A1F')}${kpi('Est. unsold profit', money0(unsold), 'after fees, shipping &amp; risk', 'trend', '#CDB4F5', '#231A2E')}${kpi('Net this month', money0(inn + out), `${money0(inn)} in · ${money0(-out)} out`, 'wallet', '#F2C063', '#2B2312')}</section>
     <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between"><h2>Pipeline</h2><span class="sm mut2">intake → listed</span></div>
       <div style="display:flex;height:12px;border-radius:999px;overflow:hidden;gap:3px;background:#1A2220">${tot ? pipe.map(([s, c]) => cnt(s) ? `<div style="flex:${cnt(s)};background:${c}"></div>` : '').join('') : ''}</div>
@@ -968,7 +1074,23 @@ function saleCard(it) {
   const s = it.sale;
   return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Sale ${s.code ? codeChip(s.code) : ''}</h2><span class="sm mut2">Edit any field — totals update</span></div>
     <div class="grid g3 stack">${fSel(it, 'sale.channel', 'Channel', Object.keys(CHANNELS))}${fIn(it, 'sale.date', 'Sale date', { type: 'date' })}${fIn(it, 'sale.price', 'Sale price', { money: 1 })}${fIn(it, 'sale.fees', 'Marketplace fees', { money: 1 })}${fIn(it, 'sale.ship', 'Shipping cost', { money: 1 })}${fIn(it, 'sale.buyer', 'Buyer')}${fIn(it, 'sale.order', 'Order number', { mono: 1 })}${fIn(it, 'sale.tracking', 'Tracking', { mono: 1, cls: 'span2' })}</div>
+    ${shipSafe(it)}
     <div class="acts"><button class="btn danger" data-act="returnSale" data-code="${esc(it.code)}">Process a return</button></div></section>`;
+}
+/* Ship safe: signature + UPS over $150, extra declared value over $100 (carriers include $100), and proof of
+   exactly what went in the box, so a "different item" or "empty box" return can be shown to be false. */
+function shipSafe(it) {
+  const s = it.sale || {}, price = num(s.price), c = s.checks || {};
+  const steps = [];
+  if (price > 150) steps.push(['sig', 'Ship UPS with signature required', `Over $150. Above $750 eBay requires a signature for seller protection.`]);
+  if (price > 100) steps.push(['ins', `Add declared value / insurance for ${money0(price)}`, 'The carrier only covers the first $100.']);
+  steps.push(['photo', 'Photo of the serial / IMEI and working screen', it.serial ? `On file: ${it.serial}` : 'No serial on this item yet — add it in Details first.']);
+  steps.push(['video', 'Packing video, box sealed on camera', 'Show the serial, then seal with the numbered sticker.']);
+  const done = steps.filter(([k]) => c[k]).length, rs = String(s.returnSerial || '').trim(), match = rs && it.serial && rs.replace(/\s/g, '').toLowerCase() === String(it.serial).replace(/\s/g, '').toLowerCase();
+  return `<div class="shipsafe"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:600">Ship safe</span><span class="sm ${done === steps.length ? 'em' : 'mut2'}">${done} of ${steps.length} done</span></div>
+    ${steps.map(([k, t, sub]) => `<button class="sscheck ${c[k] ? 'on' : ''}" data-act="shipCheck" data-code="${esc(it.code)}" data-k="${k}" aria-pressed="${!!c[k]}"><span class="box">${c[k] ? '✓' : ''}</span><span><span style="display:block">${esc(t)}</span><span class="sm mut2">${esc(sub)}</span></span></button>`).join('')}
+    <div class="grid g2 stack">${fIn(it, 'sale.seal', 'Seal sticker #', { mono: 1 })}${fIn(it, 'sale.returnSerial', 'If it comes back: serial on the returned item', { mono: 1 })}</div>
+    ${rs ? (match ? '<div class="sm em">✓ Matches what you shipped.</div>' : `<div class="ssbad"><b>Doesn’t match what you shipped${it.serial ? ` (${esc(it.serial)})` : ''}.</b> Don’t let eBay step in. Accept the return, refund within 2 business days, and use Report buyer with your serial photo and packing video. If it came back used or damaged, you can deduct up to 50% of the refund.</div>`) : ''}</div>`;
 }
 function histFor(code) { const out = []; Object.values(S.activity).forEach(ch => (ch.entries || []).forEach(e => { if (e.code === code || (e.links || []).includes(code)) out.push(e); })); return out.sort((a, b) => b.t.localeCompare(a.t)); }
 
@@ -1576,7 +1698,7 @@ async function commitItemField(code, f, raw) {
   const old = f.includes('.') ? f.split('.').reduce((o, k) => (o || {})[k], it) : it[f];
   if (String(old ?? '') === String(v)) { delete (S.ui.edit[code] || {})[f]; return; }
   if (f === 'title' && !v) { toast('The title can’t be empty.', 'err'); delete (S.ui.edit[code] || {})[f]; render(); return; }
-  const patch = f.includes('.') ? { [f.split('.')[0]]: { [f.split('.')[1]]: v } } : { [f]: v };
+  const patch = fieldPatch(f, v);
   patch.updatedAt = nowISO(); patch.updatedBy = S.owner;
   try {
     await write(() => ref('items/' + code).update(patch), it.code);
@@ -1834,6 +1956,24 @@ const ACT = {
   advance: el => { const it = S.items[el.dataset.code]; const n = FLOW[FLOW.indexOf(it.status) + 1]; if (n && n !== 'sold') setStatus(it.code, n, 'advanced'); },
   archive: async el => { const it = S.items[el.dataset.code]; if (await confirmBox({ title: `Archive ${it.code}?`, body: 'It leaves the Inventory Vault but stays in the Master Vault. Use this for write-offs, parted-out units or items you’re keeping.', ok: 'Archive', input: 'Reason (optional)' })) { const aj = await nextCode('AJ').catch(() => ''); await write(() => ref('items/' + it.code).update({ status: 'arch', archiveReason: S.modalVal || '', updatedAt: nowISO() })).catch(() => {}); logAct('AJ', 'archived', aj, it.title, S.modalVal || '', [it.code], STATUS[it.status][0], 'Archived'); } },
   unarchive: el => setStatus(el.dataset.code, 'new', 'restored to stock'),
+  moneyAddCost: () => { const u = S.ui.money; if (!u.name.trim() || !(num(u.amount) > 0)) return toast('Give the cost a name and an amount.', 'err'); const m = moneyCfg();
+    saveMoney({ recurring: [...m.recurring, { id: 'rc' + Date.now().toString(36), name: u.name.trim(), amount: +num(u.amount).toFixed(2), every: u.every === 'year' ? 'year' : 'month', next: u.next || localISO(), category: 'Software & subscriptions' }] });
+    logAct('SYS', 'added running cost', '', u.name.trim(), `${money(num(u.amount))} every ${u.every}`); S.ui.money = { name: '', amount: '', every: 'month', next: localISO() }; render(); },
+  moneyDelCost: async el => { const m = moneyCfg(), c = m.recurring.find(x => x.id === el.dataset.id); if (!c || !await confirmBox({ title: `Remove ${c.name}?`, body: 'It stops counting toward running costs. Past payments stay in Bookkeeping.', ok: 'Remove', danger: 1 })) return; saveMoney({ recurring: m.recurring.filter(x => x.id !== c.id) }); logAct('SYS', 'removed running cost', '', c.name); },
+  moneyLogDue: async el => { const m = moneyCfg(), c = m.recurring.find(x => x.id === el.dataset.id); if (!c) return; const tx = await nextCode('TX');
+    await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: c.name, amount: -num(c.amount), category: c.category || 'Software & subscriptions', method: 'Card', by: S.owner, payee: c.name, ref: '', link: '', tags: 'running cost', notes: '', createdAt: nowISO() }), tx);
+    const nx = new Date(c.next + 'T12:00:00'); if (c.every === 'year') nx.setFullYear(nx.getFullYear() + 1); else nx.setMonth(nx.getMonth() + 1);
+    saveMoney({ recurring: m.recurring.map(x => x.id === c.id ? { ...x, next: localISO(nx) } : x) }); logAct('TX', 'logged running cost', tx, c.name, money(-num(c.amount))); toast(`${c.name} logged.`); },
+  moneyDone: el => { const m = moneyCfg(); saveMoney({ done: { ...(m.done || {}), [el.dataset.key]: localISO() } }); logAct('SYS', 'marked deadline done', '', el.dataset.key); },
+  moneyReinvest: async () => { const st = moneyState(); if (st.locked || st.withdrawable <= 0) return; const amt = +st.withdrawable.toFixed(2);
+    if (!await confirmBox({ title: `Reinvest ${money(amt)}?`, body: 'It moves into the next-buy budget. Nothing leaves the business.', ok: 'Reinvest' })) return;
+    saveMoney({ acqBudget: +(num(moneyCfg().acqBudget) + amt).toFixed(2) }); logAct('SYS', 'reinvested', '', money(amt), 'Added to the next-buy budget'); toast(`${money(amt)} added to the next buy.`); },
+  moneyPayout: async () => { const st = moneyState(); if (st.locked || st.withdrawable <= 0) return; const ppl = moneyPeople(); const each = Math.floor(st.withdrawable / ppl.length * 100) / 100;
+    if (!await confirmBox({ title: `Pay out ${money(each * ppl.length)}?`, body: `${ppl.map(p => p + ' gets ' + money(each)).join(', ')}. Each payout is logged in Bookkeeping. Only do this once the money has actually been sent.`, ok: 'Log payouts' })) return;
+    for (const p of ppl) { const tx = await nextCode('TX'); await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: `Payout · ${p}`, amount: -each, category: 'Owner payout', method: 'Transfer', by: S.owner, payee: p, ref: '', link: '', tags: 'payout', notes: '', createdAt: nowISO() }), tx); }
+    logAct('SYS', 'paid out', '', money(each * ppl.length), `${ppl.length} × ${money(each)}`); toast('Payouts logged.'); },
+  shipCheck: async el => { const it = S.items[el.dataset.code]; if (!it || !it.sale) return; const k = el.dataset.k, v = !((it.sale.checks || {})[k]);
+    await write(() => ref('items/' + it.code).update({ ...fieldPatch('sale.checks.' + k, v), updatedAt: nowISO() }), it.code); },
   returnSale: async el => { const it = S.items[el.dataset.code]; if (!await confirmBox({ title: `Process a return for ${it.code}?`, body: 'The item goes back to Processing, and a refund equal to the sale payout is logged in Bookkeeping.', ok: 'Process return', danger: 1 })) return; const rt = await nextCode('RT'); const tx = await nextCode('TX'); const s = it.sale || {}; const net = num(s.price) - num(s.fees) - num(s.ship); await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: `Return ${rt} · ${it.title}`, amount: -net, category: 'Sales', method: 'Payout', by: S.owner, payee: s.buyer || s.channel || '', ref: s.order || '', link: rt, tags: 'return', notes: '', createdAt: nowISO() })); await write(() => ref('items/' + it.code).update({ status: 'proc', sale: null, lastSale: { ...s, returned: rt }, updatedAt: nowISO() })); logAct('RT', 'processed return', rt, it.title, `Refunded ${money(net)}`, [it.code, s.code, tx].filter(Boolean), 'Sold', 'Processing'); toast(`Return ${rt} recorded.`); syncShopifyAfter(it, 'return'); },
   phMove: el => { const it = S.items[el.dataset.code]; const p = [...it.packet.photos]; const i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= p.length) return; [p[i], p[j]] = [p[j], p[i]]; savePhotos(it.code, p); },
   phCover: el => { const it = S.items[el.dataset.code]; const p = [...it.packet.photos]; const [x] = p.splice(+el.dataset.i, 1); p.unshift(x); savePhotos(it.code, p, 'changed the cover photo of'); },
@@ -2150,6 +2290,7 @@ async function pushListing(it, o = {}) {
   } catch (e) { if (productTab) productTab.close(); toast((o.auto ? 'Listing written, but Shopify couldn’t save it: ' : '') + ((e && e.message) || 'Shopify could not save the draft. Your packet is still safe in the Vault.'), 'err'); }
   finally { S.ui.pushBusy = ''; render(); }
 }
+function saveMoney(patch) { const m = moneyCfg(); return saveSetting({ money: { ...m, ...patch } }); }
 async function saveSetting(patch) { try { const s = await ref('meta/settings').get(); if (s.exists) await write(() => ref('meta/settings').update(patch), 'settings'); else await write(() => ref('meta/settings').set({ ...DEFAULT_SETTINGS, ...patch }), 'settings'); } catch (e) {} }
 
 document.addEventListener('click', ev => {
@@ -2180,6 +2321,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.bind && el.tagName === 'SELECT') { setPath(el.dataset.bind, el.value); if (el.dataset.bind === 'ui.sale.code') { S.ui.sale = newSale(el.value); } if (S.modal && el.dataset.bind.startsWith('modal')) return; render(); }
   if (el.dataset.ifield) commitItemField(el.dataset.code, el.dataset.ifield, el.value);
   if (el.dataset.cfield) { const c = S.customers[el.dataset.code]; const f = el.dataset.cfield; const v = el.value.trim(); if (c && String(c[f] || '') !== v) write(() => ref('customers/' + c.code).update({ [f]: v, updatedAt: nowISO() })).then(() => logAct('CU', 'edited ' + f + ' of', c.code, c.name, '', [], f === 'notes' ? '' : String(c[f] || '—'), f === 'notes' ? '' : v)).catch(() => {}); }
+  if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
   if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
   if (el.dataset.pkbox) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).package || {}; const v = Math.max(0, num(el.value)); write(() => ref('items/' + code).update({ packet: { package: { ...cur, [el.dataset.pkbox]: v } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebaspect) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).ebayAspects || {}; write(() => ref('items/' + code).update({ packet: { ebayAspects: { ...cur, [el.dataset.ebaspect]: el.value.trim() } }, updatedAt: nowISO() }), code); }
