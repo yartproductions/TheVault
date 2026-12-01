@@ -69,3 +69,10 @@ test('included items become bullet points, commas inside parentheses stay togeth
 test('cost estimate', () => {
   assert.equal(L.estimateCost({ input_tokens: 200, output_tokens: 1000, cache_read_input_tokens: 2000 }, 2), 0.0308);
 });
+
+test('high-value listings say the item ships with signature confirmation', () => {
+  const L = require('./listing');
+  const base = { grade: 'Used – Good', conditionText: 'Used – Good; works.', rows: [{ label: 'Brand', value: 'Apple' }], included: '', returnPolicy: '30 Days Returns · Buyer Pays Return Shipping' };
+  assert.ok(L.renderHtml(base, { signature: true }).includes(L.SIGNATURE_TEXT));
+  assert.ok(!L.renderHtml(base, {}).includes(L.SIGNATURE_TEXT));
+});

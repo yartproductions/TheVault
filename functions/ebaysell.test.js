@@ -108,3 +108,13 @@ test('condition follows what the category allows', () => {
   assert.equal(E.pickCondition({ grade: 'For Parts', ebay: { ebay_condition_code: '7000' } }, ['1000', '3000', '7000']), 'FOR_PARTS_OR_NOT_WORKING');
   assert.equal(E.pickCondition(used, []), 'USED_EXCELLENT');
 });
+
+test('high-value protection: on by default at $150, orders over it ship signed', () => {
+  const p = E.protectionOf({});
+  assert.equal(p.enabled, true); assert.equal(p.threshold, 150);
+  assert.equal(E.needsSignature(150, p), true);
+  assert.equal(E.needsSignature(149.99, p), false);
+  assert.equal(E.needsSignature(900, E.protectionOf({ protection: { enabled: false } })), false);
+  assert.equal(E.needsSignature(200, E.protectionOf({ protection: { threshold: 250 } })), false);
+  assert.equal(E.orderTotal([{ price: 70, shipping: 10, qty: 2 }]), 160);
+});

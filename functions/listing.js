@@ -77,6 +77,7 @@ const GRADES = ['New', 'Used – Good', 'Used – Fair', 'For Parts'];
 const RETURN_POLICIES = ['30 Days Returns · Buyer Pays Return Shipping', 'Returns accepted · Buyer Pays Return Shipping', 'No returns', 'For parts / no returns'];
 const LEGACY_RETURN = { '30 Days Free Return': RETURN_POLICIES[0], 'Returns accepted': RETURN_POLICIES[1] };
 const SHIPPING_TEXT = 'Paid by buyer · calculated at checkout';
+const SIGNATURE_TEXT = 'Ships with signature confirmation: a signature is required on delivery.';
 const STANDARD_WEAR = 'Item is used and may show light scratches, scuffs or dust consistent with normal use, beyond any defects noted above.';
 
 // Confirmed eBay leaf categories from the SYG list; anything else stays blank (never guessed).
@@ -245,6 +246,7 @@ function renderHtml(listing, opts = {}) {
   return `<div class="${gradeClass}" style="font-family:Arial,sans-serif;max-width:800px;"><table style="width:100%;border-collapse:collapse;font-size:14px;color:#333333;"><tbody>`
     + header('Product Details') + rows.map(row).join('')
     + header('Shipping & Returns') + row({ label: 'Shipping', value: SHIPPING_TEXT }, 0) + row({ label: 'Return Policy', value: listing.returnPolicy }, 1)
+    + (opts.signature ? row({ label: 'Delivery', value: SIGNATURE_TEXT }, 0) : '')
     + `</tbody></table></div>`;
 }
 
@@ -259,4 +261,4 @@ function estimateCost(usage, searches, ttl) {
   return +usd.toFixed(4);
 }
 
-module.exports = { RULEBOOK, TYPES, METAFIELD_KEYS, GRADES, RETURN_POLICIES, SHIPPING_TEXT, STANDARD_WEAR, listingInputs, inputsHash, buildPrompt, extractJson, fixTitle, normalizeListing, ebayReadiness, renderHtml, splitIncluded, estimateCost, PRICES };
+module.exports = { RULEBOOK, TYPES, METAFIELD_KEYS, GRADES, RETURN_POLICIES, SHIPPING_TEXT, SIGNATURE_TEXT, STANDARD_WEAR, listingInputs, inputsHash, buildPrompt, extractJson, fixTitle, normalizeListing, ebayReadiness, renderHtml, splitIncluded, estimateCost, PRICES };

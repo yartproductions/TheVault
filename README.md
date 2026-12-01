@@ -87,6 +87,9 @@ npx firebase-tools functions:secrets:set ANTHROPIC_API_KEY   # paste the Anthrop
 ```
 A listing costs a few cents and is regenerated only when the notes or details change.
 
+### High-value protection (Settings → eBay direct)
+On by default for orders of **$150** or more (threshold editable). eBay sells signature confirmation only with the shipping label, so the Vault: adds “Ships with signature confirmation” to the listing's Shipping & Returns, uses an optional stricter **high-value shipping policy** and **payment policy** (e.g. tracked/insured services only, immediate payment) when publishing, and flags eBay and Shopify sales at or over the threshold — in the sale notification, the activity log and the item's **Ship safe** checklist — to ship with signature confirmation. eBay itself requires signature confirmation for seller protection on orders of $750+. Changes reach live listings on their next Update.
+
 ### New Purchase: describe it in plain English
 Pick a category and type what you bought the way you'd say it ("iphone 14 pro 128 purple unlocked, small scratch, battery 87. paid 300 sell 450. also 2 ps5 disc, loud fan, 280 each"). **Write it up** (⌘↵) sends the note to `intakeAssist`, which uses the same AI provider as the listing generator (Settings → Shopify → Listing generator) and fills the device card: proper brand and model name, specs, serial, condition, defects in plain English, qty, and the prices only when you said them. Several devices in one note load one after another. Anything missing shows as a **Check:** line. Nothing is saved until you add it to the queue; **Fill in by hand** still works. Helpers in `functions/intake.js`.
 

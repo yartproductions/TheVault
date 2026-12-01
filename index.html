@@ -1187,7 +1187,7 @@ function ebaySteps(it, pk) {
   const s2 = !d1 ? 'eBay’s required details are checked once step 1 is done.' : !checkFresh ? 'Ask eBay which details this item’s category requires; the Vault fills what it knows.' : missing.length ? `<span style="color:#F2C063">${missing.length} required detail${missing.length === 1 ? '' : 's'} to fill below.</span>` : `All required details filled · ${esc(chk.categoryName || 'category ' + chk.categoryId)}.`;
   const liveSku = e.sku || it.code; const wantSku = ebaySkuOf(it);
   const skuLine = live ? ` · SKU <span class="mono">${esc(liveSku)}</span>${liveSku !== wantSku ? `<br><span style="color:#F2C063">Location changed — eBay still shows ${esc(liveSku)}. End and relist to show ${esc(wantSku)}</span>` : ''}` : '';
-  const s3 = live ? `Live as ${esc(e.seller || 'your eBay account')} · ${money(e.price)} × ${e.quantity}${e.updatedAt ? ` · updated ${agoText(e.updatedAt)}` : ''}${skuLine}.` : !EbayAdapter.connected() ? '<span style="color:#F2C063">Connect eBay in Settings first.</span>' : !priced ? '<span style="color:#F2C063">Set a price.</span>' : !boxOk ? '<span style="color:#F2C063">Enter the package weight and box size below.</span>' : otherSeller ? `<span style="color:#F2C063">Was listed under ${esc(e.seller)}, not the connected account (${esc((S.settings.ebay || {}).seller)}). End it there first so it isn’t listed twice, then publish here.</span>` : e.status === 'ENDED' ? `Ended ${agoText(e.endedAt)}${e.endReason ? ` · ${esc(e.endReason)}` : ''}.` : `Publishes the listing — available to buy on eBay right away. SKU <span class="mono">${esc(wantSku)}</span>${it.bin ? '' : ' (set a storage location to add it to the SKU)'}.`;
+  const s3 = live ? `Live as ${esc(e.seller || 'your eBay account')}${e.highValue ? ' · high-value protection on' : ''} · ${money(e.price)} × ${e.quantity}${e.updatedAt ? ` · updated ${agoText(e.updatedAt)}` : ''}${skuLine}.` : !EbayAdapter.connected() ? '<span style="color:#F2C063">Connect eBay in Settings first.</span>' : !priced ? '<span style="color:#F2C063">Set a price.</span>' : !boxOk ? '<span style="color:#F2C063">Enter the package weight and box size below.</span>' : otherSeller ? `<span style="color:#F2C063">Was listed under ${esc(e.seller)}, not the connected account (${esc((S.settings.ebay || {}).seller)}). End it there first so it isn’t listed twice, then publish here.</span>` : e.status === 'ENDED' ? `Ended ${agoText(e.endedAt)}${e.endReason ? ` · ${esc(e.endReason)}` : ''}.` : `Publishes the listing — available to buy on eBay right away. SKU <span class="mono">${esc(wantSku)}</span>${it.bin ? '' : ' (set a storage location to add it to the SKU)'}.`;
   const field = m => { const v = ((pk.ebayAspects || {})[m.name]) || ''; return `<label class="field" style="margin:0"><span class="sm" style="color:#F2C063">${esc(m.name)} · required</span>${(m.options || []).length
       ? `<select class="in" data-ebaspect="${esc(m.name)}" data-code="${esc(it.code)}"><option value="">Choose…</option>${m.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       : `<input class="in" data-ebaspect="${esc(m.name)}" data-code="${esc(it.code)}" value="${esc(v)}" placeholder="Enter ${esc(m.name)}">`}</label>`; };
@@ -1272,7 +1272,8 @@ function saleCard(it) {
 function shipSafe(it) {
   const s = it.sale || {}, price = num(s.price), c = s.checks || {};
   const steps = [];
-  if (price > 150) steps.push(['sig', 'Ship UPS with signature required', `Over $150. Above $750 eBay requires a signature for seller protection.`]);
+  const pr = protOf();
+  if (s.signature || (pr.enabled && price >= pr.threshold)) steps.push(['sig', 'Ship with signature confirmation', `Order of ${money0(price)} — $${pr.threshold} or more. Add it when you buy the label. eBay requires it for seller protection at $750 and over.`]);
   if (price > 100) steps.push(['ins', `Add declared value / insurance for ${money0(price)}`, 'The carrier only covers the first $100.']);
   steps.push(['photo', 'Photo of the serial / IMEI and working screen', it.serial ? `On file: ${it.serial}` : 'No serial on this item yet — add it in Details first.']);
   steps.push(['video', 'Packing video, box sealed on camera', 'Show the serial, then seal with the numbered sticker.']);
@@ -1778,11 +1779,24 @@ function ebaySettingsSection() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:14px">${steps[2] ? '✓' : '2.'} Business policies</b><button class="btn sm" data-act="ebPolicies" ${busy || !owner ? 'disabled' : ''}>${busy ? 'Loading…' : pol ? 'Reload policies' : 'Load policies'}</button></div>
       <div class="grid g2 stack" style="gap:10px">${sel('fulfillmentPolicyId', 'Shipping policy', pol && pol.fulfillment)}${sel('paymentPolicyId', 'Payment policy', pol && pol.payment)}${sel('returnPolicyId', 'Return policy', pol && pol.returns)}${sel('noReturnPolicyId', 'Return policy for “no returns” items (optional)', pol && pol.returns)}</div>
       <div class="sm mut2">Buyer-paid shipping comes from your eBay shipping policy (calculated or flat), so choose one that charges the buyer.</div></div>
+    ${protectionCard(eb, pol, owner)}
     <div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px">
       <b style="font-size:14px">${steps[3] ? '✓' : '3.'} Ship-from location ${eb.location ? `<span class="sm mut2">· ${esc(eb.location)}</span>` : ''}</b>
       <div class="grid g3 stack" style="gap:10px"><label class="field" style="margin:0"><span class="sm mut">City</span><input class="in" data-ebloc="city" value="${esc(loc.city || '')}"></label><label class="field" style="margin:0"><span class="sm mut">State</span><input class="in" data-ebloc="stateOrProvince" value="${esc(loc.stateOrProvince || '')}" placeholder="NY"></label><label class="field" style="margin:0"><span class="sm mut">ZIP</span><input class="in mono" data-ebloc="postalCode" value="${esc(loc.postalCode || '')}"></label></div>
       <div class="acts"><button class="btn" data-act="ebLocation" ${busy || !owner ? 'disabled' : ''}>Save location on eBay</button></div></div>` : ''}
     <div class="sm mut2" style="line-height:1.5">Once connected: packets routed to <b>eBay direct</b> check eBay’s required details for their category and publish straight to eBay. eBay sales are checked every 10 minutes and mark units Sold; quantities stay matched on eBay and Shopify.</div></section>`;
+}
+// High-value protection (same rule as protectionOf in functions/ebaysell.js).
+const protOf = () => { const p = S.settings.protection || {}; return { enabled: p.enabled !== false, threshold: +p.threshold > 0 ? +p.threshold : 150, fulfillmentPolicyId: p.fulfillmentPolicyId || '', paymentPolicyId: p.paymentPolicyId || '', notice: p.notice !== false }; };
+function protectionCard(eb, pol, owner) {
+  const p = protOf();
+  const pick = (key, label, list) => `<label class="field" style="margin:0"><span class="sm mut">${label}</span><select class="in" data-sfield="protection.${key}" ${owner ? '' : 'disabled'}><option value="">Same as the normal policy</option>${(list || []).map(x => `<option value="${esc(x.id)}" ${String(p[key]) === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}${p[key] && !(list || []).some(x => x.id === String(p[key])) ? `<option value="${esc(p[key])}" selected>Saved policy ${esc(p[key])}</option>` : ''}</select></label>`;
+  return `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:14px">High-value protection</b><div class="seg">${[['on', 'On'], ['off', 'Off']].map(([k, l]) => `<button class="${p.enabled === (k === 'on') ? 'on' : ''}" data-act="protOn" data-v="${k}" ${owner ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
+      <div class="sm mut2" style="line-height:1.55">For orders of <b style="color:var(--tx)">$${p.threshold}</b> or more the Vault: says in the listing that it ships with signature confirmation, uses the stricter policies below if you pick them (e.g. a shipping policy with only tracked, insured services, a payment policy that requires immediate payment), and flags the sale to <b style="color:var(--tx)">ship with signature confirmation</b> in its notification and on the item’s Ship safe list. eBay only lets you buy signature confirmation with the shipping label, so add it when you print the label. eBay requires it for its seller protection at $750 and over.</div>
+      <div class="grid g3 stack" style="gap:10px"><label class="field" style="margin:0"><span class="sm mut">From order value ($)</span><input class="in mono" inputmode="decimal" data-sfield="protection.threshold" value="${esc(p.threshold)}" ${owner ? '' : 'disabled'}></label>${pick('fulfillmentPolicyId', 'High-value shipping policy', pol && pol.fulfillment)}${pick('paymentPolicyId', 'High-value payment policy', pol && pol.payment)}</div>
+      <label style="display:flex;gap:10px;align-items:center;font-size:13px" class="mut"><input type="checkbox" data-act="protNotice" ${p.notice ? 'checked' : ''} ${owner ? '' : 'disabled'} style="width:17px;height:17px;accent-color:#3DDC97">Add “Ships with signature confirmation” to high-value listings</label>
+      <div class="sm mut2">Changes reach live listings the next time you press Update on them.</div></div>`;
 }
 function pSettings() {
   const st = S.settings; const sh = st.shopify || {};
@@ -2337,6 +2351,8 @@ const ACT = {
     if (!todo.length) return toast('Every photo is already cleaned.');
     await bgRun(it.code, todo, force);
   },
+  protOn: async el => { await saveSetting({ protection: { ...(S.settings.protection || {}), enabled: el.dataset.v === 'on' } }); },
+  protNotice: async el => { await saveSetting({ protection: { ...(S.settings.protection || {}), notice: el.checked } }); },
   bgAuto: async el => { await saveSetting({ photoBg: { ...(S.settings.photoBg || {}), auto: el.dataset.v === 'on' } }); },
   pkCsv: async el => { const it = S.items[el.dataset.code]; if (await saveFile(`${it.code}-shopify-import.csv`, shopifyCSV(it))) logAct('LT', 'exported Shopify CSV for', it.code, it.title); },
   pkZip: async el => {

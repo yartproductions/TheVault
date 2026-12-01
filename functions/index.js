@@ -729,6 +729,7 @@ exports.shopifyOrderWebhook = onRequest({ secrets: [SHOPIFY_SHOP, SHOPIFY_CLIENT
     // Buyer-paid shipping (the default) covers the label, so no flat shipping cost comes off the sale.
     const settingsData = settingsSnap.exists ? settingsSnap.data() : {};
     const shipFlat = settingsData.buyerPaysShipping === false ? Number(settingsData.shipFlat) || 0 : 0;
+    const signedOrder = ebaysell.needsSignature(Number(order.total_price) || 0, ebaysell.protectionOf(settingsData));
     const date = orders.orderDate(order);
     const buyer = orders.buyerName(order);
     const orderName = String(order.name || order.order_number || order.id);
@@ -770,11 +771,11 @@ exports.shopifyOrderWebhook = onRequest({ secrets: [SHOPIFY_SHOP, SHOPIFY_CLIENT
           const tx = `TX-${String(++counters.TX).padStart(4, '0')}`;
           const net = +(price - fees - shipFlat).toFixed(2);
           const profit = +(net - (Number(unit.cost) || 0)).toFixed(2);
-          const sale = { code: sl, txCode: tx, channel: 'Shopify', price, fees, ship: shipFlat, date, order: orderName, tracking: '', buyer };
+          const sale = { code: sl, txCode: tx, channel: 'Shopify', price, fees, ship: shipFlat, date, order: orderName, tracking: '', buyer, ...(signedOrder ? { signature: true } : {}) };
           t.set(db.doc(`sales/${sl}`), { ...sale, item: code, net, profit, by: 'sys', shopifyOrderId: String(order.id), createdAt: now });
           t.set(db.doc(`items/${code}`), { status: 'sold', sale, updatedAt: now, updatedBy: 'sys' }, { merge: true });
           t.set(db.doc(`txs/${tx}`), { code: tx, date, desc: `Sale ${sl} · ${unit.title || code}`, amount: net, category: 'Sales', method: 'Payout', by: 'sys', payee: buyer, ref: orderName, link: sl, tags: 'Shopify', notes: `Shopify order ${orderName}: price ${price.toFixed(2)} − fees ${fees.toFixed(2)} − shipping ${shipFlat.toFixed(2)}`, createdAt: now });
-          sales.push({ sl, tx, code, title: unit.title || code, price, profit, listing: l.sku, from: unit.status });
+          sales.push({ sl, tx, code, title: unit.title || code, price, profit, listing: l.sku, from: unit.status, signature: signedOrder });
         }
       }
       // Remaining stock per listing, counting every line of this order.
@@ -793,7 +794,7 @@ exports.shopifyOrderWebhook = onRequest({ secrets: [SHOPIFY_SHOP, SHOPIFY_CLIENT
     if (outcome.duplicate) return res.status(200).send('Already recorded');
     for (const x of outcome.sales) {
       await notifyAll(notify.msg.sale({ ...x, at: new Date().toISOString() }));
-      await appendActivity({ verb: 'recorded Shopify sale', code: x.sl, obj: x.title, detail: `Shopify ${orderName} · $${x.price.toFixed(2)} · net $${x.profit.toFixed(2)}`, links: [x.code, x.tx], from: x.from, to: 'Sold' });
+      await appendActivity({ verb: 'recorded Shopify sale', code: x.sl, obj: x.title, detail: `Shopify ${orderName} · $${x.price.toFixed(2)} · net $${x.profit.toFixed(2)}${x.signature ? ' · ship with signature confirmation' : ''}`, links: [x.code, x.tx], from: x.from, to: 'Sold' });
     }
     // A Shopify sale changes stock: the eBay listing (if any) follows, ending at zero.
     for (const listingSku of new Set(outcome.sales.map(x => x.listing))) {
@@ -1494,6 +1495,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   const { units, inStock } = await resolveUnits(sku, packet, item);
   if (!inStock.length) throw new HttpsError('failed-precondition', 'No units in stock for this listing.');
   const policies = { fulfillment: settings.fulfillmentPolicyId, payment: settings.paymentPolicyId, returns: (gen.ebay || {}).ebay_returns_accepted === 'No' && settings.noReturnPolicyId ? settings.noReturnPolicyId : settings.returnPolicyId };
+  const offerPolicies = { ...policies };
 
   // eBay's SKU (custom label) is the Vault code plus the storage location. A live listing keeps the SKU
   // it went up with (eBay can't rename one); anything not live yet takes the current location.
@@ -1526,8 +1528,12 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
       throw again;
     }
   }
-  const descriptionHtml = ebaysell.descriptionHtml(gen, { photos: pictures, standardWear: true });
-  const offerBody = ebaysell.offer({ sku: eSku, categoryId: d.category.id, price, quantity: inStock.length, policies, locationKey: settings.locationKey, descriptionHtml });
+  // High-value protection: stricter policies if chosen, and the listing says it ships signed.
+  const prot = ebaysell.protectionOf((await db.doc('meta/settings').get()).data() || {});
+  const highValue = ebaysell.needsSignature(price, prot);
+  if (highValue) { if (prot.fulfillmentPolicyId) offerPolicies.fulfillment = prot.fulfillmentPolicyId; if (prot.paymentPolicyId) offerPolicies.payment = prot.paymentPolicyId; }
+  const descriptionHtml = ebaysell.descriptionHtml(gen, { photos: pictures, standardWear: true, signature: highValue && prot.notice });
+  const offerBody = ebaysell.offer({ sku: eSku, categoryId: d.category.id, price, quantity: inStock.length, policies: offerPolicies, locationKey: settings.locationKey, descriptionHtml });
   let offerId = staleOfferId;
   if (!offerId) {
     const existing = await ebaySell('GET', `/sell/inventory/v1/offer?sku=${encodeURIComponent(eSku)}&marketplace_id=EBAY_US`).catch(() => ({}));
@@ -1559,7 +1565,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   }
 
   const now = new Date().toISOString();
-  const ebay = { offerId, listingId, url: ebaysell.listingUrl(ebayEnv(), listingId), status: 'ACTIVE', categoryId: d.category.id, categoryName: d.category.name, quantity: inStock.length, price, publishedAt: (packet.ebay || {}).publishedAt || now, updatedAt: now, seller: settings.seller || '', sku: eSku };
+  const ebay = { offerId, listingId, url: ebaysell.listingUrl(ebayEnv(), listingId), status: 'ACTIVE', categoryId: d.category.id, categoryName: d.category.name, quantity: inStock.length, price, highValue, publishedAt: (packet.ebay || {}).publishedAt || now, updatedAt: now, seller: settings.seller || '', sku: eSku };
   const batch = db.batch();
   batch.set(itemRef, { packet: { ebay, units, ebayCheck: { at: now, categoryId: d.category.id, categoryName: d.category.name, missing: [], filled: d.filled, problems: [] } } }, { merge: true });
   inStock.forEach(code => batch.set(db.doc(`items/${code}`), code === sku ? { status: 'list', updatedAt: now } : { status: 'list', updatedAt: now, listedIn: sku }, { merge: true }));
@@ -1619,8 +1625,9 @@ async function ebaySyncStock(sku) {
 }
 
 // Books one eBay order exactly once (marker ebayOrders/{orderId}), same unit picking as Shopify sales.
-async function bookEbayOrder(order, feePct) {
+async function bookEbayOrder(order, feePct, prot) {
   const lines = ebaysell.orderLines(order);
+  const signature = ebaysell.needsSignature(ebaysell.orderTotal(lines), prot);
   if (!lines.length) return { sales: [], skus: [] };
   const orderName = String(order.orderId);
   const buyer = String((order.buyer && order.buyer.username) || '');
@@ -1658,11 +1665,11 @@ async function bookEbayOrder(order, feePct) {
         const tx = `TX-${String(++counters.TX).padStart(4, '0')}`;
         const net = +(p.price - fees).toFixed(2);
         const profit = +(net - (Number(unit.cost) || 0)).toFixed(2);
-        const sale = { code: sl, txCode: tx, channel: 'eBay', price: p.price, fees, ship: 0, date, soldAt, order: orderName, tracking: '', buyer };
+        const sale = { code: sl, txCode: tx, channel: 'eBay', price: p.price, fees, ship: 0, date, soldAt, order: orderName, tracking: '', buyer, ...(signature ? { signature: true } : {}) };
         t.set(db.doc(`sales/${sl}`), { ...sale, item: code, net, profit, by: 'sys', ebayOrderId: orderName, createdAt: now });
         t.set(db.doc(`items/${code}`), { status: 'sold', sale, updatedAt: now, updatedBy: 'sys' }, { merge: true });
         t.set(db.doc(`txs/${tx}`), { code: tx, date, desc: `Sale ${sl} · ${unit.title || code}`, amount: net, category: 'Sales', method: 'Payout', by: 'sys', payee: buyer, ref: orderName, link: sl, tags: 'eBay', notes: `eBay order ${orderName}: price ${p.price.toFixed(2)} − est. fees ${fees.toFixed(2)} (buyer paid shipping ${p.shipping.toFixed(2)})`, createdAt: now });
-        sales.push({ sl, tx, code, title: unit.title || code, price: p.price, profit, from: unit.status, at: soldAt });
+        sales.push({ sl, tx, code, title: unit.title || code, price: p.price, profit, from: unit.status, at: soldAt, signature });
       }
     }
     if (soldCount) for (const k of ['SL', 'TX']) t.set(db.doc(`counters/${k}`), { n: counters[k] });
@@ -1691,11 +1698,11 @@ exports.ebayOrdersPoll = onSchedule({ schedule: 'every 2 minutes', timeZone: 'Am
       const r = await ebaySell('GET', next);
       for (const order of r.orders || []) {
         if (Date.parse(order.creationDate || 0) < oldest) continue;
-        const out = await bookEbayOrder(order, s.feePct);
+        const out = await bookEbayOrder(order, s.feePct, ebaysell.protectionOf(s));
         booked += out.sales.length;
         for (const x of out.sales) await notifyAll(notify.msg.sale(x));
         out.skus.forEach(x => touched.add(x));
-        for (const x of out.sales) await appendActivity({ verb: 'recorded eBay sale', code: x.sl, obj: x.title, detail: `eBay ${order.orderId} · $${x.price.toFixed(2)} · net $${x.profit.toFixed(2)}`, links: [x.code, x.tx], from: x.from, to: 'Sold' });
+        for (const x of out.sales) await appendActivity({ verb: 'recorded eBay sale', code: x.sl, obj: x.title, detail: `eBay ${order.orderId} · $${x.price.toFixed(2)} · net $${x.profit.toFixed(2)}${x.signature ? ' · ship with signature confirmation' : ''}`, links: [x.code, x.tx], from: x.from, to: 'Sold' });
         if ((out.problems || []).length) await writeSyslog('warn', 'ebayOrdersPoll', `eBay order ${order.orderId}: ${out.problems.length} line(s) not matched to Vault stock.`, out.problems.map(p => `${p.sku} ×${p.qty}: ${p.reason}`).join('\n'));
       }
       next = r.next ? r.next.replace(/^https:\/\/api(\.sandbox)?\.ebay\.com/, '') : '';

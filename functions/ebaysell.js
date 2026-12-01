@@ -197,7 +197,7 @@ function readiness({ gen, price, photos, settings, connected, missingAspects, pa
 const TEMPLATE = fs.readFileSync(path.join(__dirname, 'ebay-template.html'), 'utf8');
 const escAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const escText = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-function descriptionHtml(gen, { photos = [], standardWear = true, title } = {}) {
+function descriptionHtml(gen, { photos = [], standardWear = true, title, signature = false } = {}) {
   const ok = (photos || []).filter(u => /^https:\/\//.test(u));
   const noReturns = (((gen || {}).ebay || {}).ebay_returns_accepted) === 'No';
   const gallery = ok.length > 1
@@ -206,7 +206,7 @@ function descriptionHtml(gen, { photos = [], standardWear = true, title } = {}) 
   const fills = {
     '{{TITLE}}': escText(title || gen.title || ''),
     '{{PHOTO}}': ok[0] ? `<img alt="Product photo" class="gf-z" src="${escAttr(ok[0])}" style="box-sizing:border-box;position:relative;z-index:1;display:block;max-width:100%;width:auto;height:auto;max-height:340px;border-radius:8px"/>` : '',
-    '{{REPORT}}': listing.renderHtml(gen, { standardWear }),
+    '{{REPORT}}': listing.renderHtml(gen, { standardWear, signature }),
     '{{GALLERY}}': gallery,
     '{{RETURNS_FACT}}': noReturns ? 'eBay buyer protection' : 'Returns accepted',
     '{{RETURNS_PILL}}': noReturns ? 'eBay buyer protection' : 'Returns accepted',
@@ -216,6 +216,18 @@ function descriptionHtml(gen, { photos = [], standardWear = true, title } = {}) 
   for (const [k, v] of Object.entries(fills)) html = html.split(k).join(v);
   return html;
 }
+
+// ── High-value protection (Settings → eBay direct) ──
+// On by default at $150. eBay only sells signature confirmation with the shipping label, so the Vault
+// says so in the listing, can swap in a stricter shipping / payment policy, and flags the order to ship signed.
+function protectionOf(settings) {
+  const p = (settings || {}).protection || {};
+  const threshold = Number(p.threshold) > 0 ? Number(p.threshold) : 150;
+  return { enabled: p.enabled !== false, threshold, fulfillmentPolicyId: p.fulfillmentPolicyId || '', paymentPolicyId: p.paymentPolicyId || '', notice: p.notice !== false };
+}
+const needsSignature = (amount, prot) => !!(prot && prot.enabled && Number(amount) >= prot.threshold);
+// Order total for the signature rule: everything the buyer paid for its lines (items + shipping).
+const orderTotal = lines => +(lines || []).reduce((a, l) => a + (Number(l.price) + Number(l.shipping || 0)) * (Number(l.qty) || 1), 0).toFixed(2);
 
 // ── Orders (Fulfillment API getOrders) ──
 // Paid, not cancelled, with Vault SKUs → [{ sku, qty, price, shipping }] per line (price per unit).
@@ -236,4 +248,4 @@ const ebayFee = (price, shipping, feePct) => +(((Number(price) || 0) + (Number(s
 const listingUrl = (env, listingId) => listingId ? `${(ENV[env] || ENV.production).web}/itm/${listingId}` : '';
 const consentUrl = (env, clientId, ruName, state) => `${(ENV[env] || ENV.production).auth}/oauth2/authorize?` + new URLSearchParams({ client_id: clientId, redirect_uri: ruName, response_type: 'code', scope: SCOPES.join(' '), state, prompt: 'login' }).toString();
 
-module.exports = { packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };
+module.exports = { protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };

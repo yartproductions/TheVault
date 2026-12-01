@@ -111,7 +111,7 @@ const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.pa
 
 // ── The messages ──
 const msg = {
-  sale: s => ({ kind: 'sale', title: `Sold · ${s.title}`, body: `${money(s.price)} · ${s.profit >= 0 ? '+' : ''}${money(s.profit)} profit · ${nyTime(s.at)}`, url: `#/item/${encodeURIComponent(s.code)}`, tag: 'sale-' + s.code, urgent: true }),
+  sale: s => ({ kind: 'sale', title: `Sold · ${s.title}`, body: `${money(s.price)} · ${s.profit >= 0 ? '+' : ''}${money(s.profit)} profit · ${nyTime(s.at)}${s.signature ? ' · Ship with signature confirmation' : ''}`, url: `#/item/${encodeURIComponent(s.code)}`, tag: 'sale-' + s.code, urgent: true }),
   payout: st => ({ kind: 'payout', title: 'Payouts unlocked', body: `Every bucket is full. ${money(st.withdrawable)} can be reinvested or paid out.`, url: '#/money', tag: 'payout' }),
   deadline: (d, days) => ({ kind: 'deadline', title: days === 0 ? `Due today: ${d.title}` : `${d.title} · in ${days} days`, body: days === 0 ? 'Open Money to see what to do, then mark it done.' : `Due ${d.date}. Open Money to get ready.`, url: '#/money', tag: 'dl-' + d.key }),
   bill: c => ({ kind: 'deadline', title: `${c.name} is due`, body: `${money(num(c.amount))} · tap to log it`, url: '#/money', tag: 'bill-' + c.id }),
