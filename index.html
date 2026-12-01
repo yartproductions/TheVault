@@ -183,6 +183,13 @@ tr.click{cursor:pointer}
   .head h1{font-size:26px}
 }
 @media (max-width:480px){.g2,.g3,.g4{grid-template-columns:1fr}.span2,.span3{grid-column:auto}}
+.genedit{display:block;width:100%;box-sizing:border-box;border:1px dashed transparent;border-radius:4px;background:transparent;font:inherit;color:inherit;resize:none;padding:2px 4px;margin:-3px -5px;field-sizing:content;overflow:hidden;line-height:1.4}
+.genedit:hover{border-color:#9DB4CC;cursor:text}.genedit:focus{outline:none;border-color:#1F4E79;background:#FFFBE6}
+.genedit.dark:focus{background:#0F1A16;border-color:#3DDC97}.genedit.dark:hover{border-color:#2E3F38}
+.genprev table{table-layout:fixed}.genprev th,.genprev td{white-space:normal;text-transform:none;letter-spacing:normal;font-size:14px;color:#333333;font-family:Arial,sans-serif;border-bottom:1px solid #dddddd}
+.genprev th{color:#ffffff;font-weight:bold}.genprev tbody tr:hover td{background:transparent}
+.genrow-x{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;border:1px solid #ddd;background:#fff;color:#999;cursor:pointer;opacity:0;font-size:13px;line-height:1}
+tr:hover .genrow-x{opacity:1}.genrow-x:hover{color:#C0392B;border-color:#C0392B}
 </style>
 </head>
 <body>
@@ -1025,6 +1032,79 @@ function generatedStale(it, pk) {
     || i.specs !== String(it.specs || '') || i.serial !== String(it.serial || '') || i.defects !== String(it.defect || '') || i.lister_notes !== String(pk.description || '')
     || i.included !== String(pk.included || '') || i.return_policy !== returnPolicyOf(pk);
 }
+// ── Editable listing preview: click any text in the preview to change it. Edits save to the generated
+// listing (title, condition, spec rows, included), and the eBay / Shopify push uses them from then on.
+// Same rules as renderHtml() in functions/listing.js.
+const GEN_WEAR = 'Item is used and may show light scratches, scuffs or dust consistent with normal use, beyond any defects noted above.';
+const GEN_SHIP = 'Paid by buyer · calculated at checkout';
+function genSplitIncluded(text) {
+  const parts = []; let depth = 0; let cur = '';
+  for (const ch of String(text || '')) { if (ch === '(' || ch === '[') depth++; if ((ch === ')' || ch === ']') && depth) depth--; if (!depth && /[,;\n•·]/.test(ch)) { parts.push(cur); cur = ''; continue; } cur += ch; }
+  parts.push(cur);
+  return parts.map(p => p.replace(/^\s*(?:and\s+|-\s*|\*\s*)/i, '').trim()).filter(Boolean).map(p => p.charAt(0).toUpperCase() + p.slice(1));
+}
+function genRenderHtml(g, standardWear = true) {
+  let condition = g.conditionText || '';
+  if (standardWear && /^Used/.test(g.grade || '') && !condition.includes(GEN_WEAR)) condition = `${condition} ${GEN_WEAR}`;
+  const rows = [...(g.rows || [])]; rows.push({ label: 'Condition', value: condition });
+  if (g.included) rows.push({ label: 'Included', list: genSplitIncluded(g.included) });
+  const header = t => `<tr><th colspan="2" style="background-color:#1F4E79;color:#ffffff;font-weight:bold;text-align:left;padding:8px;">${esc(t)}</th></tr>`;
+  const cell = r => r.list ? (r.list.length > 1 ? `<ul style="margin:0;padding-left:18px;">${r.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : esc(r.list[0] || '')) : esc(r.value);
+  const row = (r, i) => `<tr style="background-color:${i % 2 ? '#f9f9f9' : '#ffffff'};"><td style="padding:8px;border:1px solid #dddddd;font-weight:bold;width:35%;">${esc(r.label)}</td><td style="padding:8px;border:1px solid #dddddd;">${cell(r)}</td></tr>`;
+  const gradeClass = { 'New': 'gf-report-new', 'Used – Good': 'gf-report-good', 'Used – Fair': 'gf-report-fair', 'For Parts': 'gf-report-parts' }[g.grade] || 'gf-report-good';
+  return `<div class="${gradeClass}" style="font-family:Arial,sans-serif;max-width:800px;"><table style="width:100%;border-collapse:collapse;font-size:14px;color:#333333;"><tbody>`
+    + header('Product Details') + rows.map(row).join('') + header('Shipping & Returns') + row({ label: 'Shipping', value: GEN_SHIP }, 0) + row({ label: 'Return Policy', value: g.returnPolicy }, 1) + `</tbody></table></div>`;
+}
+const genDraftOf = code => (S.ui.genDraft = S.ui.genDraft || {})[code] || (S.ui.genDraft[code] = {});
+const genKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function genEditor(it, g) {
+  const d = genDraftOf(it.code); const v = (k, x) => (k in d ? d[k] : x) || '';
+  const ta = (k, x, extra = '') => `<textarea id="ge-${esc(it.code)}-${k.replace('.', '-')}" class="genedit" data-genedit="${k}" data-code="${esc(it.code)}" rows="${Math.max(1, Math.ceil(String(v(k, x)).length / 60))}" spellcheck="true" ${extra}>${esc(v(k, x))}</textarea>`;
+  const td1 = 'padding:8px;border:1px solid #dddddd;font-weight:bold;width:35%;vertical-align:middle;position:relative';
+  const td2 = 'padding:8px;border:1px solid #dddddd;vertical-align:middle;position:relative';
+  const bg = i => `background-color:${i % 2 ? '#f9f9f9' : '#ffffff'}`;
+  const header = t => `<tr><th colspan="2" style="background-color:#1F4E79;color:#ffffff;font-weight:bold;text-align:left;padding:8px;">${esc(t)}</th></tr>`;
+  const rows = (g.rows || []).map((r, i) => `<tr style="${bg(i)}"><td style="${td1}">${ta(`row${i}.label`, r.label, 'aria-label="Detail name"')}</td><td style="${td2}">${ta(`row${i}.value`, r.value, 'aria-label="Detail value"')}<button type="button" class="genrow-x" data-act="genRowDel" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove ${esc(r.label)}" title="Remove this row">✕</button></td></tr>`).join('');
+  const n = (g.rows || []).length;
+  const used = /^Used/.test(g.grade || '');
+  const condRow = `<tr style="${bg(n)}"><td style="${td1}">Condition</td><td style="${td2}">${ta('conditionText', g.conditionText, 'aria-label="Condition"')}${used ? `<div style="color:#8a8a8a;font-size:12px;margin-top:4px">+ ${esc(GEN_WEAR)}</div>` : ''}</td></tr>`;
+  const incRow = `<tr style="${bg(n + 1)}"><td style="${td1}">Included</td><td style="${td2}">${ta('included', g.included, 'aria-label="Included" placeholder="Separate items with commas"')}</td></tr>`;
+  const fixed = (label, value, i) => `<tr style="${bg(i)}"><td style="${td1};color:#666">${esc(label)}</td><td style="${td2};color:#666">${esc(value)}</td></tr>`;
+  return `<div style="background:#ffffff;border:1px solid var(--line);border-radius:10px;padding:12px 44px 12px 12px;color:#333333">
+    <div class="genprev" style="font-family:Arial,sans-serif;max-width:800px"><table style="width:100%;border-collapse:collapse;font-size:14px;color:#333333"><colgroup><col style="width:35%"><col></colgroup><tbody>
+    ${header('Product Details')}${rows}${condRow}${incRow}${header('Shipping & Returns')}${fixed('Shipping', GEN_SHIP, 0)}${fixed('Return Policy', g.returnPolicy, 1)}</tbody></table></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;font-family:Arial,sans-serif"><button type="button" data-act="genRowAdd" data-code="${esc(it.code)}" style="border:1px dashed #9DB4CC;background:#F5F8FB;color:#1F4E79;border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer">＋ Add a detail row</button><span style="font-size:12px;color:#777">Click any text to edit · saves when you click away · Shipping and Return Policy come from the settings above</span></div></div>`;
+}
+async function saveGen(code, patch, what) {
+  const it = S.items[code]; const g = it && (it.packet || {}).generated; if (!g) return;
+  const merged = { ...g, ...patch };
+  patch.html = genRenderHtml(merged); patch.editedAt = nowISO(); patch.editedBy = S.owner || '';
+  try { await write(() => ref('items/' + code).update({ packet: { generated: patch }, updatedAt: nowISO(), updatedBy: S.owner }), code); logAct('LT', 'edited the listing for', code, it.title, what); }
+  catch (e) {}
+}
+async function commitGenEdit(code, k, raw) {
+  const d = genDraftOf(code); delete d[k];
+  const it = S.items[code]; const g = it && (it.packet || {}).generated; if (!g) return;
+  const v = String(raw || '').replace(/[ \t]+\n/g, '\n').trim();
+  if (k === 'title') {
+    const t = v.replace(/\s+/g, ' ').slice(0, 80); if (!t) { toast('The title can’t be empty.', 'err'); return render(); }
+    if (t !== g.title) await saveGen(code, { title: t }, 'title');
+  } else if (k === 'conditionText') {
+    if (!v) { toast('The condition can’t be empty.', 'err'); return render(); }
+    if (v !== g.conditionText) { const ebay = { ...(g.ebay || {}) }; if (ebay.ebay_condition_code !== '1000') ebay.ebay_condition_description = v.slice(0, 1000); await saveGen(code, { conditionText: v, ebay }, 'condition'); }
+  } else if (k === 'included') {
+    if (v !== (g.included || '')) await saveGen(code, { included: v }, 'included');
+  } else {
+    const m = /^row(\d+)\.(label|value)$/.exec(k); if (!m) return;
+    const rows = (g.rows || []).map(r => ({ ...r })); const r = rows[+m[1]]; if (!r) return;
+    const nv = v.replace(/\s+/g, ' '); if (nv === r[m[2]]) return;
+    const oldLabel = r.label; r[m[2]] = nv;
+    // Keep the matching metafield (Brand, Model, MPN…) in step, since eBay's item details read both.
+    const metafields = { ...(g.metafields || {}) };
+    for (const mk of Object.keys(metafields)) if (genKey(mk) === genKey(r.label) || genKey(mk) === genKey(oldLabel)) { if (m[2] === 'value') metafields[mk] = nv; }
+    await saveGen(code, { rows, metafields }, `${r.label || 'detail'}`);
+  }
+}
 function generatedPanel(it, pk) {
   if (!ShopifyAdapter.configured()) return '';
   const g = pk.generated; const busy = S.ui.genBusy === it.code;
@@ -1036,9 +1116,10 @@ function generatedPanel(it, pk) {
   return `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><b>${routeOf(it) === 'ebay' ? 'eBay listing preview' : 'Shopify listing preview'}</b> <span class="sm mut2">· ${esc(g.type)} · written ${agoText(g.at)}${g.provider ? ` by ${g.provider === 'openai' ? 'OpenAI' : 'Claude'}${g.model ? ` <span class="mono">(${esc(g.model)})</span>` : ''}` : ''}${g.searches ? ` · ${g.searches} web lookup${g.searches === 1 ? '' : 's'}` : ''}${g.cost != null ? ` · ≈ $${(+g.cost).toFixed(3)}${g.costEstimate ? ' est.' : ''}${g.usage && g.usage.cache_read_input_tokens ? ' (rulebook cached)' : ''}` : ''}</span></div>${btn}</div>
     ${stale ? '<div class="notice"><div>The notes or details changed since this was written. Press <b>Rewrite listing</b> in step 1 to update it and the Shopify draft.</div></div>' : ''}
-    <div><div class="sm mut2">Title · ${g.title.length}/80</div><div style="font-size:16px;font-weight:600;margin-top:2px">${esc(g.title)}</div></div>
+    ${g.editedAt && ebayLiveHere(pk) && Date.parse(g.editedAt) > Date.parse((pk.ebay || {}).updatedAt || 0) ? `<div class="notice info" style="align-items:center"><div style="flex:1">Edited since it was sent to eBay. Send the changes to the live listing.</div><button class="btn sm pri" data-act="ebPublish" data-code="${esc(it.code)}" ${S.ui.ebBusy === it.code ? 'disabled' : ''}>${S.ui.ebBusy === it.code ? 'Updating…' : 'Update eBay listing'}</button></div>` : g.editedAt && pk.shopifyId && routeOf(it) !== 'ebay' ? '<div class="notice info"><div>Edited by hand. Press <b>Update</b> on the Shopify step to send the changes.</div></div>' : ''}
+    <div><div class="sm mut2">Title · ${String(genDraftOf(it.code).title ?? g.title).length}/80${g.editedAt ? ` · edited ${agoText(g.editedAt)}` : ''}</div><input id="ge-${esc(it.code)}-title" class="genedit dark" data-genedit="title" data-code="${esc(it.code)}" maxlength="80" value="${esc(genDraftOf(it.code).title ?? g.title)}" aria-label="Listing title" style="font-size:16px;font-weight:600;margin-top:2px"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;font-weight:700;padding:4px 9px;border-radius:7px;background:#111615;border:1px solid ${gradeColor};color:${gradeColor}">${esc(g.grade)}</span><span class="sm mut">${esc(g.conditionText)}</span></div>
-    <iframe title="Description preview" sandbox="" srcdoc="${esc('<!doctype html><html><body style="margin:0;padding:12px;background:#ffffff">' + g.html + '</body></html>')}" style="width:100%;height:${Math.min(820, 140 + (g.rows.length + 4) * 38)}px;border:1px solid var(--line);border-radius:10px;background:#ffffff"></iframe>
+    ${genEditor(it, g)}
     ${g.missing.length || g.flags.length || g.filledFromKnowledge.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;font-size:13px">
       ${g.missing.length ? `<div><b style="color:#F2C063">Add to your notes</b><ul style="margin:6px 0 0 18px;padding:0">${list(g.missing, '#E9D6A6')}</ul></div>` : ''}
       ${g.flags.length ? `<div><b style="color:#F2A08A">Check these</b><ul style="margin:6px 0 0 18px;padding:0">${list(g.flags, '#F2C4B6')}</ul></div>` : ''}
@@ -2082,8 +2163,19 @@ const ACT = {
       if (await saveFile(`${it.code}-photos.zip`, blob)) logAct('LT', 'downloaded the photo packet for', it.code, it.title, `${i} photos`);
     } catch (e) { toast('Couldn’t build the zip in this view.', 'err'); }
   },
+  genRowDel: async el => {
+    const it = S.items[el.dataset.code]; const g = (it.packet || {}).generated; if (!g) return;
+    const i = +el.dataset.i; const r = (g.rows || [])[i]; if (!r) return;
+    S.ui.genDraft = {}; await saveGen(it.code, { rows: g.rows.filter((_, j) => j !== i) }, `removed ${r.label}`);
+  },
+  genRowAdd: async el => {
+    const it = S.items[el.dataset.code]; const g = (it.packet || {}).generated; if (!g) return;
+    const n = (g.rows || []).length; await saveGen(it.code, { rows: [...(g.rows || []), { label: 'Detail', value: 'Value' }] }, 'added a row');
+    setTimeout(() => { const t = document.getElementById(`ge-${it.code}-row${n}-label`); if (t) { t.focus(); t.select(); } }, 300);
+  },
   pkGenerate: async el => {
     const it = S.items[el.dataset.code]; if (!(S.mode === 'firebase' && S.fb)) return go('#/settings');
+    if (((it.packet || {}).generated || {}).editedAt && !confirm('Rewriting replaces the edits you made in the preview. Rewrite anyway?')) return;
     if (!String((it.packet || {}).description || it.defect || '').trim()) return toast('Write the lister notes first.', 'err');
     S.ui.genBusy = it.code; render(); let g;
     try { g = await ShopifyAdapter.generate(it.code); logAct('LT', 'generated the Shopify listing for', it.code, it.title, g.title); autoStatus(it.code, 'proc', 'started working on'); }
@@ -2410,11 +2502,13 @@ document.addEventListener('input', ev => {
     if (el.tagName !== 'SELECT' && !p.startsWith('lock.') && !p.startsWith('modal')) renderSoon();
   }
   if (el.dataset.ifield) { (S.ui.edit[el.dataset.code] = S.ui.edit[el.dataset.code] || {})[el.dataset.ifield] = el.value; if (el.dataset.ifield !== 'status') autoStatus(el.dataset.code, 'proc', 'started working on'); }
+  if (el.dataset.genedit) genDraftOf(el.dataset.code)[el.dataset.genedit] = el.value;
 });
 document.addEventListener('change', ev => {
   const el = ev.target;
   if (el.dataset.bind && el.tagName === 'SELECT') { setPath(el.dataset.bind, el.value); if (el.dataset.bind === 'ui.sale.code') { S.ui.sale = newSale(el.value); } if (S.modal && el.dataset.bind.startsWith('modal')) return; render(); }
   if (el.dataset.ifield) commitItemField(el.dataset.code, el.dataset.ifield, el.value);
+  if (el.dataset.genedit) commitGenEdit(el.dataset.code, el.dataset.genedit, el.value);
   if (el.dataset.cfield) { const c = S.customers[el.dataset.code]; const f = el.dataset.cfield; const v = el.value.trim(); if (c && String(c[f] || '') !== v) write(() => ref('customers/' + c.code).update({ [f]: v, updatedAt: nowISO() })).then(() => logAct('CU', 'edited ' + f + ' of', c.code, c.name, '', [], f === 'notes' ? '' : String(c[f] || '—'), f === 'notes' ? '' : v)).catch(() => {}); }
   if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
   if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
@@ -2429,6 +2523,12 @@ document.addEventListener('keydown', ev => {
   if (!S.owner && S.pins && S.pins.o1 && !(ev.target && ev.target.tagName === 'INPUT')) { if (/^\d$/.test(ev.key)) ACT.key({ dataset: { k: ev.key } }); else if (ev.key === 'Backspace') ACT.key({ dataset: { k: '⌫' } }); else if (ev.key === 'Enter') ACT.unlock(); }
   if (ev.key === 'Escape' && S.modal) ACT.mClose({ dataset: {} }, ev);
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.ifield && ev.target.tagName === 'INPUT') ev.target.blur();
+  // Preview edits: Enter finishes a title or a detail row (the condition and Included boxes take new lines); Esc cancels.
+  if (ev.target.dataset && ev.target.dataset.genedit) {
+    const k = ev.target.dataset.genedit;
+    if (ev.key === 'Enter' && !ev.shiftKey && (k === 'title' || /^row\d+\./.test(k))) { ev.preventDefault(); ev.target.blur(); }
+    if (ev.key === 'Escape') { delete genDraftOf(ev.target.dataset.code)[k]; const it = S.items[ev.target.dataset.code]; const g = ((it || {}).packet || {}).generated || {}; const m = /^row(\d+)\.(label|value)$/.exec(k); ev.target.value = m ? ((g.rows || [])[+m[1]] || {})[m[2]] || '' : g[k] || ''; ev.target.blur(); }
+  }
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.enter && ev.target.tagName === 'INPUT' && ACT[ev.target.dataset.enter]) { ev.preventDefault(); ACT[ev.target.dataset.enter](ev.target); return; }
   if (ev.key === 'Enter' && S.needLogin && ev.target.dataset && String(ev.target.dataset.bind || '').startsWith('login.')) ACT.fbSignIn();
 });
