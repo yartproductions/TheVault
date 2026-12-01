@@ -1047,12 +1047,15 @@ function generatedPanel(it, pk) {
   </div>`;
 }
 // The three listing steps: write the listing → it fills the Shopify draft → go live.
+// True when the item's eBay listing was made under a different eBay account than the one connected now.
+const ebayElsewhere = pk => { const e = (pk || {}).ebay || {}; const now = (S.settings.ebay || {}).seller; return e.status === 'ACTIVE' && !!e.seller && !!now && e.seller !== now; };
+const ebayLiveHere = pk => ((pk || {}).ebay || {}).status === 'ACTIVE' && !ebayElsewhere(pk);
 // eBay custom label (SKU): the Vault code with the storage location on the end — same rule as functions/sku.js.
 const ebaySkuOf = it => { const loc = String(it.bin || '').trim().toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30); return loc ? `${it.code}-${loc}` : it.code; };
 // eBay direct route: write the listing → fill eBay's required details → publish (live right away).
 function ebaySteps(it, pk) {
   const g = pk.generated; const stale = !g || generatedStale(it, pk);
-  const e = pk.ebay || {}; const live = e.status === 'ACTIVE';
+  const e = pk.ebay || {}; const otherSeller = ebayElsewhere(pk); const live = e.status === 'ACTIVE' && !otherSeller;
   const box = pk.package || {}; const boxOk = (+box.lb > 0 || +box.oz > 0 || +box.weightLb > 0) && +(box.l || box.lengthIn) > 0 && +(box.w || box.widthIn) > 0 && +(box.h || box.heightIn) > 0;
   const chk = pk.ebayCheck || null; const genBusy = S.ui.genBusy === it.code; const ebBusy = S.ui.ebBusy === it.code;
   const hasNotes = !!String(pk.description || it.defect || '').trim(); const priced = packetOf(it).price > 0;
@@ -1072,7 +1075,7 @@ function ebaySteps(it, pk) {
   const s2 = !d1 ? 'eBay’s required details are checked once step 1 is done.' : !checkFresh ? 'Ask eBay which details this item’s category requires; the Vault fills what it knows.' : missing.length ? `<span style="color:#F2C063">${missing.length} required detail${missing.length === 1 ? '' : 's'} to fill below.</span>` : `All required details filled · ${esc(chk.categoryName || 'category ' + chk.categoryId)}.`;
   const liveSku = e.sku || it.code; const wantSku = ebaySkuOf(it);
   const skuLine = live ? ` · SKU <span class="mono">${esc(liveSku)}</span>${liveSku !== wantSku ? `<br><span style="color:#F2C063">Location changed — eBay still shows ${esc(liveSku)}. End and relist to show ${esc(wantSku)}</span>` : ''}` : '';
-  const s3 = live ? `Live as ${esc(e.seller || 'your eBay account')} · ${money(e.price)} × ${e.quantity}${e.updatedAt ? ` · updated ${agoText(e.updatedAt)}` : ''}${skuLine}.` : !EbayAdapter.connected() ? '<span style="color:#F2C063">Connect eBay in Settings first.</span>' : !priced ? '<span style="color:#F2C063">Set a price.</span>' : !boxOk ? '<span style="color:#F2C063">Enter the package weight and box size below.</span>' : e.status === 'ENDED' ? `Ended ${agoText(e.endedAt)}${e.endReason ? ` · ${esc(e.endReason)}` : ''}.` : `Publishes the listing — available to buy on eBay right away. SKU <span class="mono">${esc(wantSku)}</span>${it.bin ? '' : ' (set a storage location to add it to the SKU)'}.`;
+  const s3 = live ? `Live as ${esc(e.seller || 'your eBay account')} · ${money(e.price)} × ${e.quantity}${e.updatedAt ? ` · updated ${agoText(e.updatedAt)}` : ''}${skuLine}.` : !EbayAdapter.connected() ? '<span style="color:#F2C063">Connect eBay in Settings first.</span>' : !priced ? '<span style="color:#F2C063">Set a price.</span>' : !boxOk ? '<span style="color:#F2C063">Enter the package weight and box size below.</span>' : otherSeller ? `<span style="color:#F2C063">Was listed under ${esc(e.seller)}, not the connected account (${esc((S.settings.ebay || {}).seller)}). Publish to list it here.</span>` : e.status === 'ENDED' ? `Ended ${agoText(e.endedAt)}${e.endReason ? ` · ${esc(e.endReason)}` : ''}.` : `Publishes the listing — available to buy on eBay right away. SKU <span class="mono">${esc(wantSku)}</span>${it.bin ? '' : ' (set a storage location to add it to the SKU)'}.`;
   const field = m => { const v = ((pk.ebayAspects || {})[m.name]) || ''; return `<label class="field" style="margin:0"><span class="sm" style="color:#F2C063">${esc(m.name)} · required</span>${(m.options || []).length
       ? `<select class="in" data-ebaspect="${esc(m.name)}" data-code="${esc(it.code)}"><option value="">Choose…</option>${m.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       : `<input class="in" data-ebaspect="${esc(m.name)}" data-code="${esc(it.code)}" value="${esc(v)}" placeholder="Enter ${esc(m.name)}">`}</label>`; };
@@ -1088,7 +1091,7 @@ function ebaySteps(it, pk) {
   return `<div style="display:flex;gap:10px;flex-wrap:wrap">${tile(1, d1, 'Write listing', s1, b1)}${tile(2, d2, 'eBay details', s2, b2)}${tile(3, d3, 'Live on eBay', s3, b3)}</div>${packagePanel}${detailsPanel}`;
 }
 function routePicker(it, pk) {
-  const r = routeOf(it); const locked = pk.shopifyId || (pk.ebay || {}).status === 'ACTIVE';
+  const r = routeOf(it); const locked = pk.shopifyId || ebayLiveHere(pk);
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="sm mut2" style="flex:1;min-width:200px"><b style="color:var(--tx)">Route</b> · ${r === 'ebay' ? 'Straight to eBay — live as soon as it’s published.' : 'To Shopify; send to eBay later through Marketplace Connect if you want.'}</div>
     <div class="seg">${[['shopify', 'Shopify'], ['ebay', 'eBay direct']].map(([k, l]) => `<button class="${r === k ? 'on' : ''}" data-act="pkRoute" data-code="${esc(it.code)}" data-v="${k}" ${locked && r !== k ? 'title="Already listed on the other route — end it there first"' : ''}>${l}</button>`).join('')}</div></div>`;
 }
@@ -2279,7 +2282,7 @@ const ACT = {
     const it = S.items[el.dataset.code]; const pk = it.packet || {}; const to = el.dataset.v;
     if (to === routeOf(it)) return;
     if (to === 'ebay' && pk.shopifyStatus === 'ACTIVE') return toast('This item is live on Shopify. Set it back to Draft there (or end it) before routing it to eBay.', 'err');
-    if (to === 'shopify' && (pk.ebay || {}).status === 'ACTIVE') return toast('This item is live on eBay. End the eBay listing before routing it to Shopify.', 'err');
+    if (to === 'shopify' && ebayLiveHere(pk)) return toast('This item is live on eBay. End the eBay listing before routing it to Shopify.', 'err');
     await write(() => ref('items/' + it.code).update({ packet: { route: to }, updatedAt: nowISO() }), it.code);
     logAct('LT', `routed to ${to === 'ebay' ? 'eBay direct' : 'Shopify'}`, it.code, it.title);
   },
@@ -2288,7 +2291,7 @@ const ACT = {
   ebPublish: async el => {
     const it = S.items[el.dataset.code]; const was = (it.packet || {}).ebay || {};
     S.ui.ebBusy = it.code; S.ui.ebWhat = 'publish'; render();
-    try { const r = await EbayAdapter.publish(it.code); toast(was.status === 'ACTIVE' ? 'eBay listing updated.' : `Live on eBay: ${money(r.price)} × ${r.quantity}.`); if (r.url && was.status !== 'ACTIVE') { const w = window.open(r.url, '_blank'); if (w) w.opener = null; } }
+    try { const r = await EbayAdapter.publish(it.code); toast(ebayLiveHere(it.packet) ? 'eBay listing updated.' : `Live on eBay: ${money(r.price)} × ${r.quantity}.`); if (r.url && !ebayLiveHere(it.packet)) { const w = window.open(r.url, '_blank'); if (w) w.opener = null; } }
     catch (e) { toast((e && e.message) || 'eBay didn’t accept the listing.', 'err'); }
     finally { S.ui.ebBusy = ''; render(); }
   },

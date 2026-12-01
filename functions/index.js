@@ -1228,6 +1228,10 @@ const EBAY_APP_URL = 'https://yartproductions.github.io/TheVault/';
 const ebayEnv = () => 'production';
 const ebayBasic = () => Buffer.from(`${EBAY_CLIENT_ID.value().trim()}:${EBAY_CLIENT_SECRET.value().trim()}`).toString('base64');
 
+// A listing belongs to the eBay account it was published under. After switching accounts, listings
+// made by another seller are treated as not live here, so they can be published on the connected one.
+const ebayOwnedHere = (e, settings) => !e || !e.seller || !settings.seller || e.seller === settings.seller;
+
 async function ebaySettings() {
   const snap = await db.doc('meta/settings').get();
   return ((snap.exists && snap.data()) || {}).ebay || {};
@@ -1465,9 +1469,10 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   // it went up with (eBay can't rename one); anything not live yet takes the current location.
   const prev = packet.ebay || {};
   const prevSku = prev.sku || sku;
-  const liveNow = prev.status === 'ACTIVE' && !!prev.listingId;
+  const owned = ebayOwnedHere(prev, settings);
+  const liveNow = owned && prev.status === 'ACTIVE' && !!prev.listingId;
   const eSku = liveNow ? prevSku : ebaySkuFor(sku, item.bin);
-  let staleOfferId = prev.offerId || '';
+  let staleOfferId = owned ? prev.offerId || '' : '';
   if (!liveNow && prevSku !== eSku) {
     // Drop the old, unpublished or ended inventory item (and its offers) so only the new label exists.
     await ebaySell('DELETE', `/sell/inventory/v1/inventory_item/${encodeURIComponent(prevSku)}`).catch(e => { if (e.status !== 404) throw e; });
@@ -1498,8 +1503,8 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   }
   if (offerId) await ebaySell('PUT', `/sell/inventory/v1/offer/${offerId}`, offerBody);
   else offerId = (await ebaySell('POST', '/sell/inventory/v1/offer', offerBody)).offerId;
-  let listingId = (packet.ebay || {}).listingId || '';
-  const wasLive = (packet.ebay || {}).status === 'ACTIVE' && listingId;
+  let listingId = liveNow ? prev.listingId : '';
+  const wasLive = liveNow;
   if (!wasLive) {
     const publish = async id => (await ebaySell('POST', `/sell/inventory/v1/offer/${id}/publish`, {})).listingId || listingId;
     try { listingId = await publish(offerId); }
@@ -1538,8 +1543,12 @@ async function ebayEndListing(sku, reason) {
   const item = snap.data() || {}; const packet = item.packet || {};
   const e = packet.ebay || {};
   if (!e.offerId) return { ended: false };
-  try { await ebaySell('POST', `/sell/inventory/v1/offer/${e.offerId}/withdraw`, {}); }
-  catch (error) { if (error.status !== 404 && !(error.ebayErrors || []).some(x => x.errorId === 25713)) throw error; }
+  const settings = await ebaySettings();
+  if (!ebayOwnedHere(e, settings)) reason = `listed under another eBay account (${e.seller}); not touched on eBay`;
+  else {
+    try { await ebaySell('POST', `/sell/inventory/v1/offer/${e.offerId}/withdraw`, {}); }
+    catch (error) { if (error.status !== 404 && !(error.ebayErrors || []).some(x => x.errorId === 25713)) throw error; }
+  }
   const now = new Date().toISOString();
   const batch = db.batch();
   batch.set(itemRef, { packet: { ebay: { ...e, status: 'ENDED', endedAt: now, endReason: reason } } }, { merge: true });
@@ -1564,6 +1573,7 @@ async function ebaySyncStock(sku) {
   if (!snap.exists) return null;
   const item = snap.data(); const packet = item.packet || {}; const e = packet.ebay || {};
   if (!e.offerId || e.status !== 'ACTIVE') return null;
+  if (!ebayOwnedHere(e, await ebaySettings())) return null; // another account's listing
   const { inStock } = await resolveUnits(sku, packet, item);
   if (!inStock.length) return ebayEndListing(sku, 'sold out');
   await ebaySell('POST', '/sell/inventory/v1/bulk_update_price_quantity', { requests: [{ sku: e.sku || sku, shipToLocationAvailability: { quantity: inStock.length }, offers: [{ offerId: e.offerId, availableQuantity: inStock.length }] }] });
