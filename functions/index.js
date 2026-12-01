@@ -1249,10 +1249,17 @@ async function ebayTokenRequest(params) {
 }
 
 // A fresh user token for the connected seller (access tokens last 2 hours; refresh tokens about 18 months).
-async function ebayUserToken() {
-  const ref = db.doc('private/ebaySeller');
-  const snap = await ref.get();
-  const s = snap.exists ? snap.data() : null;
+// Every account that ever connects also keeps its own login (private/ebayAccount_<name>), so a listing made
+// under an earlier account can still be ended after switching. `seller` picks that account; omitted = connected one.
+const ebayAccountDoc = seller => db.doc(`private/ebayAccount_${String(seller).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 100)}`);
+async function ebayUserToken(seller) {
+  let ref = db.doc('private/ebaySeller');
+  let snap = await ref.get();
+  let s = snap.exists ? snap.data() : null;
+  if (seller && (!s || s.seller !== seller)) {
+    ref = ebayAccountDoc(seller); snap = await ref.get(); s = snap.exists ? snap.data() : null;
+    if (!s || !s.refreshToken) { const e = new HttpsError('failed-precondition', `The Vault has no saved login for eBay account ${seller}.`); e.noLogin = true; throw e; }
+  }
   if (!s || !s.refreshToken) throw new HttpsError('failed-precondition', 'eBay isn’t connected. Press Connect eBay in Settings.');
   if (s.accessToken && Date.now() < (s.accessExpiresAt || 0) - 60000) return s.accessToken;
   const json = await ebayTokenRequest({ grant_type: 'refresh_token', refresh_token: s.refreshToken, scope: ebaysell.SCOPES.join(' ') });
@@ -1261,8 +1268,8 @@ async function ebayUserToken() {
 }
 
 // Calls a Sell API as the connected seller; eBay's own error text comes back to the app.
-async function ebaySell(method, apiPath, body) {
-  const token = await ebayUserToken();
+async function ebaySell(method, apiPath, body, seller) {
+  const token = await ebayUserToken(seller);
   const response = await fetch(`${ebaysell.ENV[ebayEnv()].api}${apiPath}`, {
     method,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'Content-Language': 'en-US', 'Accept-Language': 'en-US', 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US' },
@@ -1367,6 +1374,11 @@ exports.ebaySellerAuthCallback = onRequest({ secrets: EBAY_SECRETS, invoker: 'pu
       if (u.ok) seller = (await u.json()).username || '';
     } catch (e) {}
     await db.doc('private/ebaySeller').set({
+      refreshToken: json.refresh_token, refreshExpiresAt: Date.now() + (json.refresh_token_expires_in || 0) * 1000,
+      accessToken: json.access_token, accessExpiresAt: Date.now() + (json.expires_in || 7200) * 1000,
+      connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller
+    });
+    if (seller) await ebayAccountDoc(seller).set({
       refreshToken: json.refresh_token, refreshExpiresAt: Date.now() + (json.refresh_token_expires_in || 0) * 1000,
       accessToken: json.access_token, accessExpiresAt: Date.now() + (json.expires_in || 7200) * 1000,
       connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller
@@ -1544,10 +1556,15 @@ async function ebayEndListing(sku, reason) {
   const e = packet.ebay || {};
   if (!e.offerId) return { ended: false };
   const settings = await ebaySettings();
-  if (!ebayOwnedHere(e, settings)) reason = `listed under another eBay account (${e.seller}); not touched on eBay`;
-  else {
-    try { await ebaySell('POST', `/sell/inventory/v1/offer/${e.offerId}/withdraw`, {}); }
-    catch (error) { if (error.status !== 404 && !(error.ebayErrors || []).some(x => x.errorId === 25713)) throw error; }
+  const other = !ebayOwnedHere(e, settings);
+  let onEbay = true;
+  try { await ebaySell('POST', `/sell/inventory/v1/offer/${e.offerId}/withdraw`, {}, other ? e.seller : undefined); }
+  catch (error) {
+    if (other && (error.noLogin || /sign-in failed/i.test(error.message))) {
+      // No usable login for that account: end it in the Vault and say it's still up on eBay.
+      onEbay = false;
+      reason = `ended in the Vault only — still on eBay under ${e.seller}; end it there`;
+    } else if (error.status !== 404 && !(error.ebayErrors || []).some(x => x.errorId === 25713)) throw error;
   }
   const now = new Date().toISOString();
   const batch = db.batch();
@@ -1557,13 +1574,13 @@ async function ebayEndListing(sku, reason) {
     inStock.forEach(code => batch.set(db.doc(`items/${code}`), { status: 'prep', updatedAt: now }, { merge: true }));
   }
   await batch.commit();
-  return { ended: true };
+  return { ended: true, onEbay, seller: e.seller || settings.seller || '' };
 }
 exports.ebayEnd = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayEnd', async request => {
   const user = await memberFor(request);
   const sku = String((request.data || {}).code || '');
   const r = await ebayEndListing(sku, 'ended in the Vault');
-  await appendActivity({ type: 'LT', verb: 'ended the eBay listing for', code: sku, obj: '', detail: '', uid: user.uid });
+  await appendActivity({ type: 'LT', verb: 'ended the eBay listing for', code: sku, obj: '', detail: r.seller ? `${r.seller}${r.onEbay === false ? ' · still on eBay, end it there' : ''}` : '', uid: user.uid });
   return r;
 }));
 
