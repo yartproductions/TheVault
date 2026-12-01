@@ -24,8 +24,26 @@ const CONDITION_ENUM = {
   '1000': 'NEW', '1500': 'NEW_OTHER', '1750': 'NEW_WITH_DEFECTS', '2000': 'CERTIFIED_REFURBISHED',
   '2010': 'EXCELLENT_REFURBISHED', '2020': 'VERY_GOOD_REFURBISHED', '2030': 'GOOD_REFURBISHED', '2500': 'SELLER_REFURBISHED',
   '2750': 'LIKE_NEW', '3000': 'USED_EXCELLENT', '4000': 'USED_VERY_GOOD', '5000': 'USED_GOOD', '6000': 'USED_ACCEPTABLE',
-  '7000': 'FOR_PARTS_OR_NOT_WORKING'
+  '7000': 'FOR_PARTS_OR_NOT_WORKING', '2990': 'PRE_OWNED_EXCELLENT', '3010': 'PRE_OWNED_FAIR'
 };
+// Each eBay category allows its own set of condition IDs (many allow only New / Used / For parts, phones use
+// graded ones). Given the IDs the category allows, pick the closest match to the listing's grade.
+const CONDITION_PREFS = {
+  'New': ['1000', '1500', '2750'],
+  'Used – Good': ['3000', '2990', '4000', '5000', '2750', '3010', '6000', '2500'],
+  'Used – Fair': ['3010', '6000', '5000', '3000', '4000', '2500'],
+  'For Parts': ['7000']
+};
+function pickCondition(gen, allowedIds) {
+  const allowed = (allowedIds || []).map(String).filter(id => CONDITION_ENUM[id]);
+  const code = String(((gen || {}).ebay || {}).ebay_condition_code || '3000');
+  if (!allowed.length) return conditionFor(gen);
+  const grade = (gen && gen.grade) || (code === '1000' ? 'New' : code === '7000' ? 'For Parts' : 'Used – Good');
+  const prefs = CONDITION_PREFS[grade] || CONDITION_PREFS['Used – Good'];
+  const id = prefs.find(p => allowed.includes(p)) || (allowed.includes(code) ? code : null)
+    || (grade === 'New' ? allowed.find(a => +a < 2000) : allowed.find(a => +a >= 2000 && a !== '7000')) || allowed[0];
+  return CONDITION_ENUM[id];
+}
 const conditionFor = gen => CONDITION_ENUM[String(((gen || {}).ebay || {}).ebay_condition_code || '3000')] || 'USED_EXCELLENT';
 
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -106,8 +124,8 @@ function packageOf(p) {
 }
 
 // Inventory item body: PUT /sell/inventory/v1/inventory_item/{sku}
-function inventoryItem({ gen, quantity, photos, aspects, packageInfo }) {
-  const condition = conditionFor(gen);
+function inventoryItem({ gen, quantity, photos, aspects, packageInfo, condition: chosen }) {
+  const condition = chosen || conditionFor(gen);
   const body = {
     availability: { shipToLocationAvailability: { quantity: Math.max(0, Number(quantity) || 0) } },
     condition,
@@ -118,7 +136,7 @@ function inventoryItem({ gen, quantity, photos, aspects, packageInfo }) {
     }
   };
   const desc = String(((gen || {}).ebay || {}).ebay_condition_description || '').trim();
-  if (desc && condition !== 'NEW') body.conditionDescription = desc.slice(0, 1000);
+  if (desc && !/^NEW/.test(condition)) body.conditionDescription = desc.slice(0, 1000);
   // Brand and MPN always travel as a complete pair. eBay files product.brand/product.mpn under its
   // <BrandMPN> tag and refuses the publish ("Input data for tag <BrandMPN> is invalid or missing") when one
   // half is blank, so MPN falls back to "Does Not Apply" and the item details carry the same values.
@@ -218,4 +236,4 @@ const ebayFee = (price, shipping, feePct) => +(((Number(price) || 0) + (Number(s
 const listingUrl = (env, listingId) => listingId ? `${(ENV[env] || ENV.production).web}/itm/${listingId}` : '';
 const consentUrl = (env, clientId, ruName, state) => `${(ENV[env] || ENV.production).auth}/oauth2/authorize?` + new URLSearchParams({ client_id: clientId, redirect_uri: ruName, response_type: 'code', scope: SCOPES.join(' '), state, prompt: 'login' }).toString();
 
-module.exports = { packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };
+module.exports = { packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };

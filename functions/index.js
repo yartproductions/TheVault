@@ -1431,6 +1431,20 @@ exports.ebaySellerSetup = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, 
 }));
 
 // The item's eBay category and required item details, filled from the listing where possible.
+// The condition IDs an eBay category accepts (Metadata API, app token), cached for the function's lifetime.
+const ebayConditionCache = new Map();
+async function ebayAllowedConditions(categoryId) {
+  const key = String(categoryId);
+  if (ebayConditionCache.has(key)) return ebayConditionCache.get(key);
+  try {
+    const r = await fetch(`https://api.ebay.com/sell/metadata/v1/marketplace/EBAY_US/get_item_condition_policies?filter=${encodeURIComponent(`categoryIds:{${key}}`)}`, { headers: { Authorization: `Bearer ${await ebayToken()}` } });
+    const json = await r.json().catch(() => ({}));
+    const ids = (((json.itemConditionPolicies || [])[0] || {}).itemConditions || []).map(c => String(c.conditionId));
+    if (r.ok && ids.length) ebayConditionCache.set(key, ids);
+    return ids;
+  } catch (e) { return []; }
+}
+
 async function ebayCategoryAndAspects(item, packet) {
   const gen = packet.generated;
   const appToken = await ebayToken();
@@ -1496,7 +1510,9 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   }
 
   const pictures = await ebayPictures(itemRef, packet);
-  const itemBody = ebaysell.inventoryItem({ gen, quantity: inStock.length, photos: pictures, aspects: d.aspects, packageInfo: packet.package || null });
+  const allowedConditions = await ebayAllowedConditions(d.category.id);
+  const condition = ebaysell.pickCondition(gen, allowedConditions);
+  const itemBody = ebaysell.inventoryItem({ gen, quantity: inStock.length, photos: pictures, aspects: d.aspects, packageInfo: packet.package || null, condition });
   try {
     await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(eSku)}`, itemBody);
   } catch (error) {
@@ -1505,7 +1521,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
     await new Promise(r => setTimeout(r, 2000));
     try { await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(eSku)}`, itemBody); }
     catch (again) {
-      const summary = { title: itemBody.product.title, condition: itemBody.condition, aspects: itemBody.product.aspects, pictures: itemBody.product.imageUrls.length, package: itemBody.packageWeightAndSize || null, conditionDescriptionChars: (itemBody.conditionDescription || '').length };
+      const summary = { title: itemBody.product.title, condition: itemBody.condition, allowedConditions, category: d.category, aspects: itemBody.product.aspects, pictures: itemBody.product.imageUrls.length, package: itemBody.packageWeightAndSize || null, conditionDescriptionChars: (itemBody.conditionDescription || '').length };
       await writeSyslog('error', 'ebayPublish', `eBay inventory item refused for ${eSku}`, JSON.stringify(summary).slice(0, 3000));
       throw again;
     }

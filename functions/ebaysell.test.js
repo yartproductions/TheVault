@@ -97,3 +97,14 @@ test('order lines find the Vault code inside a location SKU', () => {
   assert.equal(lines[0].sku, 'VR-00043-A-01');
   assert.equal(lines[0].code, 'VR-00043');
 });
+
+test('condition follows what the category allows', () => {
+  const used = { grade: 'Used – Good', ebay: { ebay_condition_code: '3000' } };
+  assert.equal(E.pickCondition(used, ['1000', '1500', '3000', '7000']), 'USED_EXCELLENT');
+  assert.equal(E.pickCondition(used, ['1000', '2990', '3010', '7000']), 'PRE_OWNED_EXCELLENT');
+  assert.equal(E.pickCondition(used, ['1000', '2000', '2500', '4000', '5000', '6000', '7000']), 'USED_VERY_GOOD');
+  assert.equal(E.pickCondition({ grade: 'Used – Fair', ebay: { ebay_condition_code: '3000' } }, ['1000', '3000', '7000']), 'USED_EXCELLENT');
+  assert.equal(E.pickCondition({ grade: 'New', ebay: { ebay_condition_code: '1000' } }, ['1000', '3000']), 'NEW');
+  assert.equal(E.pickCondition({ grade: 'For Parts', ebay: { ebay_condition_code: '7000' } }, ['1000', '3000', '7000']), 'FOR_PARTS_OR_NOT_WORKING');
+  assert.equal(E.pickCondition(used, []), 'USED_EXCELLENT');
+});
