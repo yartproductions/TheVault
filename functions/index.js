@@ -1826,3 +1826,19 @@ exports.ebayCasesPoll = onSchedule({ schedule: 'every 10 minutes', timeZone: 'Am
   if (errors.length && !state.warned) await writeSyslog('warn', 'ebayCasesPoll', 'eBay didn’t allow reading returns/cases, so return alerts are off for now.', errors.join('\n'));
   await ref.set({ started: true, warned: !!errors.length, seen: [...seen].slice(-500), checkedAt: new Date().toISOString() }, { merge: true });
 });
+
+// Photo editing in the browser (background removal) needs the photo's bytes. When a photo host won't let
+// the page read them directly, the page asks here instead. Only known photo hosts, images only, ≤ 10 MB.
+const PHOTO_HOSTS = /^(firebasestorage\.googleapis\.com|storage\.googleapis\.com|cdn\.shopify\.com|i\.ebayimg\.com)$/;
+exports.photoFetch = onCall({ timeoutSeconds: 60, memory: '512MiB' }, logged('photoFetch', async request => {
+  await memberFor(request);
+  let u; try { u = new URL(String((request.data || {}).url || '')); } catch (e) { throw new HttpsError('invalid-argument', 'Not a photo address.'); }
+  if (u.protocol !== 'https:' || !PHOTO_HOSTS.test(u.hostname)) throw new HttpsError('invalid-argument', `Photos from ${u.hostname} can't be edited.`);
+  const r = await fetch(u.toString());
+  if (!r.ok) throw new HttpsError('not-found', `The photo host answered ${r.status}.`);
+  const type = String(r.headers.get('content-type') || '').split(';')[0];
+  if (!/^image\//.test(type)) throw new HttpsError('failed-precondition', 'That address is not an image.');
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > 10e6) throw new HttpsError('failed-precondition', 'The photo is too large to edit (over 10 MB).');
+  return { type, data: buf.toString('base64') };
+}));

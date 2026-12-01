@@ -445,7 +445,27 @@ async function firebaseBackend(cfg, opts = {}) {
 // photo address for any backend
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
 function photoUrl(id) { id = String(id || ''); if (/^https?:\/\//.test(id)) return id; if (id.startsWith('local-') || id.startsWith('fs-')) return (S.assets && S.assets.url && S.assets.url(id)) || PIXEL; return '/_blob/' + id; }
-async function photoBlob(id) { if (/^(local|fs)-/.test(String(id))) return S.assets.blob(id); const r = await fetch(photoUrl(id)); if (!r.ok) throw new Error('photo ' + r.status); return r.blob(); }
+// The browser may already hold the photo from its <img> tag, cached without the cross-origin header a
+// script read needs ("Failed to fetch"). So skip that cache, and if it still fails, ask with a fresh URL.
+async function photoBlob(id) {
+  if (/^(local|fs)-/.test(String(id))) return S.assets.blob(id);
+  const url = photoUrl(id); const host = (() => { try { return new URL(url, location.href).host; } catch (e) { return '?'; } })();
+  let r;
+  try { r = await fetch(url, { mode: 'cors', cache: 'no-store', credentials: 'omit' }); }
+  catch (e) {
+    try { r = await fetch(url + (url.includes('?') ? '&' : '?') + '_vault=' + Date.now(), { mode: 'cors', cache: 'no-store', credentials: 'omit' }); }
+    catch (e2) {
+      // Last resort: the Vault backend downloads it (no browser cross-origin rules there).
+      if (S.mode === 'firebase' && S.fb && /^https:/.test(url)) {
+        const d = await S.fb.call('photoFetch', { url });
+        return new Blob([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], { type: d.type || 'image/jpeg' });
+      }
+      throw new Error(`Couldn't download the photo from ${host} (${e2.message}).`);
+    }
+  }
+  if (!r.ok) throw new Error(`photo ${r.status} from ${host}`);
+  return r.blob();
+}
 
 // ── writes with sync tracking ─────────────────────────────────────
 async function write(fn, label) {
