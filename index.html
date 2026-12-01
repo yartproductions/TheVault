@@ -137,6 +137,11 @@ tr.click{cursor:pointer}
 .ph .tools button{width:28px;height:28px;border-radius:8px;border:0;background:#0B0E0Dd9;color:var(--tx);cursor:pointer;display:grid;place-items:center}
 .ph .phbg{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:8px;border:0;background:#0B0E0Dd9;color:var(--tx);cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity .15s}
 .ph:hover .phbg,.ph:focus-within .phbg,.ph .phbg.done{opacity:1}.ph .phbg.done{background:#0F2A1Fe6;color:var(--em2)}
+.ph .phbgq{position:absolute;right:6px;top:38px;display:flex;flex-direction:column;gap:4px;opacity:0;transition:opacity .15s}
+.ph:hover .phbgq,.ph:focus-within .phbgq{opacity:1}
+.ph .phbgq button{width:28px;height:24px;border-radius:7px;border:0;background:#0B0E0Dd9;color:var(--tx);cursor:pointer;display:grid;place-items:center;font:700 11px 'Inter Tight',sans-serif}
+.ph .phbgq .w{background:#F4F4F2;color:#111}.ph .phbgq .k{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #3A4A43}
+.ph .phsave{position:absolute;left:6px;bottom:38px;font-size:10px;padding:2px 6px;border-radius:4px;background:#0B0E0Dd9;color:var(--em2)}
 .ph .phwork{position:absolute;inset:0;display:grid;place-items:center;background:#0B0E0Dcc;font-size:11px;color:var(--mut)}
 .ph .cover{position:absolute;left:6px;top:6px;font-size:10px;padding:2px 6px;border-radius:4px;background:var(--em);color:#06120D;font-weight:600}
 .drop{border:1.5px dashed #2E3B36;border-radius:12px;display:grid;place-items:center;color:var(--mut);font-size:12px;cursor:pointer;aspect-ratio:1/1;background:transparent;text-align:center;padding:8px}
@@ -1203,7 +1208,7 @@ function listingSteps(it, pk) {
 }
 function packetCard(it, pk, photos, up, sh) {
   const bgDone = new Set((pk.bgOriginals || []).map(x => x.edited));
-  const tiles = photos.map((id, i) => `<div class="ph">${i === 0 ? '<span class="cover">Cover</span>' : ''}<img src="${esc(photoUrl(id))}" alt="Photo ${i + 1}" loading="lazy" onerror="this.style.opacity=.2">${bgDone.has(id) ? `<button class="phbg done" data-act="phBgUndo" data-code="${esc(it.code)}" data-i="${i}" aria-label="Restore the original background" title="Background removed · click to restore the original">${ic('undo', 14)}</button>` : `<button class="phbg" data-act="phBg" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove background" title="Remove a solid-colour background">${ic('wand', 14)}</button>`}${(S.ui.bgBusy || {})[id] ? '<span class="phwork">Removing background…</span>' : ''}<div class="tools"><button data-act="phMove" data-code="${esc(it.code)}" data-i="${i}" data-d="-1" aria-label="Move left">${ic('chevL', 14)}</button>${i ? `<button data-act="phCover" data-code="${esc(it.code)}" data-i="${i}" aria-label="Make cover" title="Make cover">${ic('star', 14)}</button>` : ''}<button data-act="phDel" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove photo">${ic('trash', 14)}</button><button data-act="phMove" data-code="${esc(it.code)}" data-i="${i}" data-d="1" aria-label="Move right">${ic('chevR', 14)}</button></div></div>`).join('');
+  const tiles = photos.map((id, i) => `<div class="ph">${i === 0 ? '<span class="cover">Cover</span>' : ''}<img src="${esc((S.ui.bgPreview || {})[id] || photoUrl(id))}" alt="Photo ${i + 1}" loading="lazy" onerror="this.style.opacity=.2">${bgDone.has(id) ? `<button class="phbg done" data-act="phBgUndo" data-code="${esc(it.code)}" data-i="${i}" aria-label="Restore the original background" title="Background removed · click to restore the original">${ic('undo', 14)}</button>` : ''}<span class="phbgq">${bgDone.has(id) ? '' : `<button data-act="phBg" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove background automatically" title="Remove the background (auto-detect colour)">${ic('wand', 13)}</button>`}<button data-act="phBg" data-force="white" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove white background" title="Remove a white background" class="w">W</button><button data-act="phBg" data-force="black" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove black background" title="Remove a black background" class="k">B</button></span>${(S.ui.bgBusy || {})[id] === 1 ? '<span class="phwork">Removing…</span>' : (S.ui.bgBusy || {})[id] === 2 ? '<span class="phsave">Saving…</span>' : ''}<div class="tools"><button data-act="phMove" data-code="${esc(it.code)}" data-i="${i}" data-d="-1" aria-label="Move left">${ic('chevL', 14)}</button>${i ? `<button data-act="phCover" data-code="${esc(it.code)}" data-i="${i}" aria-label="Make cover" title="Make cover">${ic('star', 14)}</button>` : ''}<button data-act="phDel" data-code="${esc(it.code)}" data-i="${i}" aria-label="Remove photo">${ic('trash', 14)}</button><button data-act="phMove" data-code="${esc(it.code)}" data-i="${i}" data-d="1" aria-label="Move right">${ic('chevR', 14)}</button></div></div>`).join('');
   const busy = Array.from({ length: up }, () => `<div class="ph" style="display:grid;place-items:center"><span class="sm mut">Uploading…</span></div>`).join('');
   const canUp = !!S.assets;
   const drop = photos.length + up < 12 ? (canUp ? `<label class="drop" data-drop="${esc(it.code)}">${ic('photo', 22)}<span>＋ Add photos<br><span class="mut2">or drop here</span></span><input type="file" accept="image/jpeg,image/png,image/webp" multiple data-upload="${esc(it.code)}" style="display:none"></label>` : `<div class="drop" style="cursor:default">${ic('lock', 18)}<span class="mut2">Uploads need edit access</span></div>`) : '';
@@ -1232,7 +1237,7 @@ function packetCard(it, pk, photos, up, sh) {
     ${generatedPanel(it, pk)}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px">
       <span class="sm mut2">${connected ? `Shopify drafts enabled${sh.store ? ': ' + esc(sh.store) : ''} · SKU ${esc(it.code)}` : 'Shopify draft creation is off — export still works. <a href="#/settings">Configure it</a>'}</span>
-      <div class="acts">${photos.some(id => !bgDone.has(id)) ? `<button class="btn" data-act="pkBgAll" data-code="${esc(it.code)}" title="Remove solid-colour backgrounds from every photo">${ic('wand', 16)}Remove backgrounds</button>` : ''}<button class="btn" data-act="pkZip" data-code="${esc(it.code)}">${ic('down', 16)}Photos (.zip)</button><button class="btn" data-act="pkCsv" data-code="${esc(it.code)}">${ic('down', 16)}Shopify CSV</button>
+      <div class="acts">${photos.length ? `<span class="seg" style="padding:3px" role="group" aria-label="Remove backgrounds from all photos"><button style="height:32px" data-act="pkBgAll" data-code="${esc(it.code)}" title="Remove solid-colour backgrounds from every photo not yet cleaned">${ic('wand', 14)}Remove backgrounds</button><button style="height:32px" data-act="pkBgAll" data-force="white" data-code="${esc(it.code)}" title="Remove white backgrounds from every photo">White</button><button style="height:32px" data-act="pkBgAll" data-force="black" data-code="${esc(it.code)}" title="Remove black backgrounds from every photo">Black</button></span>` : ''}<button class="btn" data-act="pkZip" data-code="${esc(it.code)}">${ic('down', 16)}Photos (.zip)</button><button class="btn" data-act="pkCsv" data-code="${esc(it.code)}">${ic('down', 16)}Shopify CSV</button>
       ${pk.shopifyUrl ? `<a class="btn" href="${esc(pk.shopifyUrl)}" target="_blank" rel="noopener">Open in Shopify ↗</a>` : ''}</div></div></section>`;
 }
 function saleCard(it) {
@@ -1905,7 +1910,8 @@ async function prepImage(file) {
 // Finds the backdrop colour from the photo's edges, flood-fills it inward from the border (so the item's
 // own matching colours stay), softens the cut edge, and puts the item on pure white — what eBay and
 // Shopify prefer. Returns null when the edges aren't one solid colour, so busy photos are left alone.
-async function removeSolidBackground(blob, maxSide = 2400) {
+// `force` 'white' | 'black': the backdrop is that colour — no edge check, so it always runs.
+async function removeSolidBackground(blob, maxSide = 2400, force = '') {
   const bm = await createImageBitmap(blob); const sc = Math.min(1, maxSide / Math.max(bm.width, bm.height));
   const W = Math.round(bm.width * sc), H = Math.round(bm.height * sc);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
@@ -1916,11 +1922,11 @@ async function removeSolidBackground(blob, maxSide = 2400) {
   for (let x = 0; x < W; x += step) border.push(x, (H - 1) * W + x);
   for (let y = 0; y < H; y += step) border.push(y * W, y * W + W - 1);
   const med = c => { const v = border.map(i => px[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; };
-  const bg = [med(0), med(1), med(2)];
+  const bg = force === 'white' ? [255, 255, 255] : force === 'black' ? [0, 0, 0] : [med(0), med(1), med(2)];
   const dist = i => { const o = i * 4; const r = px[o] - bg[0], g = px[o + 1] - bg[1], b = px[o + 2] - bg[2]; return Math.sqrt(r * r + g * g + b * b); };
   const bd = border.map(dist).sort((a, b) => a - b); const pct = q => bd[Math.min(bd.length - 1, Math.floor(bd.length * q))];
-  if (pct(0.7) > 38) return null; // edges aren't one colour
-  const T = Math.max(22, Math.min(70, pct(0.85) * 1.6 + 14));
+  if (!force && pct(0.7) > 38) return null; // edges aren't one colour
+  const T = force ? (force === 'black' ? 62 : 56) : Math.max(22, Math.min(70, pct(0.85) * 1.6 + 14));
   // 2. Flood fill from the border. Smooth gradients (soft shadows, uneven light) are followed a little further.
   const mask = new Uint8Array(N); const q = new Int32Array(N); let qh = 0, qt = 0;
   const near = (a, b) => { const o = a * 4, p = b * 4; return Math.abs(px[o] - px[p]) + Math.abs(px[o + 1] - px[p + 1]) + Math.abs(px[o + 2] - px[p + 2]) <= 9; };
@@ -1941,7 +1947,8 @@ async function removeSolidBackground(blob, maxSide = 2400) {
     if (t < minPart) for (let k = 0; k < t; k++) { mask[comp[k]] = 1; qt++; }
   }
   const frac = qt / N;
-  if (frac < 0.05 || frac > 0.97) return null; // nothing to remove, or the item itself matched the backdrop
+  if (frac > 0.97 || (!force && frac < 0.05)) return null;
+  if (force && frac < 0.005) return null; // no backdrop of that colour touches the edges // nothing to remove, or the item itself matched the backdrop
   // 3. Backdrop → white; pixels on the cut edge fade into white by how close they are to the backdrop colour.
   for (let i = 0; i < N; i++) {
     const o = i * 4;
@@ -1962,20 +1969,46 @@ async function uploadBlob(blob) {
   catch (e) { if (e && e.code === 'store_unavailable') { await sleep(800); return S.assets.upload(blob, { type: blob.type || 'image/jpeg' }); } throw e; }
 }
 // Replace one photo with a background-free copy; the original is kept (bgOriginals) so it can be restored.
-async function bgRemoveOne(code, id, quiet) {
-  if (!S.assets) return 'no-access';
-  S.ui.bgBusy = { ...(S.ui.bgBusy || {}), [id]: 1 }; render();
-  try {
-    const out = await removeSolidBackground(await photoBlob(id));
-    if (!out) { if (!quiet) toast('That photo’s background isn’t one solid colour, so it was left as it is.', 'err'); return 'skipped'; }
-    const r = await uploadBlob(out.blob);
-    const pk = (S.items[code] || {}).packet || {}; const photos = [...(pk.photos || [])]; const at = photos.indexOf(id);
-    if (at < 0) { S.assets.delete(r.id).catch(() => {}); return 'gone'; }
-    photos[at] = r.id;
-    await write(() => ref('items/' + code).update({ packet: { photos, bgOriginals: [...(pk.bgOriginals || []).filter(x => x.edited !== id), { edited: r.id, original: id }] }, updatedAt: nowISO() }), 'background');
-    return 'done';
-  } catch (e) { sysLog('error', 'app', 'background removal ' + code, (e && e.message) || 'failed', errDetail(e)); if (!quiet) toast('Couldn’t remove that background. Try again.', 'err'); return 'error'; }
-  finally { const b = { ...(S.ui.bgBusy || {}) }; delete b[id]; S.ui.bgBusy = b; render(); }
+// Background removal for one or more photos. Each result shows on its tile the moment it's ready
+// (a local preview); uploads then run in parallel and the swap is saved in one write.
+async function bgRemoveMany(code, ids, force = '') {
+  if (!S.assets) { toast('Photo edits need edit access to this vault.', 'err'); return { ok: 0, skipped: 0, failed: 0 }; }
+  S.ui.bgBusy = { ...(S.ui.bgBusy || {}) }; S.ui.bgPreview = S.ui.bgPreview || {};
+  ids.forEach(id => { S.ui.bgBusy[id] = 1; }); render();
+  const results = await Promise.all(ids.map(async id => {
+    try {
+      const out = await removeSolidBackground(await photoBlob(id), 2400, force);
+      if (!out) return { id, skip: true };
+      S.ui.bgPreview[id] = URL.createObjectURL(out.blob); S.ui.bgBusy[id] = 2; renderSoon(); // shown instantly
+      const r = await uploadBlob(out.blob);
+      return { id, newId: r.id };
+    } catch (e) { sysLog('error', 'app', 'background removal ' + code, (e && e.message) || 'failed', errDetail(e)); return { id, fail: true }; }
+  }));
+  const done = results.filter(r => r.newId);
+  if (done.length) {
+    const pk = (S.items[code] || {}).packet || {}; const photos = [...(pk.photos || [])]; let origs = [...(pk.bgOriginals || [])];
+    for (const r of done) {
+      const at = photos.indexOf(r.id); if (at < 0) { S.assets.delete(r.newId).catch(() => {}); continue; }
+      photos[at] = r.newId;
+      // Re-cleaning an already-cleaned photo keeps pointing Restore at the true original.
+      const prev = origs.find(x => x.edited === r.id); origs = origs.filter(x => x.edited !== r.id);
+      origs.push({ edited: r.newId, original: prev ? prev.original : r.id });
+      if (prev) S.assets.delete(r.id).catch(() => {});
+    }
+    try { await write(() => ref('items/' + code).update({ packet: { photos, bgOriginals: origs }, updatedAt: nowISO() }), 'background'); } catch (e) {}
+  }
+  const b = { ...(S.ui.bgBusy || {}) }; ids.forEach(id => { delete b[id]; }); S.ui.bgBusy = b;
+  setTimeout(() => { ids.forEach(id => { if (S.ui.bgPreview[id]) { URL.revokeObjectURL(S.ui.bgPreview[id]); delete S.ui.bgPreview[id]; } }); render(); }, 4000);
+  render();
+  return { ok: done.length, skipped: results.filter(r => r.skip).length, failed: results.filter(r => r.fail).length };
+}
+const bgModeLabel = f => f === 'white' ? 'white background' : f === 'black' ? 'black background' : 'background';
+async function bgRun(code, ids, force) {
+  const it = S.items[code]; const r = await bgRemoveMany(code, ids, force);
+  const n = r.ok;
+  if (n) { toast(`Removed the ${bgModeLabel(force)} from ${n} photo${n === 1 ? '' : 's'}.${r.skipped ? ` ${r.skipped} left as ${r.skipped === 1 ? 'it is' : 'they are'}.` : ''}`); logAct('LT', `removed the ${bgModeLabel(force)} from ${n} photo${n === 1 ? '' : 's'} on`, code, (it || {}).title); }
+  else if (r.failed) toast('Couldn’t process the photo. Try again.', 'err');
+  else toast(force ? `No ${force} backdrop touching the photo’s edges.` : 'The background isn’t one solid colour, so it was left as it is. Try White or Black.', 'err');
 }
 async function uploadPhotos(code, files) {
   if (!S.assets) { toast('Photo uploads need edit access to this vault.', 'err'); return; }
@@ -2242,18 +2275,19 @@ const ACT = {
   phMove: el => { const it = S.items[el.dataset.code]; const p = [...it.packet.photos]; const i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= p.length) return; [p[i], p[j]] = [p[j], p[i]]; savePhotos(it.code, p); },
   phCover: el => { const it = S.items[el.dataset.code]; const p = [...it.packet.photos]; const [x] = p.splice(+el.dataset.i, 1); p.unshift(x); savePhotos(it.code, p, 'changed the cover photo of'); },
   phDel: async el => { const it = S.items[el.dataset.code]; const p = [...it.packet.photos]; const [id] = p.splice(+el.dataset.i, 1); if (!await confirmBox({ title: 'Remove this photo?', body: 'It is deleted from the vault for good.', ok: 'Remove', danger: 1 })) return; await savePhotos(it.code, p, 'removed a photo from'); const orig = (it.packet.bgOriginals || []).find(x => x.edited === id); if (orig) { await write(() => ref('items/' + it.code).update({ packet: { bgOriginals: it.packet.bgOriginals.filter(x => x !== orig) } })).catch(() => {}); if (S.assets) S.assets.delete(orig.original).catch(() => {}); } if (S.assets) S.assets.delete(id).catch(() => {}); },
-  phBg: async el => { const it = S.items[el.dataset.code]; const id = (it.packet.photos || [])[+el.dataset.i]; if (!id || (S.ui.bgBusy || {})[id]) return; if (await bgRemoveOne(it.code, id) === 'done') { toast('Background removed.'); logAct('LT', 'removed a photo background on', it.code, it.title); } },
+  phBg: async el => { const it = S.items[el.dataset.code]; const id = (it.packet.photos || [])[+el.dataset.i]; if (!id || (S.ui.bgBusy || {})[id]) return; await bgRun(it.code, [id], el.dataset.force || ''); },
   phBgUndo: async el => {
     const it = S.items[el.dataset.code]; const pk = it.packet || {}; const id = (pk.photos || [])[+el.dataset.i]; const m = (pk.bgOriginals || []).find(x => x.edited === id); if (!m) return;
     const photos = pk.photos.map(x => x === id ? m.original : x);
     try { await write(() => ref('items/' + it.code).update({ packet: { photos, bgOriginals: pk.bgOriginals.filter(x => x !== m) }, updatedAt: nowISO() }), 'background'); if (S.assets) S.assets.delete(id).catch(() => {}); toast('Original photo restored.'); logAct('LT', 'restored an original photo on', it.code, it.title); } catch (e) {}
   },
   pkBgAll: async el => {
-    const it = S.items[el.dataset.code]; const done = new Set(((it.packet || {}).bgOriginals || []).map(x => x.edited));
-    const todo = ((it.packet || {}).photos || []).filter(id => !done.has(id)); let ok = 0, skipped = 0;
-    for (const id of todo) { const r = await bgRemoveOne(it.code, id, true); if (r === 'done') ok++; else if (r === 'skipped') skipped++; }
-    toast(`${ok ? `Background removed from ${ok} photo${ok === 1 ? '' : 's'}.` : 'No backgrounds removed.'}${skipped ? ` ${skipped} left as they are (no solid-colour backdrop).` : ''}`, ok ? '' : 'err');
-    if (ok) logAct('LT', `removed backgrounds from ${ok} photo${ok === 1 ? '' : 's'} on`, it.code, it.title);
+    const it = S.items[el.dataset.code]; const pk = it.packet || {}; const force = el.dataset.force || '';
+    const done = new Set((pk.bgOriginals || []).map(x => x.edited)); const busy = S.ui.bgBusy || {};
+    // Auto skips photos already cleaned; White / Black run on every photo (re-cleaning keeps the true original).
+    const todo = (pk.photos || []).filter(id => !busy[id] && (force || !done.has(id)));
+    if (!todo.length) return toast('Every photo is already cleaned.');
+    await bgRun(it.code, todo, force);
   },
   bgAuto: async el => { await saveSetting({ photoBg: { ...(S.settings.photoBg || {}), auto: el.dataset.v === 'on' } }); },
   pkCsv: async el => { const it = S.items[el.dataset.code]; if (await saveFile(`${it.code}-shopify-import.csv`, shopifyCSV(it))) logAct('LT', 'exported Shopify CSV for', it.code, it.title); },
