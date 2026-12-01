@@ -957,9 +957,12 @@ const custName = id => (id && S.customers[id] && S.customers[id].name) || 'Walk-
 
 // ── INVENTORY ─────────────────────────────────────────────────────
 function itemMatch(i, q) { if (!q) return true; q = q.toLowerCase(); return [i.title, i.code, i.serial, i.specs, i.purchaseId, custName(i.customerId), i.bin].some(v => String(v || '').toLowerCase().includes(q)); }
-// Units pulled into another unit's listing (listedIn) are part of that listing; the list shows the main one.
-const groupParent = i => i.listedIn && i.listedIn !== i.code && S.items[i.listedIn] && STOCK.includes(S.items[i.listedIn].status) ? i.listedIn : '';
-const groupSize = it => listingUnitsOf(it).filter(c => S.items[c] && STOCK.includes(S.items[c].status)).length;
+// Grouping only tidies the Inventory list: units with groupOf are tucked under their main unit's row.
+// It never changes a listing's quantity — that's set inside the main listing (Quantity in this listing),
+// which can pull from the grouped units.
+const groupParent = i => i.groupOf && i.groupOf !== i.code && S.items[i.groupOf] && STOCK.includes(S.items[i.groupOf].status) ? i.groupOf : '';
+const groupMembers = code => itemsArr().filter(i => i.groupOf === code && i.code !== code && STOCK.includes(i.status)).map(i => i.code);
+const groupSize = it => 1 + groupMembers(it.code).length;
 const isLiveListing = it => !!((it.packet || {}).shopifyId) || ebayLiveHere(it.packet || {});
 function pInventory() {
   const U = S.ui.inv; const stock = itemsArr().filter(i => STOCK.includes(i.status)); const G = U.grp;
@@ -984,8 +987,8 @@ function pInventory() {
 function grpPlan(G) {
   const main = S.items[G.main];
   const picked = Object.keys(G.sel).filter(c => G.sel[c] && S.items[c] && c !== G.main);
-  const joining = [...new Set(picked.flatMap(c => listingUnitsOf(S.items[c])))].filter(c => c !== G.main && S.items[c] && STOCK.includes(S.items[c].status));
-  const before = main ? listingUnitsOf(main).filter(c => S.items[c] && STOCK.includes(S.items[c].status)) : [];
+  const joining = [...new Set(picked.flatMap(c => [c, ...groupMembers(c)]))].filter(c => c !== G.main && S.items[c] && STOCK.includes(S.items[c].status));
+  const before = main ? [main.code, ...groupMembers(main.code)] : [];
   const total = new Set([...before, ...joining]).size;
   const warn = [];
   if (main) {
@@ -994,8 +997,9 @@ function grpPlan(G) {
     const diffPo = joining.filter(c => S.items[c].purchaseId !== main.purchaseId); if (diffPo.length) warn.push(`${diffPo.length} unit${diffPo.length === 1 ? ' is' : 's are'} from a different purchase. Fine if it’s the same product; each keeps its own cost.`);
     const diffCond = joining.filter(c => S.items[c].condition !== main.condition); if (diffCond.length) warn.push(`${diffCond.length} unit${diffCond.length === 1 ? ' has' : 's have'} a different condition than ${esc(main.code)} (${esc(main.condition || '—')}).`);
   }
-  const blocked = joining.filter(c => isLiveListing(S.items[c]));
-  return { main, picked, joining, total, warn, blocked };
+  const live = joining.filter(c => isLiveListing(S.items[c]));
+  if (live.length) warn.push(`${esc(live.join(', '))} ${live.length === 1 ? 'has its own live listing. It stays live' : 'have their own live listings. They stay live'}; grouping only tucks ${live.length === 1 ? 'it' : 'them'} under ${esc(G.main)} in this list.`);
+  return { main, picked, joining, total, warn, blocked: [] };
 }
 function groupPanel(G) {
   const P = grpPlan(G); const busy = S.ui.grpBusy;
@@ -1003,12 +1007,12 @@ function groupPanel(G) {
   const ungroupable = pickedAll.filter(c => groupSize(S.items[c]) > 1);
   const chipFor = c => { const it = S.items[c]; const isMain = c === G.main; return `<span style="display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:10px;background:${isMain ? '#2B2312' : 'var(--card2)'};border:1px solid ${isMain ? '#F2C063' : 'var(--line)'};font-size:13px">${isMain ? '<b style="color:#F2C063">★ Main</b>' : ''}<span class="mono">${esc(c)}</span><span class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(it.title)}</span>${groupSize(it) > 1 ? `<span class="em sm">×${groupSize(it)}</span>` : ''}${isLiveListing(it) ? '<span class="sm" style="color:#5FE6AC">● live</span>' : ''}${isMain ? '' : `<button class="btn sm" style="height:24px;padding:0 8px" data-act="grpMain" data-code="${esc(c)}">Make main</button><button class="btn ic sm" style="width:24px;height:24px" data-act="grpToggle" data-code="${esc(c)}" aria-label="Unselect ${esc(c)}">${ic('x', 12)}</button>`}</span>`; };
   return `<section class="card pad" style="display:flex;flex-direction:column;gap:14px;border-color:#3A3018;box-shadow:0 0 0 1px #3A3018,0 18px 40px -24px #F2C06355">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Group into one listing</h2><div class="sm mut2" style="margin-top:4px">Click units in the list to add them. The <b style="color:#F2C063">★ main</b> one keeps its listing; the others become extra quantity in it and leave this list (they stay in the Master Vault).</div></div><button class="btn" data-act="grpCancel">Done</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Group into one listing</h2><div class="sm mut2" style="margin-top:4px">Click units in the list to add them. They get tucked under the <b style="color:#F2C063">★ main</b> one so the list stays short. Nothing changes on eBay or Shopify: set the listing quantity inside the main listing.</div></div><button class="btn" data-act="grpCancel">Done</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${pickedAll.map(chipFor).join('')}</div>
-    ${P.main ? `<div style="font-size:14px">${P.joining.length ? `<b>${esc(P.main.code)}</b> becomes one listing with <b class="em">${P.total} unit${P.total === 1 ? '' : 's'}</b>${isLiveListing(P.main) ? ' — its live quantity will update' : ''}.` : '<span class="mut">Select the units that are the same product as the main one.</span>'}</div>` : ''}
+    ${P.main ? `<div style="font-size:14px">${P.joining.length ? `<b>${esc(P.main.code)}</b> will show as one row: <b class="em">${P.total} unit${P.total === 1 ? '' : 's'}</b> in the group. Listing quantity stays as it is.` : '<span class="mut">Select the units that are the same product as the main one.</span>'}</div>` : ''}
     ${P.blocked.length ? `<div class="notice bad"><div>${esc(P.blocked.join(', '))} ${P.blocked.length === 1 ? 'is' : 'are'} live on its own listing. Make it the main one, or end that listing first.</div></div>` : ''}
     ${P.warn.length ? `<div class="notice"><div>${P.warn.join('<br>')}</div></div>` : ''}
-    <div class="acts" style="justify-content:flex-end">${ungroupable.length ? `<button class="btn" data-act="grpUngroup" ${busy ? 'disabled' : ''}>Ungroup ${ungroupable.length === 1 ? esc(ungroupable[0]) : ungroupable.length + ' listings'}</button>` : ''}<button class="btn pri" data-act="grpApply" ${busy || !P.joining.length || P.blocked.length ? 'disabled' : ''}>${ic('layers', 16)}${busy ? 'Grouping…' : `Group ${P.joining.length ? P.joining.length + ' into ' + esc(G.main) : ''}`}</button></div></section>`;
+    <div class="acts" style="justify-content:flex-end">${ungroupable.length ? `<button class="btn" data-act="grpUngroup" ${busy ? 'disabled' : ''}>Ungroup ${ungroupable.length === 1 ? esc(ungroupable[0]) : ungroupable.length + ' listings'}</button>` : ''}<button class="btn pri" data-act="grpApply" ${busy || !P.joining.length || P.blocked.length ? 'disabled' : ''}>${ic('layers', 16)}${busy ? 'Grouping…' : `Group ${P.joining.length ? P.joining.length + ' under ' + esc(G.main) : ''}`}</button></div></section>`;
 }
 
 // ── MASTER VAULT ──────────────────────────────────────────────────
@@ -2175,8 +2179,7 @@ async function syncShopifyAfter(it, why) {
 }
 // Other in-stock units from the same purchase with the same title can join this listing.
 function unitPool(it) {
-  if (!it.purchaseId) return [];
-  return itemsArr().filter(i => i.code !== it.code && i.purchaseId === it.purchaseId && (i.title || '').trim() === (it.title || '').trim()
+  return itemsArr().filter(i => i.code !== it.code && ((it.purchaseId && i.purchaseId === it.purchaseId && (i.title || '').trim() === (it.title || '').trim()) || i.groupOf === it.code)
     && !['sold', 'arch'].includes(i.status) && (!i.listedIn || i.listedIn === it.code) && !(i.packet || {}).shopifyId && !((i.packet || {}).units || []).filter(c => c !== i.code).length)
     .sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -2322,39 +2325,32 @@ const ACT = {
   grpCancel: () => { S.ui.inv.grp = null; render(); },
   grpShowToggle: () => { S.ui.inv.showGrouped = !S.ui.inv.showGrouped; render(); },
   grpApply: async () => {
-    const G = S.ui.inv.grp; if (!G || !G.main) return; const P = grpPlan(G); if (!P.joining.length || P.blocked.length) return;
+    const G = S.ui.inv.grp; if (!G || !G.main) return; const P = grpPlan(G); if (!P.joining.length) return;
     const main = P.main; S.ui.grpBusy = true; render();
     try {
-      const units = [...new Set([...listingUnitsOf(main), ...P.joining])];
-      // A unit that was itself the main of a group hands its units over and drops its own list.
-      for (const c of P.picked) { const it = S.items[c]; if (((it.packet || {}).units || []).filter(x => x !== c).length) await write(() => ref('items/' + c).update({ packet: { units: [c] }, updatedAt: nowISO() }), c); }
-      const photos = ((main.packet || {}).photos || []).length ? null : (P.joining.map(c => (S.items[c].packet || {}).photos || []).find(x => x.length) || null);
-      await write(() => ref('items/' + main.code).update({ packet: { units, ...(photos ? { photos } : {}) }, updatedAt: nowISO(), updatedBy: S.owner }), main.code);
-      for (const c of P.joining) await write(() => ref('items/' + c).update({ listedIn: main.code, updatedAt: nowISO(), updatedBy: S.owner }), c);
-      logAct('LT', `grouped ${P.joining.length} unit${P.joining.length === 1 ? '' : 's'} into`, main.code, main.title, `${units.length} units in the listing`, P.joining);
-      S.ui.inv.grp = null;
-      if (ebayLiveHere(main.packet || {})) { try { await EbayAdapter.publish(main.code); toast(`Grouped. eBay now shows ${units.length} available.`); } catch (e) { toast(`Grouped, but eBay’s quantity didn’t update: ${(e && e.message) || 'error'}. Press Update on the listing.`, 'err'); } }
-      else if ((main.packet || {}).shopifyId) toast(`Grouped into ${main.code} (${units.length} units). Press Update on its Shopify listing to send the new quantity.`);
-      else toast(`Grouped into ${main.code}: ${units.length} units in one listing.`);
+      for (const c of P.joining) await write(() => ref('items/' + c).update({ groupOf: main.code, updatedAt: nowISO(), updatedBy: S.owner }), c);
+      if (main.groupOf) await write(() => ref('items/' + main.code).update({ groupOf: '', updatedAt: nowISO() }), main.code);
+      logAct('VR', `grouped ${P.joining.length} unit${P.joining.length === 1 ? '' : 's'} under`, main.code, main.title, `${P.total} units in the group`, P.joining);
+      S.ui.inv.grp = null; toast(`Grouped under ${main.code}: ${P.total} units, one row. Listing quantity unchanged.`);
     } catch (e) { toast('Couldn’t group those units. Try again.', 'err'); }
     finally { S.ui.grpBusy = false; render(); }
   },
   grpUngroup: async () => {
     const G = S.ui.inv.grp; if (!G) return;
     const mains = [G.main, ...Object.keys(G.sel).filter(c => G.sel[c])].filter(c => S.items[c] && groupSize(S.items[c]) > 1);
-    if (!await confirmBox({ title: `Ungroup ${mains.length === 1 ? mains[0] : mains.length + ' listings'}?`, body: 'Each unit goes back to its own row in the list. Live listings keep only their main unit; press Update on them to send the new quantity.', ok: 'Ungroup' })) return;
+    if (!await confirmBox({ title: `Ungroup ${mains.length === 1 ? mains[0] : mains.length + ' groups'}?`, body: 'Each unit goes back to its own row in the list. Listings and their quantities aren’t touched.', ok: 'Ungroup' })) return;
     S.ui.grpBusy = true; render();
     try {
       for (const m of mains) {
-        const members = listingUnitsOf(S.items[m]).filter(c => c !== m);
-        await write(() => ref('items/' + m).update({ packet: { units: [m] }, updatedAt: nowISO() }), m);
-        for (const c of members) await write(() => ref('items/' + c).update({ listedIn: '', updatedAt: nowISO() }), c);
-        logAct('LT', `ungrouped ${members.length} unit${members.length === 1 ? '' : 's'} from`, m, S.items[m].title, '', members);
+        const members = groupMembers(m);
+        for (const c of members) await write(() => ref('items/' + c).update({ groupOf: '', updatedAt: nowISO() }), c);
+        logAct('VR', `ungrouped ${members.length} unit${members.length === 1 ? '' : 's'} from`, m, S.items[m].title, '', members);
       }
       S.ui.inv.grp = null; toast('Ungrouped.');
     } catch (e) { toast('Couldn’t ungroup. Try again.', 'err'); }
     finally { S.ui.grpBusy = false; render(); }
   },
+
   lock: () => lockNow(),
   pickWho: el => { S.lock.who = el.dataset.o; S.lock.pin = ''; S.lock.err = ''; render(); },
   key: el => { const k = el.dataset.k, L = S.lock; if (L.until > Date.now()) return; if (k === 'C') L.pin = ''; else if (k === '⌫') L.pin = L.pin.slice(0, -1); else if (L.pin.length < 8) L.pin += k; L.err = ''; render(); },
