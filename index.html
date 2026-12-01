@@ -1921,12 +1921,18 @@ async function removeSolidBackground(blob, maxSide = 2400, force = '') {
   const border = []; const step = Math.max(1, Math.floor((2 * (W + H)) / 4000));
   for (let x = 0; x < W; x += step) border.push(x, (H - 1) * W + x);
   for (let y = 0; y < H; y += step) border.push(y * W, y * W + W - 1);
-  const med = c => { const v = border.map(i => px[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; };
-  const bg = force === 'white' ? [255, 255, 255] : force === 'black' ? [0, 0, 0] : [med(0), med(1), med(2)];
+  // White / Black: real backdrops are rarely pure (a white sheet photographs light grey, black velvet dark grey),
+  // so the backdrop colour is measured from the edge pixels that are light (or dark) enough.
+  const light = i => { const o = i * 4; return Math.min(px[o], px[o + 1], px[o + 2]) >= 140; };
+  const dark = i => { const o = i * 4; return Math.max(px[o], px[o + 1], px[o + 2]) <= 110; };
+  const sample = force === 'white' ? border.filter(light) : force === 'black' ? border.filter(dark) : border;
+  if (force && sample.length < border.length * 0.2) return null; // hardly any edge of that colour
+  const med = c => { const v = sample.map(i => px[i * 4 + c]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const bg = [med(0), med(1), med(2)];
   const dist = i => { const o = i * 4; const r = px[o] - bg[0], g = px[o + 1] - bg[1], b = px[o + 2] - bg[2]; return Math.sqrt(r * r + g * g + b * b); };
-  const bd = border.map(dist).sort((a, b) => a - b); const pct = q => bd[Math.min(bd.length - 1, Math.floor(bd.length * q))];
-  if (!force && pct(0.7) > 38) return null; // edges aren't one colour
-  const T = force ? (force === 'black' ? 62 : 56) : Math.max(22, Math.min(70, pct(0.85) * 1.6 + 14));
+  const bd = sample.map(dist).sort((a, b) => a - b); const pct = q => bd[Math.min(bd.length - 1, Math.floor(bd.length * q))];
+  if (!force && pct(0.6) > 40) return null; // edges aren't one colour
+  const T = force ? Math.max(34, Math.min(90, pct(0.85) * 1.8 + 22)) : Math.max(22, Math.min(75, pct(0.85) * 1.6 + 16));
   // 2. Flood fill from the border. Smooth gradients (soft shadows, uneven light) are followed a little further.
   const mask = new Uint8Array(N); const q = new Int32Array(N); let qh = 0, qt = 0;
   const near = (a, b) => { const o = a * 4, p = b * 4; return Math.abs(px[o] - px[p]) + Math.abs(px[o + 1] - px[p + 1]) + Math.abs(px[o + 2] - px[p + 2]) <= 9; };
