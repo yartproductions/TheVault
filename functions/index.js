@@ -1144,6 +1144,9 @@ async function runPhotoCleanup({ dryRun }) {
   itemsSnap.forEach(d => {
     const item = d.data();
     for (const u of ((item.packet || {}).photos || [])) { const p = photos.storagePath(u); if (p) referenced.add(p); }
+    // Originals kept behind a background-removed photo stay while that photo is still in use (Restore needs them).
+    const inUse = new Set((item.packet || {}).photos || []);
+    for (const m of ((item.packet || {}).bgOriginals || [])) { if (!inUse.has(m.edited)) continue; const p = photos.storagePath(m.original); if (p) referenced.add(p); }
     const plan = photos.planItem(item, now, { soldDays });
     if (plan.action !== 'keep') plans.push({ code: d.id, ref: d.ref, item, plan });
   });

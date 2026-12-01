@@ -111,6 +111,9 @@ New → Processing as soon as someone edits the item, adds photos, sets the quan
 - The Shopify app needs these scopes: `write_products`, `write_inventory`, `read_orders` (order sync) and `read_publications` + `write_publications` (so **Activate** can put the product on the Online Store and Shop channels; API-created products otherwise stay invisible). After changing scopes, release a new app version and approve it in the store.
 - The webhook function `shopifyOrderWebhook` must allow public access (Cloud Run → service → Security), like the other functions. It only accepts requests signed with the app's client secret. Configure the `SHOPIFY_SHOP`, `SHOPIFY_CLIENT_ID`, and `SHOPIFY_CLIENT_SECRET` Firebase secrets; never put them in `config.js` or Firestore. The Shopify app needs `write_products` and `write_inventory` access.
 
+### Photo backgrounds
+Photos shot on a solid-colour backdrop (white sheet, grey card, green screen) get the backdrop replaced with pure white, in the browser, as they upload (Settings → Photo backgrounds → Automatic / Off). The backdrop colour is read from the photo's edges and flood-filled inward, so parts of the item in the same colour stay; busy backgrounds are left alone. Each photo also has a wand button (remove) or ↺ (restore the original), and the packet has **Remove backgrounds** for all of them. Originals are kept in `packet.bgOriginals` and the photo cleanup keeps them while the edited photo is in use. Hard, dark shadows are treated as part of the item.
+
 ## eBay Market
 
 The **Market** page shows, for every model in stock (plus any you add): how many are listed on eBay right now, the median price and its trend, an estimate of how many sell per week, your own past sales of that model, and a suggested price for a fast sale or for maximum profit. Each item page has a **Market check** box with one-click buttons to use those prices.
