@@ -1285,11 +1285,22 @@ function shipSafe(it) {
 function histFor(code) { const out = []; Object.values(S.activity).forEach(ch => (ch.entries || []).forEach(e => { if (e.code === code || (e.links || []).includes(code)) out.push(e); })); return out.sort((a, b) => b.t.localeCompare(a.t)); }
 
 // ── INTAKE (device card → queue → checkout) ───────────────────────
+// Example notes for the plain-English box, per category.
+const INTAKE_HINTS = {
+  Smartphone: 'e.g. iphone 14 pro 128 purple unlocked, small scratch on screen, battery 87%. paid 300, sell around 450',
+  Laptop: 'e.g. macbook air m2 8/256 space gray, works great, few marks on lid, battery 92%. paid 520 want 750',
+  Tablet: 'e.g. ipad 9th gen 64gb wifi silver, crack in corner of screen, touch works. got it for 90',
+  Console: 'e.g. 2 ps5 disc editions with controllers, one has a loud fan, paid 280 each, sell 400',
+  Audio: 'e.g. airpods pro 2 usb-c, case scuffed, both buds work, paid 85 sell 150',
+  'Computer Parts': 'e.g. 4x samsung 16gb ddr4 2133 ecc rdimm M393A2G40DB0, all tested, paid 12 each sell 30',
+  Accessory: 'e.g. apple watch charger + 2 bands, new in box, paid 10',
+  Other: 'e.g. what it is, condition, anything wrong with it, what you paid and want to sell it for'
+};
 const blankForm = cat => ({ category: cat || 'Smartphone', title: '', specs: '', serial: '', condition: 'Good', defect: '', qty: 1, cost: '', resale: '' });
-const newIntake = () => ({ by: S.owner || 'o1', items: [], f: blankForm(), editing: -1, custMode: 'new', custQ: '', customerId: null, c: { name: '', phone: '', email: '', source: 'Walk-in' }, method: 'Zelle', date: localISO(), ref: '', confirm: false, busy: false, err: '', ferr: '', flash: '' });
+const newIntake = () => ({ by: S.owner || 'o1', items: [], f: blankForm(), editing: -1, custMode: 'new', custQ: '', customerId: null, c: { name: '', phone: '', email: '', source: 'Walk-in' }, method: 'Zelle', date: localISO(), ref: '', confirm: false, busy: false, err: '', ferr: '', flash: '', desc: '', pending: [], aiNotes: [], aiBusy: false, manual: false });
 // The queue survives a reload or switching pages, in this browser only.
 const INTAKE_KEY = 'ov.intake.v2';
-function saveIntakeDraft() { const N = S.ui.intake; try { if (!N || (!N.items.length && !N.f.title && !N.customerId && !N.c.name)) localStorage.removeItem(INTAKE_KEY); else localStorage.setItem(INTAKE_KEY, JSON.stringify({ ...N, busy: false, err: '', ferr: '', flash: '', confirm: false })); } catch (e) {} }
+function saveIntakeDraft() { const N = S.ui.intake; try { if (!N || (!N.items.length && !N.f.title && !N.desc && !N.customerId && !N.c.name)) localStorage.removeItem(INTAKE_KEY); else localStorage.setItem(INTAKE_KEY, JSON.stringify({ ...N, busy: false, aiBusy: false, err: '', ferr: '', flash: '', confirm: false })); } catch (e) {} }
 function restoreIntake() { try { const d = JSON.parse(localStorage.getItem(INTAKE_KEY) || 'null'); if (d && Array.isArray(d.items)) return { ...newIntake(), ...d, f: { ...blankForm(), ...(d.f || {}) }, c: { ...newIntake().c, ...(d.c || {}) }, busy: false }; } catch (e) {} return newIntake(); }
 function clearIntakeDraft() { try { localStorage.removeItem(INTAKE_KEY); } catch (e) {} }
 function validItem(f) {
@@ -1312,10 +1323,19 @@ function pIntake() {
   const editing = N.editing >= 0;
 
   // ── left: the device card
+  const aiOn = S.mode === 'firebase' && !!S.fb; const shown = !!(f.title || N.manual || editing); const pend = (N.pending || []).length;
+  const hint = INTAKE_HINTS[f.category] || INTAKE_HINTS.Other;
   const card = `<section class="card pad" style="display:flex;flex-direction:column;gap:16px;border-radius:22px;${N.flash ? 'box-shadow:0 0 0 1px #2E6B50,0 18px 40px -24px #3DDC9788' : ''}">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>${editing ? 'Edit device' : N.items.length ? 'Next device' : 'Device'}</h2>
-      ${N.flash ? `<span class="sm" style="color:#5FE6AC;display:inline-flex;align-items:center;gap:6px">${ic('check', 14, 2.4)}${esc(N.flash)}</span>` : '<span class="sm mut2">Press Enter to add</span>'}</div>
+      ${N.flash ? `<span class="sm" style="color:#5FE6AC;display:inline-flex;align-items:center;gap:6px">${ic('check', 14, 2.4)}${esc(N.flash)}</span>` : ''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap" role="radiogroup" aria-label="Category">${Object.keys(CATS).map(c => `<button class="fchip" style="${f.category === c ? 'border-color:#3DDC97;color:var(--tx);background:#12241D' : ''}" data-act="inCat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="fld"><label for="n-desc">What is it? <span class="opt">plain English</span></label>
+      <textarea class="ta" id="n-desc" data-bind="ui.intake.desc" rows="3" placeholder="${esc(hint)}" style="font-size:15px;min-height:92px">${esc(N.desc || '')}</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="sm mut2">What it is, condition, defects, what you paid and plan to sell it for. Several devices at once is fine. ⌘↵ to write it up.</span>
+        <div class="acts">${!shown ? '<button class="btn sm" data-act="inManual">Fill in by hand</button>' : ''}<button class="btn ${shown ? '' : 'pri'}" data-act="inAi" ${N.aiBusy || !aiOn ? 'disabled' : ''} title="${aiOn ? 'AI turns your note into the device details below' : 'Needs the Vault backend (Firebase)'}">${ic('star', 16)}${N.aiBusy ? 'Writing it up…' : shown ? 'Rewrite from note' : 'Write it up'}</button></div></div></div>
+    ${(N.aiNotes || []).length ? `<div class="notice"><div><b>Check:</b> ${N.aiNotes.map(esc).join(' · ')}</div></div>` : ''}
+    ${pend ? `<div class="notice info"><div>${pend} more device${pend === 1 ? '' : 's'} from your note ${pend === 1 ? 'is' : 'are'} waiting. ${pend === 1 ? 'It loads' : 'They load'} here after you add this one.</div></div>` : ''}
+    ${shown ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px"><div class="sm mut2">${N.aiAt && !editing ? 'Written up from your note — check it, fix anything, then add it.' : 'Device details'}</div>
     <input class="in" id="n-title" data-bind="ui.intake.f.title" data-enter="inAdd" value="${esc(f.title)}" placeholder="Brand & model — e.g. Apple iPhone 14 Pro" aria-label="Brand and model" style="height:52px;font-size:17px;font-weight:500">
     <div class="grid g2 stack" style="gap:12px"><input class="in" id="n-specs" data-bind="ui.intake.f.specs" data-enter="inAdd" value="${esc(f.specs)}" placeholder="Part number · storage · type · carrier — e.g. 128GB Unlocked, or HMA84GR7AFR4N-VK DDR4 RDIMM" aria-label="Part number and specs">
       <input class="in mono" id="n-serial" data-bind="ui.intake.f.serial" data-enter="inAdd" value="${esc(f.serial)}" placeholder="Serial / IMEI (optional)" aria-label="Serial or IMEI"></div>
@@ -1325,8 +1345,9 @@ function pIntake() {
       <div class="fld" style="flex:1 1 130px"><label for="n-cost">Pay per unit <em>*</em></label><div class="money"><span>$</span><input class="in" id="n-cost" inputmode="decimal" data-bind="ui.intake.f.cost" data-enter="inAdd" value="${esc(f.cost)}" placeholder="0.00"></div></div>
       <div class="fld" style="flex:1 1 130px"><label for="n-resale">Resale per unit <em>*</em></label><div class="money"><span>$</span><input class="in" id="n-resale" inputmode="decimal" data-bind="ui.intake.f.resale" data-enter="inAdd" value="${esc(f.resale)}" placeholder="0.00"></div></div>
       <div class="fld" style="flex:0 0 auto"><span class="lb">Qty</span><div class="acts" style="align-items:center;gap:6px;height:44px"><button class="btn ic sm" data-act="inQty" data-d="-1" aria-label="One fewer" ${qtyOf(f) <= 1 ? 'disabled' : ''}>−</button><span class="mono" style="min-width:26px;text-align:center;font-size:17px">${qtyOf(f)}</span><button class="btn ic sm" data-act="inQty" data-d="1" aria-label="One more" ${f.serial.trim() || qtyOf(f) >= 100 ? 'disabled' : ''}>＋</button></div></div></div>
+    </div>` : ''}
     ${N.ferr ? `<div class="notice bad">${esc(N.ferr)}</div>` : ''}
-    <div class="acts" style="justify-content:flex-end">${editing ? '<button class="btn" data-act="inEditCancel">Cancel edit</button>' : ''}<button class="btn pri lg" data-act="inAdd">${ic(editing ? 'check' : 'plus', 16, 2.2)}${editing ? 'Save to queue' : 'Add to queue'}</button></div></section>`;
+    ${shown ? `<div class="acts" style="justify-content:flex-end">${editing ? '<button class="btn" data-act="inEditCancel">Cancel edit</button>' : `<button class="btn" data-act="inDiscard" style="border:0;background:transparent;box-shadow:none">${pend ? 'Skip this one' : 'Discard'}</button>`}<button class="btn pri lg" data-act="inAdd">${ic(editing ? 'check' : 'plus', 16, 2.2)}${editing ? 'Save to queue' : 'Add to queue'}</button></div>` : ''}</section>`;
 
   // ── right: queue + checkout
   const q = N.custQ.toLowerCase(); const found = N.custMode === 'existing' && q ? Object.values(S.customers).filter(c => [c.name, c.phone, c.email, c.code].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 5) : [];
@@ -2169,6 +2190,7 @@ async function completeIntake() {
   const N = S.ui.intake; if (N.busy) return;
   if (N.f.title.trim() || num(N.f.cost)) { const e = validItem(N.f); if (e) { N.err = 'Finish or clear the device card first: ' + e; return render(); } ACT.inAdd(); }
   if (!N.items.length) { N.err = 'Add at least one device to the queue.'; return render(); }
+  if ((N.pending || []).length || (N.f.title.trim() && N.editing < 0)) { N.err = `${(N.pending || []).length + (N.f.title.trim() ? 1 : 0)} more device(s) from your note still need adding. Add them to the queue (or remove them) first.`; return render(); }
   if (N.custMode === 'existing' && !N.customerId) { N.err = 'Pick the returning customer, or switch to New.'; return render(); }
   if (!N.customerId && (!N.c.name.trim() || !N.c.phone.trim())) { N.err = 'Enter the customer name and phone number.'; return render(); }
   if (!N.customerId && N.c.email && !/^\S+@\S+\.\S+$/.test(N.c.email)) { N.err = 'Enter a valid email or leave it blank.'; return render(); }
@@ -2403,11 +2425,32 @@ const ACT = {
     const others = N.items.filter((_, i) => i !== N.editing);
     if (x.serial && (others.some(y => (y.serial || '').trim() === x.serial) || itemsArr().some(i => (i.serial || '').trim() === x.serial && !['sold', 'arch'].includes(i.status)))) { N.ferr = 'This serial / IMEI is already in the queue or in stock.'; return render(); }
     if (N.editing >= 0) { N.items[N.editing] = x; N.flash = 'Updated in the queue'; } else { N.items.push(x); N.flash = `Added ${x.title}${x.qty > 1 ? ' ×' + x.qty : ''}`; }
-    N.editing = -1; N.ferr = ''; N.err = ''; N.f = blankForm(x.category); render();
-    const t = document.getElementById('n-title'); if (t) t.focus();
+    N.editing = -1; N.ferr = ''; N.err = '';
+    if ((N.pending || []).length) { N.f = N.pending.shift(); N.flash += ' · next device loaded'; N.manual = true; }
+    else { N.f = blankForm(x.category); N.desc = ''; N.aiNotes = []; N.aiAt = ''; N.manual = false; }
+    render();
+    const t = document.getElementById(N.manual ? 'n-title' : 'n-desc'); if (t) t.focus();
+  },
+  inDiscard: () => { const N = S.ui.intake; N.ferr = ''; N.flash = ''; if ((N.pending || []).length) N.f = N.pending.shift(); else { N.f = blankForm(N.f.category); N.desc = ''; N.aiNotes = []; N.aiAt = ''; N.manual = false; } render(); },
+  inManual: () => { const N = S.ui.intake; N.manual = true; render(); const t = document.getElementById('n-title'); if (t) t.focus(); },
+  inAi: async () => {
+    const N = S.ui.intake; if (N.aiBusy) return; const text = String(N.desc || '').trim();
+    if (!text) { N.ferr = 'Describe the device first.'; return render(); }
+    if (!(S.mode === 'firebase' && S.fb)) { N.ferr = 'Writing it up needs the Vault backend. Fill it in by hand.'; return render(); }
+    N.aiBusy = true; N.ferr = ''; N.flash = ''; render();
+    try {
+      const r = await S.fb.call('intakeAssist', { text, category: N.f.category });
+      const items = r.items || [];
+      if (!items.length) { N.ferr = 'Couldn’t tell what the device is. Add a little more detail.'; return; }
+      const toForm = x => ({ ...blankForm(x.category || N.f.category), title: x.title || '', specs: x.specs || '', serial: x.serial || '', condition: x.condition || 'Good', defect: x.defect || '', qty: x.qty || 1, cost: x.cost ? String(x.cost) : '', resale: x.resale ? String(x.resale) : '' });
+      N.f = toForm(items[0]); if (N.editing < 0) N.pending = items.slice(1).map(toForm);
+      N.aiNotes = r.notes || []; N.aiAt = nowISO(); N.manual = true;
+      setTimeout(() => { const t = document.getElementById(!N.f.cost ? 'n-cost' : !N.f.resale ? 'n-resale' : 'n-title'); if (t) t.focus(); }, 50);
+    } catch (e) { N.ferr = (e && e.message) || 'The AI couldn’t write it up. Fill it in by hand.'; }
+    finally { N.aiBusy = false; render(); }
   },
   inEdit: el => { const N = S.ui.intake; const i = +el.dataset.i; N.editing = i; N.f = { ...blankForm(), ...N.items[i], qty: qtyOf(N.items[i]) }; N.ferr = ''; N.flash = ''; render(); const t = document.getElementById('n-title'); if (t) t.focus(); },
-  inEditCancel: () => { const N = S.ui.intake; N.editing = -1; N.f = blankForm(N.f.category); N.ferr = ''; render(); },
+  inEditCancel: () => { const N = S.ui.intake; N.editing = -1; N.f = (N.pending || []).length ? N.pending.shift() : blankForm(N.f.category); N.ferr = ''; render(); },
   cartDel: el => { const N = S.ui.intake; const i = +el.dataset.i; N.items.splice(i, 1); if (N.editing === i) { N.editing = -1; N.f = blankForm(N.f.category); } else if (N.editing > i) N.editing--; render(); },
   inCust: el => { const N = S.ui.intake; N.custMode = el.dataset.v; N.customerId = null; N.err = ''; render(); },
   inPickCust: el => { const N = S.ui.intake; N.customerId = el.dataset.code; N.custMode = 'existing'; N.custQ = ''; N.err = ''; render(); },
@@ -2685,6 +2728,7 @@ document.addEventListener('keydown', ev => {
   if (!S.owner && S.pins && S.pins.o1 && !(ev.target && ev.target.tagName === 'INPUT')) { if (/^\d$/.test(ev.key)) ACT.key({ dataset: { k: ev.key } }); else if (ev.key === 'Backspace') ACT.key({ dataset: { k: '⌫' } }); else if (ev.key === 'Enter') ACT.unlock(); }
   if (ev.key === 'Escape' && S.modal) ACT.mClose({ dataset: {} }, ev);
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.ifield && ev.target.tagName === 'INPUT') ev.target.blur();
+  if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey) && ev.target.id === 'n-desc') { ev.preventDefault(); ACT.inAi(); }
   // Preview edits: Enter finishes a title or a detail row (the condition and Included boxes take new lines); Esc cancels.
   if (ev.target.dataset && ev.target.dataset.genedit) {
     const k = ev.target.dataset.genedit;

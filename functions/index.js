@@ -9,6 +9,7 @@ const { defineSecret } = require('firebase-functions/params');
 const { vaultSku, listingUnits, ebaySkuFor } = require('./sku');
 const orders = require('./orders');
 const listing = require('./listing');
+const intake = require('./intake');
 const photos = require('./photos');
 const notify = require('./notify');
 
@@ -1841,4 +1842,32 @@ exports.photoFetch = onCall({ timeoutSeconds: 60, memory: '512MiB' }, logged('ph
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length > 10e6) throw new HttpsError('failed-precondition', 'The photo is too large to edit (over 10 MB).');
   return { type, data: buf.toString('base64') };
+}));
+
+// New Purchase: the buyer types what they bought in plain English; the same AI provider as the listing
+// generator (Settings → Shopify → Listing generator) writes it up as clean device records. Nothing is saved
+// here; the page fills the device card for the buyer to check.
+exports.intakeAssist = onCall({ secrets: [ANTHROPIC_API_KEY, OPENAI_API_KEY], timeoutSeconds: 60 }, logged('intakeAssist', async request => {
+  await memberFor(request);
+  const d = request.data || {};
+  const text = String(d.text || '').trim();
+  if (text.length < 2) throw new HttpsError('invalid-argument', 'Describe the device first.');
+  const prompt = intake.buildIntakePrompt(text, d.category);
+  const settingsSnap = await db.doc('meta/settings').get();
+  const shop = (settingsSnap.exists && settingsSnap.data().shopify) || {};
+  const provider = llm.pickProvider(shop.listingProvider || 'auto', { anthropic: secretValue(ANTHROPIC_API_KEY), openai: secretValue(OPENAI_API_KEY) });
+  let raw;
+  if (provider === 'openai') {
+    const model = llm.modelFor('openai', shop.openaiModel);
+    const opts = { search: false, cacheKey: false };
+    const body = { ...llm.openaiBody(prompt, model, opts), max_output_tokens: 2000 };
+    raw = llm.parseOpenai(await openai(body)).text;
+  } else {
+    const reply = await anthropic({ model: LISTING_MODEL, max_tokens: 2000, system: prompt.system, messages: [{ role: 'user', content: prompt.user }] });
+    raw = (reply.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+  }
+  let out;
+  try { out = JSON.parse(String(raw).replace(/^[^{]*/, '').replace(/[^}]*$/, '')); }
+  catch (e) { throw new HttpsError('internal', 'The AI answer couldn’t be read. Try again, or fill it in by hand.'); }
+  return { ...intake.normalizeIntake(out, d.category), provider };
 }));
