@@ -488,6 +488,36 @@ const fieldPatch = (path, v) => S.mode === 'firebase' ? { [path]: v } : path.spl
 
 // Record codes — atomic counters so two devices never get the same number
 const PADS = { VR: 5, PU: 4, LT: 4, SL: 4, RT: 4, TX: 4, AJ: 4, CU: 4 };
+// Listing quantity = the units in the listing. Raising it pulls matching in-stock units first; past those it
+// adds new units copied from the main one (same title, specs, condition, bin and purchase; $0 cost, since the
+// purchase was already booked; set a cost on them if they cost extra). Lowering it takes units out of the
+// listing; units that were added this way are archived instead of left loose.
+async function setListingQty(it, target) {
+  if (!it) return; target = Math.max(1, Math.min(200, Math.round(+target || 1)));
+  const cur = listingUnitsOf(it); if (target === cur.length) return;
+  S.ui.qtyBusy = it.code; render();
+  try {
+    let next = [...cur]; const added = [], created = [];
+    if (target > cur.length) {
+      for (const u of unitPool(it)) { if (next.length >= target) break; if (!next.includes(u.code)) { next.push(u.code); added.push(u.code); } }
+      while (next.length < target) {
+        const vr = await nextCode('VR');
+        const copy = { code: vr, title: it.title, category: it.category, specs: it.specs || '', serial: '', condition: it.condition, defect: it.defect || '', cost: 0, resale: num(it.resale), status: STOCK.includes(it.status) ? it.status : 'prep', bin: it.bin || '', source: it.source || '', customerId: it.customerId || '', purchaseId: it.purchaseId || '', acquired: it.acquired || localISO(), by: S.owner || 'o1', listedIn: it.code, groupOf: it.code, addedFor: it.code, notes: `Added as listing quantity of ${it.code}`, createdAt: nowISO() };
+        await write(() => ref('items/' + vr).set(copy), vr);
+        next.push(vr); created.push(vr);
+      }
+    }
+    const removed = target < cur.length ? cur.slice(target).filter(c => c !== it.code) : [];
+    if (removed.length) next = next.filter(c => !removed.includes(c));
+    await write(() => ref('items/' + it.code).update({ packet: { units: next }, updatedAt: nowISO() }), it.code);
+    for (const c of added) await write(() => ref('items/' + c).update({ listedIn: it.code, updatedAt: nowISO() }), c);
+    for (const c of removed) { const u = S.items[c] || {}; await write(() => ref('items/' + c).update(u.addedFor === it.code && STOCK.includes(u.status) ? { listedIn: '', status: 'arch', archiveReason: `Removed from ${it.code}'s listing quantity`, updatedAt: nowISO() } : { listedIn: '', updatedAt: nowISO() }), c); }
+    logAct('LT', `set listing quantity to ${next.length} for`, it.code, it.title, created.length ? `${created.length} new unit${created.length === 1 ? '' : 's'} added` : '', next);
+    autoStatus(it.code, 'proc', 'started working on');
+    if (created.length) toast(`Quantity ${next.length}: added ${created.length} new unit${created.length === 1 ? '' : 's'} (${created[0]}${created.length > 1 ? '…' + created[created.length - 1] : ''}). Press Update to send it to eBay/Shopify.`);
+  } catch (e) { toast('Couldn’t change the quantity. Try again.', 'err'); }
+  finally { S.ui.qtyBusy = ''; render(); }
+}
 async function nextCode(prefix) {
   const d = await S.db.atomic('counters/' + prefix, cur => ({ n: ((cur && cur.n) || 0) + 1 }));
   return prefix + '-' + String(d.n).padStart(PADS[prefix] || 4, '0');
@@ -1285,8 +1315,8 @@ function packetCard(it, pk, photos, up, sh) {
   const inStock = stockOf(units); const soldOut = pk.shopifyId && !inStock;
   const synced = pk.shopifyId && num(pk.shopifyQty ?? 1) !== inStock;
   const qtyRow = parent ? '' : `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line)">
-      <div><div style="font-weight:500;font-size:14px">${ic('layers', 14)} Quantity in this listing</div><div class="sm mut2" style="margin-top:3px">${maxQty > 1 ? `${maxQty} matching unit${maxQty > 1 ? 's' : ''} in stock from ${esc(it.purchaseId)}` : 'One unit — no other matching units from this purchase'}${units.length > 1 ? ` · ${units.map(c => esc(c)).join(', ')}` : ''}${synced ? ' · <span style="color:#F2C063">Shopify shows ' + num(pk.shopifyQty || 1) + ' — press Update to sync</span>' : ''}${inStock !== units.length ? ` · ${units.length - inStock} sold` : ''}</div></div>
-      <div class="acts" style="align-items:center"><button class="btn ic sm" data-act="pkQty" data-code="${esc(it.code)}" data-d="-1" aria-label="One fewer" ${units.length <= 1 ? 'disabled' : ''}>−</button><span class="mono" style="min-width:28px;text-align:center;font-size:18px">${units.length}</span><button class="btn ic sm" data-act="pkQty" data-code="${esc(it.code)}" data-d="1" aria-label="One more" ${units.length >= maxQty ? 'disabled' : ''}>＋</button></div></div>`;
+      <div><div style="font-weight:500;font-size:14px">${ic('layers', 14)} Quantity in this listing</div><div class="sm mut2" style="margin-top:3px">${maxQty > 1 ? `${maxQty} matching unit${maxQty > 1 ? 's' : ''} in stock${it.purchaseId ? ' from ' + esc(it.purchaseId) : ''}` : 'Type a number or press ＋ to add more of this item'}${units.length >= maxQty ? ' · more adds new units copied from this one' : ''}${units.length > 1 ? ` · ${units.map(c => esc(c)).join(', ')}` : ''}${synced ? ' · <span style="color:#F2C063">Shopify shows ' + num(pk.shopifyQty || 1) + ' — press Update to sync</span>' : ''}${inStock !== units.length ? ` · ${units.length - inStock} sold` : ''}</div></div>
+      <div class="acts" style="align-items:center"><button class="btn ic sm" data-act="pkQty" data-code="${esc(it.code)}" data-d="-1" aria-label="One fewer" ${units.length <= 1 ? 'disabled' : ''}>−</button><input class="in mono" type="number" min="1" max="200" id="pkq-${esc(it.code)}" data-pkqty="${esc(it.code)}" value="${units.length}" aria-label="Quantity in this listing" style="width:72px;height:36px;text-align:center;font-size:17px;padding:0 6px" ${S.ui.qtyBusy === it.code ? 'disabled' : ''}><button class="btn ic sm" data-act="pkQty" data-code="${esc(it.code)}" data-d="1" aria-label="One more" ${S.ui.qtyBusy === it.code ? 'disabled' : ''}>＋</button></div></div>`;
   return `<section class="card pad" style="display:flex;flex-direction:column;gap:18px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Shopify listing packet ${pk.code ? codeChip(pk.code) : ''}</h2><div class="sm mut2" style="margin-top:4px">JPEG, PNG or WebP · up to 12 photos · large photos are resized automatically</div></div>
       <span style="font-size:11px;font-weight:600;letter-spacing:1.4px;color:${live ? '#06120D' : pk.shopifyId ? '#5FE6AC' : '#F2C063'};padding:5px 10px;border-radius:6px;background:${live ? '#3DDC97' : pk.shopifyId ? '#0F2A1F' : '#2B2312'}">${soldOut ? 'SOLD OUT' : live ? 'ACTIVE ON SHOPIFY' : pk.shopifyId ? 'SHOPIFY DRAFT' : 'NOT ON SHOPIFY'}</span></div>
@@ -2502,19 +2532,7 @@ const ACT = {
       else toast(`Live on Shopify${res.channels && res.channels.length ? ' (' + res.channels.join(', ') + ')' : ''} — ${res.quantity} unit${res.quantity > 1 ? 's' : ''} listed.`);
     } catch (e) { el.disabled = false; toast((e && e.message) || 'Shopify could not activate the listing. Nothing changed in the Vault.', 'err'); }
   },
-  pkQty: async el => {
-    const it = S.items[el.dataset.code]; const cur = listingUnitsOf(it); const d = +el.dataset.d;
-    let next;
-    if (d > 0) { const add = unitPool(it).find(i => !cur.includes(i.code)); if (!add) return toast('No more matching units in stock.', 'err'); next = [...cur, add.code]; }
-    else { if (cur.length <= 1) return; next = cur.slice(0, -1); }
-    const removed = cur.filter(c => !next.includes(c)); const added = next.filter(c => !cur.includes(c));
-    try {
-      await write(() => ref('items/' + it.code).update({ packet: { units: next }, updatedAt: nowISO() }), it.code);
-      for (const c of added) await write(() => ref('items/' + c).update({ listedIn: it.code, updatedAt: nowISO() }), c);
-      for (const c of removed) await write(() => ref('items/' + c).update({ listedIn: '', updatedAt: nowISO() }), c);
-      logAct('LT', `set listing quantity to ${next.length} for`, it.code, it.title, '', next); autoStatus(it.code, 'proc', 'started working on');
-    } catch (e) {}
-  },
+  pkQty: async el => { const it = S.items[el.dataset.code]; await setListingQty(it, listingUnitsOf(it).length + (+el.dataset.d)); },
   // intake
   inCond: el => { S.ui.intake.f.condition = el.dataset.v; S.ui.intake.flash = ''; render(); },
   inCat: el => { S.ui.intake.f.category = el.dataset.v; S.ui.intake.flash = ''; render(); },
@@ -2821,6 +2839,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.cfield) { const c = S.customers[el.dataset.code]; const f = el.dataset.cfield; const v = el.value.trim(); if (c && String(c[f] || '') !== v) write(() => ref('customers/' + c.code).update({ [f]: v, updatedAt: nowISO() })).then(() => logAct('CU', 'edited ' + f + ' of', c.code, c.name, '', [], f === 'notes' ? '' : String(c[f] || '—'), f === 'notes' ? '' : v)).catch(() => {}); }
   if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
   if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
+  if (el.dataset.pkqty) { setListingQty(S.items[el.dataset.pkqty], el.value); return; }
   if (el.dataset.pkbox) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).package || {}; const v = Math.max(0, num(el.value)); write(() => ref('items/' + code).update({ packet: { package: { ...cur, [el.dataset.pkbox]: v } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebaspect) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).ebayAspects || {}; write(() => ref('items/' + code).update({ packet: { ebayAspects: { ...cur, [el.dataset.ebaspect]: el.value.trim() } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebloc) { S.ui.ebLoc = { ...(S.ui.ebLoc || {}), [el.dataset.ebloc]: el.value.trim() }; }
