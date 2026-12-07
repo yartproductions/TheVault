@@ -510,8 +510,8 @@ async function setListingQty(it, target) {
     const removed = target < cur.length ? cur.slice(target).filter(c => c !== it.code) : [];
     if (removed.length) next = next.filter(c => !removed.includes(c));
     await write(() => ref('items/' + it.code).update({ packet: { units: next }, updatedAt: nowISO() }), it.code);
-    for (const c of added) await write(() => ref('items/' + c).update({ listedIn: it.code, updatedAt: nowISO() }), c);
-    for (const c of removed) { const u = S.items[c] || {}; await write(() => ref('items/' + c).update(u.addedFor === it.code && STOCK.includes(u.status) ? { listedIn: '', status: 'arch', archiveReason: `Removed from ${it.code}'s listing quantity`, updatedAt: nowISO() } : { listedIn: '', updatedAt: nowISO() }), c); }
+    for (const c of added) await write(() => ref('items/' + c).update({ listedIn: it.code, groupOf: it.code, updatedAt: nowISO() }), c);
+    for (const c of removed) { const u = S.items[c] || {}; await write(() => ref('items/' + c).update(u.addedFor === it.code && STOCK.includes(u.status) ? { listedIn: '', groupOf: '', status: 'arch', archiveReason: `Removed from ${it.code}'s listing quantity`, updatedAt: nowISO() } : { listedIn: '', ...(u.groupOf === it.code ? { groupOf: '' } : {}), updatedAt: nowISO() }), c); }
     logAct('LT', `set listing quantity to ${next.length} for`, it.code, it.title, created.length ? `${created.length} new unit${created.length === 1 ? '' : 's'} added` : '', next);
     autoStatus(it.code, 'proc', 'started working on');
     if (created.length) toast(`Quantity ${next.length}: added ${created.length} new unit${created.length === 1 ? '' : 's'} (${created[0]}${created.length > 1 ? '…' + created[created.length - 1] : ''}). Press Update to send it to eBay/Shopify.`);
@@ -1032,8 +1032,11 @@ function itemMatch(i, q) { if (!q) return true; q = q.toLowerCase(); return [i.t
 // Grouping only tidies the Inventory list: units with groupOf are tucked under their main unit's row.
 // It never changes a listing's quantity — that's set inside the main listing (Quantity in this listing),
 // which can pull from the grouped units.
-const groupParent = i => i.groupOf && i.groupOf !== i.code && S.items[i.groupOf] && STOCK.includes(S.items[i.groupOf].status) ? i.groupOf : '';
-const groupMembers = code => itemsArr().filter(i => i.groupOf === code && i.code !== code && STOCK.includes(i.status)).map(i => i.code);
+// Units added to a listing through its quantity are tucked under it too (groupOf is set when they're added).
+// Older listed units with no groupOf fall back to listedIn; Ungroup sets groupOf to '' so they come back out.
+const tuckOf = i => (i.groupOf !== undefined && i.groupOf !== null) ? i.groupOf : (i.listedIn || '');
+const groupParent = i => { const g = tuckOf(i); return g && g !== i.code && S.items[g] && STOCK.includes(S.items[g].status) ? g : ''; };
+const groupMembers = code => itemsArr().filter(i => tuckOf(i) === code && i.code !== code && STOCK.includes(i.status)).map(i => i.code);
 const groupSize = it => 1 + groupMembers(it.code).length;
 const isLiveListing = it => !!((it.packet || {}).shopifyId) || ebayLiveHere(it.packet || {});
 function pInventory() {
