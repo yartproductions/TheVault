@@ -304,7 +304,7 @@ const S = {
   route: { page: 'dashboard', arg: '' },
   ui: {
     inv: { tab: 'all', q: '', grp: null, showGrouped: false }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
-    cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO() },
+    cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO(), kind: 'amt', pct: '', of: 'sales', from: 'cash', cat: 'Software & subscriptions' },
     act: { type: 'all', who: 'all', q: '' }, intake: null, sale: null, edit: {}, memberInvite: null
   },
   modal: null, toasts: [], lastAct: Date.now()
@@ -829,7 +829,40 @@ const MONEY_DEFAULTS = { taxPct: 30, cushionMonths: 3, floatMin: 3500, floatTarg
 const moneyCfg = () => ({ ...MONEY_DEFAULTS, ...(S.settings.money || {}) });
 const NON_OPEX = ['Inventory acquisition', 'Sales', 'Owner funding', 'Owner payout', 'Taxes & filing', 'Transfers'];
 function moneyPeople() { const m = moneyCfg(); const list = String(m.people || '').split(',').map(x => x.trim()).filter(Boolean); return list.length ? list : [ownerName('o1'), ownerName('o2'), 'Partner 3']; }
-function monthlyRunning() { return moneyCfg().recurring.reduce((a, c) => a + num(c.amount) / (c.every === 'year' ? 12 : 1), 0); }
+/* Running costs come in four shapes: a fixed amount every month or year, a fixed amount per order, a one-time cost, or a % of sales or profit.
+   A cost can be paid from business cash (counts toward the running-costs cushion) or taken by eBay out of the eBay float (labels, ads) — those are covered by the float, not the cushion. */
+const RC_EVERY = { month: 'Month', year: 'Year', order: 'Per order', once: 'One time' };
+const RC_CATS = TX_CATS.filter(c => !NON_OPEX.includes(c) && c !== 'Sales');
+function recentSales(days = 30) {
+  const from = localISO(new Date(Date.now() - days * 864e5));
+  const s = Object.values(S.txs).filter(t => t.category === 'Sales' && (t.date || '') >= from && num(t.amount) > 0);
+  const total = s.reduce((a, t) => a + num(t.amount), 0);
+  const cost = itemsArr().filter(i => i.status === 'sold' && i.sale && (i.sale.date || '') >= from).reduce((a, i) => a + num(i.cost), 0);
+  return { total, orders: s.length, profit: Math.max(0, total - cost) };
+}
+function rcMonthly(c, rs = recentSales()) {
+  if (c.every === 'once') return 0;
+  if (c.kind === 'pct') return num(c.pct) / 100 * (c.of === 'profit' ? rs.profit : rs.total);
+  if (c.every === 'order') return num(c.amount) * rs.orders;
+  return num(c.amount) / (c.every === 'year' ? 12 : 1);
+}
+const rcAmountNow = c => c.kind === 'pct' ? +rcMonthly(c).toFixed(2) : num(c.amount);
+const rcFromCash = c => c.from !== 'float';
+function monthlyRunning() { const rs = recentSales(); return moneyCfg().recurring.filter(rcFromCash).reduce((a, c) => a + rcMonthly(c, rs), 0); }
+function monthlyFromFloat() { const rs = recentSales(); return moneyCfg().recurring.filter(c => !rcFromCash(c)).reduce((a, c) => a + rcMonthly(c, rs), 0); }
+function oneTimePending() { return moneyCfg().recurring.filter(c => c.every === 'once' && rcFromCash(c) && !c.paid).reduce((a, c) => a + num(c.amount), 0); }
+function rcAmountCell(c) {
+  const mo = rcMonthly(c);
+  if (c.kind === 'pct') return `${num(c.pct)}% of ${c.of === 'profit' ? 'profit' : 'sales'}<div class="sm mut2">≈ ${money0(mo)}/mo lately</div>`;
+  if (c.every === 'order') return `${money(num(c.amount))}<div class="sm mut2">≈ ${money0(mo)}/mo lately</div>`;
+  return money(num(c.amount));
+}
+function rcNextCell(c) {
+  if (c.every === 'once') return c.paid ? 'Paid ' + fmtShort(c.paid) : fmtShort(c.next);
+  if (c.every === 'order') return 'each sale';
+  if (!rcFromCash(c)) return 'auto';
+  return fmtShort(c.next);
+}
 function moneyState() {
   const m = moneyCfg(), txs = Object.values(S.txs);
   const cash = txs.reduce((a, t) => a + num(t.amount), 0);
@@ -841,7 +874,7 @@ function moneyState() {
   const paidOut = -txs.filter(t => t.category === 'Owner payout').reduce((a, t) => a + num(t.amount), 0);
   const buckets = [
     { key: 'tax', name: 'Tax jar', why: `${num(m.taxPct)}% of profit, minus taxes already paid. This is owed — never touch it.`, need: Math.max(0, profit * num(m.taxPct) / 100 - taxPaid) },
-    { key: 'run', name: 'Running costs', why: `${num(m.cushionMonths)} months × ${money0(monthlyRunning())}/month of running costs.`, need: num(m.cushionMonths) * monthlyRunning() },
+    { key: 'run', name: 'Running costs', why: `${num(m.cushionMonths)} months × ${money0(monthlyRunning())}/month of running costs${oneTimePending() ? ` + ${money0(oneTimePending())} of one-time costs not paid yet` : ''}.`, need: num(m.cushionMonths) * monthlyRunning() + oneTimePending() },
     { key: 'float', name: 'eBay float', why: `Returns & refunds money. ${money0(num(m.floatMin))} first, growing to ${money0(num(m.floatTarget))}.`, need: num(m.floatTarget), mark: num(m.floatMin) },
     { key: 'acq', name: 'Next buy', why: num(m.acqBudget) ? 'The budget for the next controlled batch.' : 'Set the budget for the next batch below.', need: num(m.acqBudget) }];
   let left = Math.max(0, cash);
@@ -864,7 +897,7 @@ function moneyDeadlines(from = localISO()) {
     add('07-20', 'NJ sales tax return (ST-50) · Apr–Jun', 'File even if $0 is due.');
     add('10-20', 'NJ sales tax return (ST-50) · Jul–Sep', 'File even if $0 is due.');
     add('03-15', 'Federal partnership return (Form 1065)', 'With a K-1 for each member. Late = a penalty per member, per month.');
-    add('04-15', 'NJ partnership return (NJ-1065)', 'Due with the NJ-K-1s.');
+    add('04-15', 'NJ partnership return (NJ-1065) + filing fee', 'Due with the NJ-K-1s. With 3+ owners NJ charges $150 per owner, plus a 50% prepayment of next year\'s fee — $675 the first year for 3 owners, $450 after. Paid from the tax jar.');
     if (+m.llcMonth >= 1 && +m.llcMonth <= 12) { const end = new Date(yr, +m.llcMonth, 0); out.push({ key: yr + '-llc', date: localISO(end), title: 'NJ LLC annual report ($75)', what: 'Filed online in your formation month.' }); }
   }
   return out.filter(d => d.date >= from && !(m.done || {})[d.key]).sort((a, b) => a.date.localeCompare(b.date));
@@ -876,7 +909,7 @@ function blocksBar(have, need, mark) {
 }
 function pMoney() {
   const st = moneyState(), m = moneyCfg(), ppl = moneyPeople(), dl = moneyDeadlines().slice(0, 5), owner = isOwnerProfile(S.owner);
-  const due = m.recurring.filter(c => c.next && c.next <= localISO());
+  const due = m.recurring.filter(c => c.next && c.next <= localISO() && c.every !== 'order' && rcFromCash(c) && !c.paid);
   const share = st.withdrawable / ppl.length;
   const paidBy = ppl.map(p => -Object.values(S.txs).filter(t => t.category === 'Owner payout' && t.payee === p).reduce((a, t) => a + num(t.amount), 0));
   const mf = (k, label, o = {}) => `<div class="fld"><label for="mf-${k}">${label}</label>${o.money ? '<div class="money"><span>$</span>' : ''}<input class="in mono" id="mf-${k}" data-mfield="${k}" value="${esc(m[k] ?? '')}" ${o.num !== false ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" ${owner ? '' : 'disabled'}>${o.money ? '</div>' : ''}</div>`;
@@ -891,10 +924,18 @@ function pMoney() {
       <div class="mbucket ${st.locked ? '' : 'open'}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">5. Withdrawable</span><span class="mono ${st.locked ? 'mut2' : 'em'}">${money0(st.withdrawable)}</span></div>
         ${st.locked ? `<div class="sm" style="color:#F2C063">${st.short.unset ? 'Payouts locked until the next-buy budget is set (Rules, below).' : `Payouts locked until the ${esc(st.short.name)} is full · ${money0(st.short.gap)} to go.`}</div>` : `<div class="sm mut2">Reinvest adds it to the next buy. Pay out splits it ${ppl.length} ways (${money0(share)} each) and logs it in Bookkeeping.</div>
         <div class="acts" style="justify-content:flex-start"><button class="btn pri" data-act="moneyReinvest" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Reinvest ${money0(st.withdrawable)}</button><button class="btn" data-act="moneyPayout" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Pay out ${money0(st.withdrawable)}</button></div>`}</div></section>
-    <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Running costs</h2><div class="sm mut2">What it costs to keep the business open. ${money0(monthlyRunning())} a month.</div>
-      ${due.map(c => `<div class="mdue"><span>${esc(c.name)} is due · <b class="mono">${money(num(c.amount))}</b></span><button class="btn sm pri" data-act="moneyLogDue" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'}>Log it</button></div>`).join('')}
-      ${m.recurring.length ? `<div class="tblwrap"><table><thead><tr><th>Cost</th><th>Every</th><th>Next</th><th class="r">Amount</th><th></th></tr></thead><tbody>${m.recurring.map(c => `<tr><td>${esc(c.name)}<div class="sm mut2">${esc(c.category || 'Software & subscriptions')}</div></td><td class="mut">${c.every === 'year' ? 'Year' : 'Month'}</td><td class="mono mut">${fmtShort(c.next)}</td><td class="mono r">${money(num(c.amount))}</td><td class="r"><button class="btn sm" data-act="moneyDelCost" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'} aria-label="Remove ${esc(c.name)}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="sm mut2">No running costs yet — add the eBay store plan, Firebase, supplies, the $75 LLC report…</div>'}
-      ${owner ? `<div class="grid g4 stack" style="align-items:end"><div class="fld"><label for="rc-name">Name</label><input class="in" id="rc-name" data-bind="ui.money.name" value="${esc(S.ui.money.name)}" placeholder="eBay store"></div><div class="fld"><label for="rc-amt">Amount</label><div class="money"><span>$</span><input class="in mono" id="rc-amt" inputmode="decimal" data-bind="ui.money.amount" value="${esc(S.ui.money.amount)}"></div></div><div class="fld"><label for="rc-every">Every</label><select class="sel" id="rc-every" data-bind="ui.money.every"><option value="month" ${S.ui.money.every !== 'year' ? 'selected' : ''}>Month</option><option value="year" ${S.ui.money.every === 'year' ? 'selected' : ''}>Year</option></select></div><div class="fld"><label for="rc-next">Next due</label><input class="in" type="date" id="rc-next" data-bind="ui.money.next" value="${esc(S.ui.money.next)}"></div></div><div class="acts" style="justify-content:flex-start"><button class="btn" data-act="moneyAddCost">${ic('plus', 14, 2.2)}Add running cost</button></div>` : ''}</section>
+    <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Running costs</h2><div class="sm mut2">What it costs to keep the business open. ${money0(monthlyRunning())} a month from business cash${monthlyFromFloat() ? ` · about ${money0(monthlyFromFloat())} a month eBay takes from the float` : ''}${oneTimePending() ? ` · ${money0(oneTimePending())} one-time still to pay` : ''}. Per-order and % costs are estimated from the last 30 days of sales.</div>
+      ${due.map(c => `<div class="mdue"><span>${esc(c.name)} is due · <b class="mono">${money(rcAmountNow(c))}</b></span><button class="btn sm pri" data-act="moneyLogDue" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'}>Log it</button></div>`).join('')}
+      ${m.recurring.length ? `<div class="tblwrap"><table><thead><tr><th>Cost</th><th>Every</th><th>Next</th><th class="r">Amount</th><th></th></tr></thead><tbody>${m.recurring.map(c => `<tr><td>${esc(c.name)}<div class="sm mut2">${esc(c.category || 'Software & subscriptions')}${rcFromCash(c) ? '' : ' · from eBay float'}</div></td><td class="mut">${c.kind === 'pct' ? 'Month' : RC_EVERY[c.every] || 'Month'}</td><td class="mono mut">${rcNextCell(c)}</td><td class="mono r">${rcAmountCell(c)}</td><td class="r"><button class="btn sm" data-act="moneyDelCost" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'} aria-label="Remove ${esc(c.name)}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="sm mut2">No running costs yet — add the eBay store plan, shipping per order, Firebase, the $75 LLC report…</div>'}
+      ${owner ? (() => { const u = S.ui.money, pct = u.kind === 'pct', ev = u.every || 'month';
+        return `<div class="grid g4 stack" style="align-items:end"><div class="fld"><label for="rc-name">Name</label><input class="in" id="rc-name" data-bind="ui.money.name" value="${esc(u.name)}" placeholder="${pct ? 'Marketing' : ev === 'order' ? 'Shipping label' : ev === 'once' ? 'Label printer' : 'eBay store'}"></div>
+        <div class="fld"><label for="rc-amt">${pct ? 'Percent' : 'Amount'}</label><div style="display:flex;gap:6px"><select class="sel" id="rc-kind" data-bind="ui.money.kind" aria-label="Amount or percent" style="width:68px;flex:none"><option value="amt" ${pct ? '' : 'selected'}>$</option><option value="pct" ${pct ? 'selected' : ''}>%</option></select>${pct ? `<input class="in mono" id="rc-amt" inputmode="decimal" data-bind="ui.money.pct" value="${esc(u.pct || '')}" placeholder="5">` : `<input class="in mono" id="rc-amt" inputmode="decimal" data-bind="ui.money.amount" value="${esc(u.amount)}" placeholder="0.00">`}</div></div>
+        ${pct ? `<div class="fld"><label for="rc-of">Of</label><select class="sel" id="rc-of" data-bind="ui.money.of"><option value="sales" ${u.of !== 'profit' ? 'selected' : ''}>Sales (each month)</option><option value="profit" ${u.of === 'profit' ? 'selected' : ''}>Profit (each month)</option></select></div>`
+          : `<div class="fld"><label for="rc-every">Every</label><select class="sel" id="rc-every" data-bind="ui.money.every">${Object.entries(RC_EVERY).map(([k, v]) => `<option value="${k}" ${ev === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`}
+        ${!pct && ev === 'order' ? '<div class="fld"><label>Next due</label><div class="sm mut2" style="padding:10px 0">Counted on every sale</div></div>' : `<div class="fld"><label for="rc-next">${ev === 'once' && !pct ? 'Date' : 'Next due'}</label><input class="in" type="date" id="rc-next" data-bind="ui.money.next" value="${esc(u.next)}"></div>`}</div>
+        <div class="grid g4 stack" style="align-items:end"><div class="fld"><label for="rc-from">Paid from</label><select class="sel" id="rc-from" data-bind="ui.money.from"><option value="cash" ${u.from !== 'float' ? 'selected' : ''}>Business cash</option><option value="float" ${u.from === 'float' ? 'selected' : ''}>eBay float (eBay takes it)</option></select></div>
+        <div class="fld"><label for="rc-cat">Category</label><select class="sel" id="rc-cat" data-bind="ui.money.cat">${RC_CATS.map(c => `<option ${(u.cat || 'Software & subscriptions') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        <div class="acts" style="justify-content:flex-start;grid-column:span 2"><button class="btn" data-act="moneyAddCost">${ic('plus', 14, 2.2)}Add ${ev === 'once' && !pct ? 'one-time cost' : 'running cost'}</button></div></div>`; })() : ''}</section>
     </div><div class="col-side">
     <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Coming up</h2>
       ${dl.map(d => { const n = daysTo(d.date); return `<div class="mdl ${n <= 14 ? 'soon' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">${esc(d.title)}</span><span class="mono sm" style="white-space:nowrap">${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days'}</span></div><div class="sm mut2">${fmtShort(d.date)} · ${esc(d.what)}</div>${owner ? `<button class="btn sm" data-act="moneyDone" data-key="${esc(d.key)}">Done</button>` : ''}</div>`; }).join('')}
@@ -2412,14 +2453,23 @@ const ACT = {
   advance: el => { const it = S.items[el.dataset.code]; const n = FLOW[FLOW.indexOf(it.status) + 1]; if (n && n !== 'sold') setStatus(it.code, n, 'advanced'); },
   archive: async el => { const it = S.items[el.dataset.code]; if (await confirmBox({ title: `Archive ${it.code}?`, body: 'It leaves the Inventory Vault but stays in the Master Vault. Use this for write-offs, parted-out units or items you’re keeping.', ok: 'Archive', input: 'Reason (optional)' })) { const aj = await nextCode('AJ').catch(() => ''); await write(() => ref('items/' + it.code).update({ status: 'arch', archiveReason: S.modalVal || '', updatedAt: nowISO() })).catch(() => {}); logAct('AJ', 'archived', aj, it.title, S.modalVal || '', [it.code], STATUS[it.status][0], 'Archived'); } },
   unarchive: el => setStatus(el.dataset.code, 'new', 'restored to stock'),
-  moneyAddCost: () => { const u = S.ui.money; if (!u.name.trim() || !(num(u.amount) > 0)) return toast('Give the cost a name and an amount.', 'err'); const m = moneyCfg();
-    saveMoney({ recurring: [...m.recurring, { id: 'rc' + Date.now().toString(36), name: u.name.trim(), amount: +num(u.amount).toFixed(2), every: u.every === 'year' ? 'year' : 'month', next: u.next || localISO(), category: 'Software & subscriptions' }] });
-    logAct('SYS', 'added running cost', '', u.name.trim(), `${money(num(u.amount))} every ${u.every}`); S.ui.money = { name: '', amount: '', every: 'month', next: localISO() }; render(); },
+  moneyAddCost: () => { const u = S.ui.money, pct = u.kind === 'pct', every = pct ? 'month' : (RC_EVERY[u.every] ? u.every : 'month');
+    if (!u.name.trim()) return toast('Give the cost a name.', 'err');
+    if (pct ? !(num(u.pct) > 0 && num(u.pct) <= 100) : !(num(u.amount) > 0)) return toast(pct ? 'Give it a percent between 0 and 100.' : 'Give the cost an amount.', 'err');
+    const m = moneyCfg(), c = { id: 'rc' + Date.now().toString(36), name: u.name.trim(), kind: pct ? 'pct' : 'amt', every, from: u.from === 'float' ? 'float' : 'cash', category: u.cat || 'Software & subscriptions' };
+    if (pct) { c.pct = +num(u.pct).toFixed(2); c.of = u.of === 'profit' ? 'profit' : 'sales'; c.amount = 0; } else c.amount = +num(u.amount).toFixed(2);
+    if (every !== 'order') c.next = u.next || localISO();
+    saveMoney({ recurring: [...m.recurring, c] });
+    logAct('SYS', every === 'once' ? 'added one-time cost' : 'added running cost', '', c.name, pct ? `${c.pct}% of ${c.of}` : `${money(c.amount)} ${every === 'once' ? 'one time' : every === 'order' ? 'per order' : 'every ' + every}`);
+    S.ui.money = { name: '', amount: '', every: 'month', next: localISO(), kind: 'amt', pct: '', of: 'sales', from: 'cash', cat: 'Software & subscriptions' }; render(); },
   moneyDelCost: async el => { const m = moneyCfg(), c = m.recurring.find(x => x.id === el.dataset.id); if (!c || !await confirmBox({ title: `Remove ${c.name}?`, body: 'It stops counting toward running costs. Past payments stay in Bookkeeping.', ok: 'Remove', danger: 1 })) return; saveMoney({ recurring: m.recurring.filter(x => x.id !== c.id) }); logAct('SYS', 'removed running cost', '', c.name); },
   moneyLogDue: async el => { const m = moneyCfg(), c = m.recurring.find(x => x.id === el.dataset.id); if (!c) return; const tx = await nextCode('TX');
-    await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: c.name, amount: -num(c.amount), category: c.category || 'Software & subscriptions', method: 'Card', by: S.owner, payee: c.name, ref: '', link: '', tags: 'running cost', notes: '', createdAt: nowISO() }), tx);
-    const nx = new Date(c.next + 'T12:00:00'); if (c.every === 'year') nx.setFullYear(nx.getFullYear() + 1); else nx.setMonth(nx.getMonth() + 1);
-    saveMoney({ recurring: m.recurring.map(x => x.id === c.id ? { ...x, next: localISO(nx) } : x) }); logAct('TX', 'logged running cost', tx, c.name, money(-num(c.amount))); toast(`${c.name} logged.`); },
+    const amt = rcAmountNow(c);
+    await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: c.name, amount: -amt, category: c.category || 'Software & subscriptions', method: 'Card', by: S.owner, payee: c.name, ref: '', link: '', tags: c.every === 'once' ? 'one-time cost' : 'running cost', notes: c.kind === 'pct' ? `${num(c.pct)}% of last 30 days' ${c.of === 'profit' ? 'profit' : 'sales'}` : '', createdAt: nowISO() }), tx);
+    if (c.every === 'once') saveMoney({ recurring: m.recurring.map(x => x.id === c.id ? { ...x, paid: localISO(), tx } : x) });
+    else { const nx = new Date(c.next + 'T12:00:00'); if (c.every === 'year') nx.setFullYear(nx.getFullYear() + 1); else nx.setMonth(nx.getMonth() + 1);
+      saveMoney({ recurring: m.recurring.map(x => x.id === c.id ? { ...x, next: localISO(nx) } : x) }); }
+    logAct('TX', c.every === 'once' ? 'paid one-time cost' : 'logged running cost', tx, c.name, money(-amt)); toast(`${c.name} logged.`); },
   moneyDone: el => { const m = moneyCfg(); saveMoney({ done: { ...(m.done || {}), [el.dataset.key]: localISO() } }); logAct('SYS', 'marked deadline done', '', el.dataset.key); },
   moneyReinvest: async () => { const st = moneyState(); if (st.locked || st.withdrawable <= 0) return; const amt = +st.withdrawable.toFixed(2);
     if (!await confirmBox({ title: `Reinvest ${money(amt)}?`, body: 'It moves into the next-buy budget. Nothing leaves the business.', ok: 'Reinvest' })) return;
