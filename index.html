@@ -942,8 +942,9 @@ function pMoney() {
       <div class="sm mut2">Check dates and amounts with your accountant. Done items disappear.</div></section>
     ${notifCard()}
     <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Per person</h2>
-      ${ppl.map((p, i) => `<div class="row"><span>${esc(p)}</span><span class="mono sm mut2">share ${money0(Math.max(0, st.profit) / ppl.length)} · paid ${money0(paidBy[i])}</span></div>`).join('')}
-      <div class="sm mut2">Tax on each share is owed whether or not it's paid out — that's what the jar is for (about ${money0(st.buckets[0].need / ppl.length)} each right now).</div></section>
+      ${ppl.map((p, i) => `<div class="row"><span>${esc(p)}</span><span class="mono sm"><b class="${share > 0 ? 'em' : 'mut2'}">${money0(share)}</b> <span class="mut2">available · paid ${money0(paidBy[i])}</span></span></div>`).join('')}
+      <div class="sm mut2">${st.locked ? `Nothing is available until every jar above is full — ${money0(st.short.gap)} to go.` : 'What each person can take after tax, running costs, the eBay float and the next buy are covered.'}</div>
+      <div class="sm mut2">For taxes only: profit on paper is ${money0(Math.max(0, st.profit) / ppl.length)} each, and tax is owed on it even before it's paid out — the tax jar covers that.</div></section>
     <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><h2>Rules</h2>
       <div class="grid g2" style="gap:12px">${mf('taxPct', 'Tax jar (% of profit)')}${mf('cushionMonths', 'Running-cost cushion (months)')}${mf('floatMin', 'eBay float — first', { money: 1 })}${mf('floatTarget', 'eBay float — full', { money: 1 })}${mf('acqBudget', 'Next buy budget', { money: 1 })}${mf('llcMonth', 'LLC formed in (month 1–12)')}</div>
       ${mf('people', 'Split between (comma-separated)', { num: false, ph: ppl.join(', ') })}</section>
