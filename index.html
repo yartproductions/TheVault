@@ -897,7 +897,7 @@ function moneyDeadlines(from = localISO()) {
     add('07-20', 'NJ sales tax return (ST-50) · Apr–Jun', 'File even if $0 is due.');
     add('10-20', 'NJ sales tax return (ST-50) · Jul–Sep', 'File even if $0 is due.');
     add('03-15', 'Federal partnership return (Form 1065)', 'With a K-1 for each member. Late = a penalty per member, per month.');
-    add('04-15', 'NJ partnership return (NJ-1065) + filing fee', 'Due with the NJ-K-1s. With 3+ owners NJ charges $150 per owner, plus a 50% prepayment of next year\'s fee — $675 the first year for 3 owners, $450 after. Paid from the tax jar.');
+    add('04-15', 'NJ partnership return (NJ-1065)', 'Due with the NJ-K-1s. With 2 members there is no NJ filing fee — the $150-per-owner fee only applies with 3 or more owners.');
     if (+m.llcMonth >= 1 && +m.llcMonth <= 12) { const end = new Date(yr, +m.llcMonth, 0); out.push({ key: yr + '-llc', date: localISO(end), title: 'NJ LLC annual report ($75)', what: 'Filed online in your formation month.' }); }
   }
   return out.filter(d => d.date >= from && !(m.done || {})[d.key]).sort((a, b) => a.date.localeCompare(b.date));
