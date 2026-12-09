@@ -173,6 +173,29 @@ tr.click{cursor:pointer}
 .key:hover{background:#18201D}.key:active{transform:translateY(1px)}.key.g{font:500 13px 'Inter Tight',sans-serif;color:var(--mut)}
 .pickrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);width:100%;text-align:left;cursor:pointer;color:var(--tx2);font:inherit}
 .pickrow:hover{border-color:#2E3C36}.pickrow.on{border-color:var(--em);background:#0F1F18}
+/* new purchase steps */
+.bsteps{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-6px 0 18px}.bsteps i{width:20px;height:1px;background:#2A3632}
+.bstep{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mut);font-family:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.bstep b{font:500 13px 'JetBrains Mono',monospace;color:var(--mut2)}.bstep.done b,.bstep.on b{color:#5FE6AC}.bstep.on{border-color:#3DDC97;background:#0F2A1F;color:var(--tx)}
+.bcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.bcats button{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx2);font-family:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+.bcats button.on{border-color:#3DDC97;background:#0F2A1F;color:var(--tx)}
+.boffers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.boffers button{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.boffers button.on{border-color:#3DDC97;background:#0F2A1F}
+.bo-h{display:flex;justify-content:space-between;gap:8px;align-items:center}.bo-h em{font-style:normal;font-size:10.5px;color:#5FE6AC;letter-spacing:.04em}
+.bo-p{font-size:28px}.bo-p small{font-size:13px;color:var(--mut2)}.bo-r{display:flex;justify-content:space-between;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+.bline{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--card2);flex-wrap:wrap}
+.bl-t{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.bl-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;min-width:70px}.bl-n .mut2{font-size:11px}
+.bside{position:sticky;top:16px}
+@media (max-width:760px){
+  .bsteps{flex-wrap:nowrap;overflow-x:auto;margin:0 0 14px}.bsteps i{flex:0 0 10px}.bstep{flex:none;height:38px;padding:0 12px;font-size:13px}
+  .boffers{grid-template-columns:1fr}.bcats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bside{position:static}.bl-n{min-width:0;flex:1 1 30%;align-items:flex-start}
+  .boffers .bo-p{font-size:24px}
+  .bvals{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
 .skel{color:var(--mut2);padding:40px;text-align:center}
 /* phone shell: hidden on computers */
 .ptop,.tabbar{display:none}
@@ -270,6 +293,7 @@ const CATS = {
   Console: { k: 'GC', c: '#CDB4F5', b: '#231A2E', d: '<path d="M6 9h12a4 4 0 0 1 3.9 4.9l-.6 2.6a2.5 2.5 0 0 1-4.3 1.1L15 15.5H9l-2 2.1a2.5 2.5 0 0 1-4.3-1.1l-.6-2.6A4 4 0 0 1 6 9z"/><path d="M7.5 11.5v3M6 13h3M16 12h.01M18 14h.01"/>' },
   Audio: { k: 'AU', c: '#F2C063', b: '#2B2312', d: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>' },
   'Computer Parts': { k: 'CP', c: '#F2A08A', b: '#2E1B16', d: I.chip },
+  'Servers & Networking': { k: 'SV', c: '#E8EEEB', b: '#1C2622', d: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>' },
   Accessory: { k: 'AC', c: '#C9CCD6', b: '#1E2026', d: '<path d="M9 2v6M15 2v6M7 8h10v4a5 5 0 0 1-10 0zM12 17v5"/>' },
   Other: { k: 'OT', c: '#9AA9A2', b: '#171E1C', d: I.box }
 };
@@ -291,7 +315,7 @@ const CODES = {
 };
 const codeType = c => { const p = String(c || '').split('-')[0]; return CODES[p] ? p : 'SYS'; };
 const codeChip = (c, act = true) => { const t = CODES[codeType(c)]; return `<button type="button" class="code" style="color:${t[1]};background:${t[2]}" ${act ? `data-act="goto" data-code="${esc(c)}"` : 'tabindex="-1"'} title="${esc(t[0])}">${esc(c)}</button>`; };
-const DEFAULT_SETTINGS = { owners: { o1: 'Owner 1', o2: 'Owner 2' }, bins: ['A-01', 'A-02', 'B-01', 'B-02', 'CAGE-1', 'BACK'], feePct: 13.25, shipFlat: 15, buyerPaysShipping: true, riskPct: 3, autoLock: 15, shopify: { mode: 'export', store: '' } };
+const DEFAULT_SETTINGS = { owners: { o1: 'Owner 1', o2: 'Owner 2' }, bins: ['A-01', 'A-02', 'B-01', 'B-02', 'CAGE-1', 'BACK'], feePct: 13.25, shipFlat: 15, offerLow: 70, offerFair: 50, offerTop: 35, buyerPaysShipping: true, riskPct: 3, autoLock: 15, shopify: { mode: 'export', store: '' } };
 const OWNER_COLORS = { o1: ['#3DDC97', '#06120D'], o2: ['#8EC3FF', '#071422'] };
 
 // ── state ─────────────────────────────────────────────────────────
@@ -1417,12 +1441,13 @@ const INTAKE_HINTS = {
   Tablet: 'e.g. ipad 9th gen 64gb wifi silver, crack in corner of screen, touch works. got it for 90',
   Console: 'e.g. 2 ps5 disc editions with controllers, one has a loud fan, paid 280 each, sell 400',
   Audio: 'e.g. airpods pro 2 usb-c, case scuffed, both buds work, paid 85 sell 150',
-  'Computer Parts': 'e.g. 4x samsung 16gb ddr4 2133 ecc rdimm M393A2G40DB0, all tested, paid 12 each sell 30',
+  'Computer Parts': 'e.g. 16 sk hynix 64gb 2933 rdimm HMAA8GR7AJR4N-WM, tested, paid 2400 total',
+  'Servers & Networking': 'e.g. 2 dell r740 no drives, 2x xeon gold, powers on, paid 900 each',
   Accessory: 'e.g. apple watch charger + 2 bands, new in box, paid 10',
   Other: 'e.g. what it is, condition, anything wrong with it, what you paid and want to sell it for'
 };
-const blankForm = cat => ({ category: cat || 'Smartphone', title: '', specs: '', serial: '', condition: 'Good', defect: '', qty: 1, cost: '', resale: '' });
-const newIntake = () => ({ by: S.owner || 'o1', items: [], f: blankForm(), editing: -1, custMode: 'new', custQ: '', customerId: null, c: { name: '', phone: '', email: '', source: 'Walk-in' }, method: 'Zelle', date: localISO(), ref: '', confirm: false, busy: false, err: '', ferr: '', flash: '', desc: '', pending: [], aiNotes: [], aiBusy: false, manual: false });
+const blankForm = cat => ({ category: cat || 'Computer Parts', kind: '', attrs: {}, why: '', title: '', autoTitle: '', specs: '', serial: '', condition: 'Good', defect: '', qty: 1, cost: '', resale: '' });
+const newIntake = () => ({ by: S.owner || 'o1', items: [], f: blankForm(), editing: -1, custMode: 'existing', custQ: '', customerId: null, c: { name: '', phone: '', email: '', source: 'Walk-in', trait: 'auto' }, method: 'Cash', date: localISO(), ref: '', confirm: false, step: 'customer', deal: '', val: null, busy: false, err: '', ferr: '', flash: '', desc: '', pending: [], aiNotes: [], aiBusy: false, manual: false });
 // The queue survives a reload or switching pages, in this browser only.
 const INTAKE_KEY = 'ov.intake.v2';
 function saveIntakeDraft() { const N = S.ui.intake; try { if (!N || (!N.items.length && !N.f.title && !N.desc && !N.customerId && !N.c.name)) localStorage.removeItem(INTAKE_KEY); else localStorage.setItem(INTAKE_KEY, JSON.stringify({ ...N, busy: false, aiBusy: false, err: '', ferr: '', flash: '', confirm: false })); } catch (e) {} }
@@ -1430,80 +1455,346 @@ function restoreIntake() { try { const d = JSON.parse(localStorage.getItem(INTAK
 function clearIntakeDraft() { try { localStorage.removeItem(INTAKE_KEY); } catch (e) {} }
 function validItem(f) {
   if (!f.title.trim()) return 'Enter the item brand and model.';
-  if (!f.defect.trim()) return 'Add a plain-English defect description (write "None found" if it is clean).';
-  if (!(num(f.cost) > 0)) return 'Enter a valid purchase price.';
-  if (!(num(f.resale) > 0)) return 'Enter a valid expected resale price.';
+  if (String(f.cost).trim() !== '' && !(num(f.cost) >= 0)) return 'Enter a valid purchase price (or $0).';
+  if (String(f.resale).trim() !== '' && !(num(f.resale) >= 0)) return 'Enter a valid resale price.';
   const q = Math.round(num(f.qty)); if (q < 1 || q > 100) return 'Quantity must be a whole number from 1 to 100.';
   if (f.serial.trim() && q > 1) return 'Serialized devices must be added one at a time (quantity 1).';
   return '';
 }
 const reqLabel = (id, label, icon, req, extra = '') => `<label for="${id}"><span class="li ${req ? 'req' : ''}">${ic(icon, 14, 1.9)}</span>${label}${req ? ' <em>*</em>' : ''}${extra}</label>`;
 const qtyOf = x => Math.round(num(x.qty) || 1);
+// ── NEW PURCHASE: step by step (customer → items → value → check & buy) ──
+// Each item gets a category and a kind inside it. The kind decides the helper dropdowns,
+// how the title is written and what the pricer searches for.
+const KINDS = {
+  'Computer Parts': ['Server RAM', 'Desktop / laptop RAM', 'CPU', 'Graphics card', 'Drive', 'Other part'],
+  'Servers & Networking': ['Server', 'Switch / router', 'Server part'],
+  Smartphone: ['iPhone', 'Galaxy', 'Pixel', 'Other phone'],
+  Tablet: ['iPad', 'Galaxy Tab', 'Surface', 'Other tablet'],
+  Laptop: ['MacBook', 'Windows laptop', 'Chromebook'],
+  Console: ['Console', 'Game', 'Controller'],
+  Audio: ['Earbuds', 'Headphones', 'Speaker'],
+  Accessory: ['Charger / cable', 'Case', 'Watch band', 'Other accessory'],
+  Other: ['Other']
+};
+const STORAGE_OPTS = ['64GB', '128GB', '256GB', '512GB', '1TB'];
+const CARRIER_OPTS = ['Unlocked', 'Verizon', 'AT&T', 'T-Mobile', 'Other carrier'];
+const KIND_FIELDS = {
+  'Server RAM': [['brand', 'Brand', ['SK hynix', 'Samsung', 'Micron', 'Kingston', 'Other']], ['size', 'Size', ['8GB', '16GB', '32GB', '64GB', '128GB', '256GB']], ['gen', 'DDR', ['DDR4', 'DDR5', 'DDR3']], ['speed', 'Speed', ['2133', '2400', '2666', '2933', '3200', '4800', '5600']], ['type', 'Type', ['RDIMM', 'LRDIMM']]],
+  'Desktop / laptop RAM': [['brand', 'Brand', ['Corsair', 'Kingston', 'Crucial', 'G.Skill', 'Samsung', 'SK hynix', 'Other']], ['size', 'Size', ['4GB', '8GB', '16GB', '32GB', '64GB']], ['gen', 'DDR', ['DDR4', 'DDR5', 'DDR3']], ['speed', 'Speed', ['2400', '2666', '3200', '3600', '4800', '5600', '6000']], ['type', 'Type', ['UDIMM (desktop)', 'SODIMM (laptop)']]],
+  CPU: [['brand', 'Brand', ['Intel', 'AMD']], ['family', 'Family', ['Xeon Gold', 'Xeon Silver', 'Xeon Platinum', 'Core i5', 'Core i7', 'Core i9', 'EPYC', 'Ryzen 5', 'Ryzen 7', 'Ryzen 9']]],
+  'Graphics card': [['brand', 'Brand', ['NVIDIA', 'AMD', 'Intel']], ['vram', 'Memory', ['4GB', '8GB', '10GB', '12GB', '16GB', '24GB']]],
+  Drive: [['brand', 'Brand', ['Samsung', 'Seagate', 'WD', 'Micron', 'Intel', 'Kingston', 'Other']], ['size', 'Size', ['240GB', '480GB', '960GB', '1TB', '1.92TB', '2TB', '4TB', '8TB']], ['type', 'Type', ['NVMe SSD', 'SATA SSD', 'SAS SSD', 'SATA HDD', 'SAS HDD']]],
+  Server: [['brand', 'Brand', ['Dell', 'HPE', 'Supermicro', 'Lenovo', 'Other']], ['model', 'Model', ['PowerEdge R640', 'PowerEdge R740', 'PowerEdge R750', 'ProLiant DL360', 'ProLiant DL380', 'Other']], ['drives', 'Drives', ['No drives', 'With drives']]],
+  iPhone: [['model', 'Model', ['iPhone 11', 'iPhone 12', 'iPhone 12 Pro', 'iPhone 13', 'iPhone 13 Pro', 'iPhone 13 Pro Max', 'iPhone 14', 'iPhone 14 Pro', 'iPhone 14 Pro Max', 'iPhone 15', 'iPhone 15 Pro', 'iPhone 15 Pro Max', 'iPhone 16', 'iPhone 16 Pro', 'iPhone 16 Pro Max']], ['storage', 'Storage', STORAGE_OPTS], ['carrier', 'Carrier', CARRIER_OPTS]],
+  Galaxy: [['model', 'Model', ['Galaxy S21', 'Galaxy S22', 'Galaxy S23', 'Galaxy S24', 'Galaxy S24 Ultra', 'Galaxy Z Flip', 'Galaxy Z Fold']], ['storage', 'Storage', STORAGE_OPTS], ['carrier', 'Carrier', CARRIER_OPTS]],
+  Pixel: [['model', 'Model', ['Pixel 6', 'Pixel 7', 'Pixel 7 Pro', 'Pixel 8', 'Pixel 8 Pro', 'Pixel 9', 'Pixel 9 Pro']], ['storage', 'Storage', STORAGE_OPTS], ['carrier', 'Carrier', CARRIER_OPTS]],
+  iPad: [['model', 'Model', ['iPad (9th gen)', 'iPad (10th gen)', 'iPad Air', 'iPad mini', 'iPad Pro 11-inch', 'iPad Pro 12.9-inch']], ['storage', 'Storage', STORAGE_OPTS], ['net', 'Connection', ['Wi-Fi', 'Wi-Fi + Cellular']]],
+  MacBook: [['model', 'Model', ['MacBook Air (M1)', 'MacBook Air (M2)', 'MacBook Air (M3)', 'MacBook Pro 14 (M1 Pro)', 'MacBook Pro 14 (M3)', 'MacBook Pro 16']], ['ram', 'RAM', ['8GB', '16GB', '18GB', '32GB']], ['storage', 'Storage', ['256GB', '512GB', '1TB', '2TB']]],
+  'Windows laptop': [['brand', 'Brand', ['Dell', 'Lenovo', 'HP', 'Microsoft', 'ASUS', 'Other']], ['ram', 'RAM', ['8GB', '16GB', '32GB', '64GB']], ['storage', 'Storage', ['256GB', '512GB', '1TB', '2TB']]],
+  Console: [['model', 'Model', ['PlayStation 5 (Disc)', 'PlayStation 5 (Digital)', 'PlayStation 4', 'Xbox Series X', 'Xbox Series S', 'Nintendo Switch OLED', 'Nintendo Switch', 'Nintendo 3DS']]],
+  Earbuds: [['model', 'Model', ['AirPods Pro 2', 'AirPods Pro', 'AirPods (3rd gen)', 'Galaxy Buds', 'Other']]],
+  Headphones: [['model', 'Model', ['AirPods Max', 'Sony WH-1000XM5', 'Sony WH-1000XM4', 'Bose QC45', 'Bose 700', 'Other']]]
+};
+const kindFields = kind => (KIND_FIELDS[kind] || []).map(([k, label, opts]) => ({ k, label, opts }));
+// The title the dropdowns write, e.g. "SK hynix 64GB DDR4-2933 ECC RDIMM".
+function buildTitle(kind, a) {
+  a = a || {}; const j = (...p) => p.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  if (/RAM$/.test(kind)) return j(a.brand && a.brand !== 'Other' ? a.brand : '', a.size, a.gen && a.speed ? `${a.gen}-${a.speed}` : a.gen || a.speed, kind === 'Server RAM' ? 'ECC' : '', (a.type || '').replace(/ \(.*\)/, ''));
+  if (['iPhone', 'iPad', 'MacBook'].includes(kind)) return j('Apple', a.model);
+  if (kind === 'Galaxy') return j('Samsung', a.model);
+  if (kind === 'Pixel') return j('Google', a.model);
+  if (kind === 'Server') return j(a.brand && a.brand !== 'Other' ? a.brand : '', a.model && a.model !== 'Other' ? a.model : '');
+  if (kind === 'Drive') return j(a.brand && a.brand !== 'Other' ? a.brand : '', a.size, a.type);
+  return j(a.brand && a.brand !== 'Other' ? a.brand : '', a.family, a.model && a.model !== 'Other' ? a.model : '', a.vram);
+}
+// The specs line the dropdowns write (storage, carrier, part number…).
+function buildSpecs(kind, a) {
+  a = a || {}; const p = [];
+  if (['iPhone', 'Galaxy', 'Pixel', 'iPad', 'MacBook', 'Windows laptop'].includes(kind)) p.push(a.ram && kind !== 'iPhone' ? a.ram + ' RAM' : '', a.storage, a.carrier, a.net);
+  if (kind === 'Server') p.push(a.drives);
+  if (a.pn) p.push(a.pn);
+  return p.filter(Boolean).join(' · ');
+}
+// Reads a plain-English note and works out the category, kind and dropdown values.
+// Part numbers win, then key words. Returns null when nothing matched (then the AI is asked).
+const RAM_PN = [[/\b(HMC?[A-Z]{0,2}\d[A-Z0-9]{6,}(?:-[A-Z0-9]{2,4})?)\b/i, 'SK hynix'], [/\b(M3(?:93|86|21)[A-Z0-9]{6,}(?:-[A-Z0-9]{2,4})?)\b/i, 'Samsung'], [/\b(MTA\d{2}[A-Z0-9]{6,}(?:-[A-Z0-9]{2,4})?)\b/i, 'Micron'], [/\b(KSM\d{2}[A-Z0-9/]{4,})\b/i, 'Kingston']];
+function guessItem(text) {
+  const t = ' ' + String(text || '') + ' '; const low = t.toLowerCase(); const a = {}; let category = '', kind = '', why = '', sure = 'words';
+  const has = re => re.test(low);
+  for (const [re, brand] of RAM_PN) { const m = t.match(re); if (m) { a.pn = m[1].toUpperCase(); a.brand = brand; category = 'Computer Parts'; kind = /sodimm|udimm|desktop|laptop/.test(low) ? 'Desktop / laptop RAM' : 'Server RAM'; why = `${a.pn} is ${brand === 'SK hynix' ? 'an' : 'a'} ${brand} memory part number`; sure = 'part'; break; } }
+  if (!kind) {
+    const rules = [
+      [/\b(rdimm|lrdimm|registered|ecc)\b|\bserver (ram|memory)\b/, 'Computer Parts', 'Server RAM'],
+      [/\b(udimm|sodimm|so-dimm)\b|\b(desktop|laptop) (ram|memory)\b/, 'Computer Parts', 'Desktop / laptop RAM'],
+      [/\bddr[345]\b|\b\d+\s*gb\s*(ram|memory)\b/, 'Computer Parts', 'Server RAM'],
+      [/\b(poweredge|proliant|supermicro|r[67][0-9]0|dl3[68]0)\b/, 'Servers & Networking', 'Server'],
+      [/\b(cisco|switch \d{2}-port|\d{2}-port switch|router)\b/, 'Servers & Networking', 'Switch / router'],
+      [/\b(xeon|epyc|ryzen|core i[3579])\b/, 'Computer Parts', 'CPU'],
+      [/\b(rtx|gtx|radeon|quadro)\b/, 'Computer Parts', 'Graphics card'],
+      [/\b(nvme|ssd|hdd|hard drive)\b/, 'Computer Parts', 'Drive'],
+      [/\biphone\b/, 'Smartphone', 'iPhone'],
+      [/\bgalaxy tab\b/, 'Tablet', 'Galaxy Tab'],
+      [/\bgalaxy\b/, 'Smartphone', 'Galaxy'],
+      [/\bpixel\b/, 'Smartphone', 'Pixel'],
+      [/\bipad\b/, 'Tablet', 'iPad'],
+      [/\bmacbook\b/, 'Laptop', 'MacBook'],
+      [/\b(thinkpad|xps|latitude|elitebook|surface laptop|zenbook)\b/, 'Laptop', 'Windows laptop'],
+      [/\b(ps5|ps4|playstation|xbox|nintendo|switch oled|3ds)\b/, 'Console', 'Console'],
+      [/\bcontroller\b/, 'Console', 'Controller'],
+      [/\b(airpods max|wh-1000|bose|headphones?)\b/, 'Audio', 'Headphones'],
+      [/\b(airpods|earbuds|galaxy buds)\b/, 'Audio', 'Earbuds'],
+      [/\b(charger|cable|adapter)\b/, 'Accessory', 'Charger / cable']
+    ];
+    for (const [re, c, k] of rules) { const m = low.match(re); if (m) { category = c; kind = k; why = `your note says “${m[0].trim()}”`; break; } }
+  }
+  if (!kind) return null;
+  const pick = (re, f = x => x) => { const m = low.match(re); return m ? f(m) : ''; };
+  if (/RAM$/.test(kind) || kind === 'Drive') {
+    a.size = pick(/\b(\d{1,4}(?:\.\d+)?)\s*(gb|tb)\b/, m => m[1] + m[2].toUpperCase()) || a.size;
+    a.gen = pick(/\b(ddr[345])\b/, m => m[1].toUpperCase()) || (/RAM$/.test(kind) && /PC4-/i.test(t) ? 'DDR4' : /PC5-/i.test(t) ? 'DDR5' : '');
+    a.speed = pick(/\b(2133|2400|2666|2933|3200|3600|4800|5600|6000)\b/, m => m[1]) || pick(/pc[45]-(\d{4})/, m => m[1]);
+    if (/RAM$/.test(kind) && !a.gen && a.speed) a.gen = +a.speed >= 4800 ? 'DDR5' : +a.speed >= 2133 ? 'DDR4' : 'DDR3';
+    if (kind === 'Server RAM') a.type = /lrdimm/.test(low) ? 'LRDIMM' : 'RDIMM';
+    if (kind === 'Desktop / laptop RAM') a.type = /sodimm|so-dimm|laptop/.test(low) ? 'SODIMM (laptop)' : 'UDIMM (desktop)';
+    if (kind === 'Drive') a.type = /nvme/.test(low) ? 'NVMe SSD' : /sas/.test(low) && /ssd/.test(low) ? 'SAS SSD' : /ssd/.test(low) ? 'SATA SSD' : /sas/.test(low) ? 'SAS HDD' : 'SATA HDD';
+    if (!a.brand) a.brand = pick(/\b(sk ?hynix|hynix|samsung|micron|kingston|crucial|corsair|g\.?skill|seagate|wd|western digital|intel)\b/, m => ({ hynix: 'SK hynix', 'sk hynix': 'SK hynix', skhynix: 'SK hynix', 'western digital': 'WD', gskill: 'G.Skill', 'g.skill': 'G.Skill' }[m[1]] || m[1].replace(/^\w/, c => c.toUpperCase())));
+  }
+  if (['iPhone', 'Galaxy', 'Pixel', 'iPad'].includes(kind)) {
+    const opts = (KIND_FIELDS[kind][0] || [])[2] || [];
+    a.model = [...opts].sort((x, y) => y.length - x.length).find(o => low.replace(/\s+/g, ' ').includes(o.toLowerCase().replace(/[()]/g, '').replace('galaxy ', kind === 'Galaxy' ? '' : 'galaxy '))) || '';
+    a.storage = pick(/\b(64|128|256|512)\s*gb\b|\b1\s*tb\b/, m => m[1] ? m[1] + 'GB' : '1TB');
+    a.carrier = pick(/\b(unlocked|verizon|at&t|att|t-mobile|tmobile)\b/, m => ({ att: 'AT&T', 'at&t': 'AT&T', tmobile: 'T-Mobile', 't-mobile': 'T-Mobile', verizon: 'Verizon', unlocked: 'Unlocked' }[m[1]]));
+  }
+  if (kind === 'Console') a.model = /ps5|playstation 5/.test(low) ? (/digital/.test(low) ? 'PlayStation 5 (Digital)' : 'PlayStation 5 (Disc)') : /ps4|playstation 4/.test(low) ? 'PlayStation 4' : /series x/.test(low) ? 'Xbox Series X' : /series s/.test(low) ? 'Xbox Series S' : /switch oled|oled switch/.test(low) ? 'Nintendo Switch OLED' : /switch/.test(low) ? 'Nintendo Switch' : /3ds/.test(low) ? 'Nintendo 3DS' : '';
+  if (kind === 'Server') { a.brand = /poweredge|r[67][0-9]0/.test(low) ? 'Dell' : /proliant|dl3/.test(low) ? 'HPE' : /supermicro/.test(low) ? 'Supermicro' : ''; const m = low.match(/\b(r[67][0-9]0|dl3[68]0)\b/); a.model = m ? (m[1].startsWith('r') ? 'PowerEdge ' : 'ProLiant ') + m[1].toUpperCase() : ''; a.drives = /no (drives|hdd|disks)/.test(low) ? 'No drives' : /drives|hdd|ssd/.test(low) ? 'With drives' : ''; }
+  // How many, what was paid, condition.
+  const qty = pick(/\blot of (\d{1,3})\b/, m => +m[1]) || pick(/^\s*(\d{1,3})\s*(?:x|×|pcs|pieces|units)?\s+(?!gb|tb)[a-z]/, m => +m[1]) || pick(/\b(\d{1,3})\s*(?:x|×)\s/, m => +m[1]) || 1;
+  const totalPaid = pick(/\$?\s?([\d,]+(?:\.\d+)?)\s*(?:total|for (?:all|everything|the lot))|(?:paid|for)\s*\$?\s?([\d,]+(?:\.\d+)?)\s*(?:total|cash|zelle|$|\b)/, m => num(String(m[1] || m[2]).replace(/,/g, '')));
+  const each = pick(/\$?\s?([\d,]+(?:\.\d+)?)\s*(?:each|ea|apiece|per)\b/, m => num(m[1].replace(/,/g, '')));
+  const condition = /for parts|broken|dead|not working|won'?t turn on|icloud lock/.test(low) ? 'For Parts' : /new in box|sealed|like new|mint/.test(low) ? 'Excellent' : /crack|heavy wear|scratch(es|ed) /.test(low) ? 'Fair' : 'Good';
+  const tested = /\btested\b|\bworking\b|\bworks\b/.test(low);
+  return { category, kind, attrs: a, why, sure, qty: Math.max(1, Math.min(100, qty)), cost: each || (totalPaid && qty ? +(totalPaid / qty).toFixed(2) : 0), condition, defect: condition === 'For Parts' ? '' : tested ? 'Tested and working. None found.' : '' };
+}
+// Fills the item card from a guess, keeping anything the buyer already set by hand.
+function applyGuess(f, g, keepTitle) {
+  f.category = g.category; f.kind = g.kind; f.attrs = { ...(f.attrs || {}), ...Object.fromEntries(Object.entries(g.attrs).filter(([, v]) => v)) };
+  f.why = g.why; f.sure = g.sure;
+  const t = buildTitle(f.kind, f.attrs); if (!keepTitle && t) { f.title = t; f.autoTitle = t; }
+  const s = buildSpecs(f.kind, f.attrs); if (s && !f.specs) f.specs = s;
+  if (g.qty > 1 && qtyOf(f) <= 1) f.qty = g.qty;
+  if (g.cost && !num(f.cost)) f.cost = String(g.cost);
+  if (g.condition && (!f.condition || f.condition === 'Good')) f.condition = g.condition;
+  if (g.defect && !f.defect) f.defect = g.defect;
+  return f;
+}
+
+// Customer trait, from how past deals went (logged at checkout), unless set by hand.
+const TRAITS = {
+  easy: ['Easy-going', '#5FE6AC', '#0F2A1F', 'Usually takes a fair first offer. Keep it friendly and quick.'],
+  fair: ['Fair', '#8EC3FF', '#13243A', 'Expects a little back-and-forth. Leave some room in your first offer.'],
+  tough: ['Tough negotiator', '#F2C063', '#2B2312', 'Pushes on price every time. Start low and know your top price.'],
+  careful: ['Careful: check items twice', '#F2A08A', '#2A1C14', 'Past items had problems. Test everything before you pay.'],
+  new: ['New', '#C9D4CF', '#1C2622', 'No history yet. Start with the fair offer.']
+};
+const DEALS = { first: ['Took my first offer', 0], met: ['Countered, we met in the middle', 1], tough: ['Lots of back-and-forth', 2], walked: ['Walked away, then came back', 3] };
+function customerProfile(code) {
+  const c = S.customers[code]; if (!c) return null;
+  const buys = Object.values(S.purchases).filter(p => p.customerId === code).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const its = itemsArr().filter(i => i.customerId === code);
+  const duds = its.filter(i => i.status === 'arch' || i.condition === 'For Parts' && !/parts/i.test(i.title)).length;
+  const rated = buys.filter(p => DEALS[p.deal]); const score = rated.length ? rated.reduce((s, p) => s + DEALS[p.deal][1], 0) / rated.length : null;
+  const reasons = [];
+  if (rated.length) { const firsts = rated.filter(p => p.deal === 'first').length; reasons.push(`Took the first offer on ${firsts} of ${rated.length} logged deal${rated.length === 1 ? '' : 's'}`); const hard = rated.filter(p => p.deal === 'tough' || p.deal === 'walked').length; if (hard) reasons.push(`${hard} deal${hard === 1 ? ' was' : 's were'} hard work`); }
+  if (its.length) reasons.push(duds ? `${duds} of ${its.length} item${its.length === 1 ? '' : 's'} written off or broken` : `No problems with any of their ${its.length} item${its.length === 1 ? '' : 's'}`);
+  let auto = 'new';
+  if (its.length >= 3 && duds / its.length >= 0.2) auto = 'careful';
+  else if (score != null) auto = score < 0.6 ? 'easy' : score < 1.6 ? 'fair' : 'tough';
+  const trait = TRAITS[c.trait] && c.trait !== 'auto' ? c.trait : auto;
+  return { c, buys, its, duds, total: buys.reduce((a, p) => a + num(p.total), 0), trait, manual: !!(TRAITS[c.trait] && c.trait !== 'auto'), reasons: reasons.length ? reasons : ['No deals logged yet'], avgHaggle: score };
+}
+const traitChip = k => { const t = TRAITS[k] || TRAITS.new; return `<span class="tag" style="height:24px;color:${t[1]};background:${t[2]};border-color:${t[2]}">${esc(t[0])}</span>`; };
+
+// The three offers: what you keep after fees, times (1 − margin). Margins come from Settings.
+function offerSet(resale) {
+  const net = econ({ resale: num(resale), cost: 0, status: 'new' }).margin; const st = S.settings;
+  const r = v => Math.round(v);
+  return { net, offers: [['low', 'Low offer', +st.offerLow || 70, 'Start here with tough customers. Leaves room to go up.'], ['fair', 'Fair offer', +st.offerFair || 50, 'A good deal for both. Best for easy-going and repeat sellers.'], ['top', 'Top offer', +st.offerTop || 35, 'The most to pay and still keep a solid profit. Use it to close.']]
+    .map(([k, name, m, when]) => { const each = Math.max(0, r(net * (1 - m / 100))); return { k, name, m, when, each, margin: net > 0 ? Math.round((net - each) / net * 100) : 0 }; }) };
+}
+const recommendFor = trait => trait === 'tough' || trait === 'careful' ? 'low' : 'fair';
+const lookupQuery = f => { const a = f.attrs || {}; return (a.pn && /RAM$/.test(f.kind || '') ? a.pn : [f.title, (f.specs || '').split(' · ').find(s => /\d+(GB|TB)/i.test(s) && !(f.title || '').includes(s)) || ''].join(' ')).replace(/\s+/g, ' ').trim().slice(0, 100); };
+
 function pIntake() {
   const N = S.ui.intake || (S.ui.intake = restoreIntake()); const f = N.f;
+  if (!N.step) N.step = N.customerId || N.c.name ? 'items' : 'customer';
+  if (!f.attrs) f.attrs = {};
+  // Dropdowns write the title until the buyer types their own.
+  if (f.kind) { const t = buildTitle(f.kind, f.attrs); if (t && (!f.title || f.title === f.autoTitle)) f.title = t; f.autoTitle = t; }
   saveIntakeDraft();
   const total = N.items.reduce((a, x) => a + num(x.cost) * qtyOf(x), 0);
   const resale = N.items.reduce((a, x) => a + num(x.resale) * qtyOf(x), 0);
   const units = N.items.reduce((a, x) => a + qtyOf(x), 0);
-  const editing = N.editing >= 0;
+  const prof = N.customerId ? customerProfile(N.customerId) : null;
+  const trait = prof ? prof.trait : (TRAITS[N.c.trait] ? N.c.trait : 'new');
+  const custName = prof ? prof.c.name : N.c.name.trim();
+  const first = (custName || 'them').split(' ')[0];
+  const live = S.mode === 'firebase' && !!S.fb;
 
-  // ── left: the device card
-  const aiOn = S.mode === 'firebase' && !!S.fb; const shown = !!(f.title || N.manual || editing); const pend = (N.pending || []).length;
-  const hint = INTAKE_HINTS[f.category] || INTAKE_HINTS.Other;
-  const card = `<section class="card pad" style="display:flex;flex-direction:column;gap:16px;border-radius:22px;${N.flash ? 'box-shadow:0 0 0 1px #2E6B50,0 18px 40px -24px #3DDC9788' : ''}">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>${editing ? 'Edit device' : N.items.length ? 'Next device' : 'Device'}</h2>
-      ${N.flash ? `<span class="sm" style="color:#5FE6AC;display:inline-flex;align-items:center;gap:6px">${ic('check', 14, 2.4)}${esc(N.flash)}</span>` : ''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap" role="radiogroup" aria-label="Category">${Object.keys(CATS).map(c => `<button class="fchip" style="${f.category === c ? 'border-color:#3DDC97;color:var(--tx);background:#12241D' : ''}" data-act="inCat" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <div class="fld"><label for="n-desc">What is it? <span class="opt">plain English</span></label>
-      <textarea class="ta" id="n-desc" data-bind="ui.intake.desc" rows="3" placeholder="${esc(hint)}" style="font-size:15px;min-height:92px">${esc(N.desc || '')}</textarea>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="sm mut2">What it is, condition, defects, what you paid and plan to sell it for. Several devices at once is fine. ⌘↵ to write it up.</span>
-        <div class="acts">${!shown ? '<button class="btn sm" data-act="inManual">Fill in by hand</button>' : ''}<button class="btn ${shown ? '' : 'pri'}" data-act="inAi" ${N.aiBusy || !aiOn ? 'disabled' : ''} title="${aiOn ? 'AI turns your note into the device details below' : 'Needs the Vault backend (Firebase)'}">${ic('star', 16)}${N.aiBusy ? 'Writing it up…' : shown ? 'Rewrite from note' : 'Write it up'}</button></div></div></div>
-    ${(N.aiNotes || []).length ? `<div class="notice"><div><b>Check:</b> ${N.aiNotes.map(esc).join(' · ')}</div></div>` : ''}
-    ${pend ? `<div class="notice info"><div>${pend} more device${pend === 1 ? '' : 's'} from your note ${pend === 1 ? 'is' : 'are'} waiting. ${pend === 1 ? 'It loads' : 'They load'} here after you add this one.</div></div>` : ''}
-    ${shown ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px"><div class="sm mut2">${N.aiAt && !editing ? 'Written up from your note — check it, fix anything, then add it.' : 'Device details'}</div>
-    <input class="in" id="n-title" data-bind="ui.intake.f.title" data-enter="inAdd" value="${esc(f.title)}" placeholder="Brand & model — e.g. Apple iPhone 14 Pro" aria-label="Brand and model" style="height:52px;font-size:17px;font-weight:500">
-    <div class="grid g2 stack" style="gap:12px"><input class="in" id="n-specs" data-bind="ui.intake.f.specs" data-enter="inAdd" value="${esc(f.specs)}" placeholder="Part number · storage · type · carrier — e.g. 128GB Unlocked, or HMA84GR7AFR4N-VK DDR4 RDIMM" aria-label="Part number and specs">
-      <input class="in mono" id="n-serial" data-bind="ui.intake.f.serial" data-enter="inAdd" value="${esc(f.serial)}" placeholder="Serial / IMEI (optional)" aria-label="Serial or IMEI"></div>
-    <div class="seg" role="radiogroup" aria-label="Condition">${Object.entries(CONDS).map(([c, col]) => `<button class="${f.condition === c ? 'on' : ''}" data-act="inCond" data-v="${c}"><i class="cd" style="background:${col}"></i>${c}</button>`).join('')}</div>
-    <textarea class="ta" id="n-defect" data-bind="ui.intake.f.defect" rows="2" placeholder="Defects in plain English — scratches, battery health, anything not working (or “None found”)" aria-label="Defect description" style="height:auto;padding:11px 13px">${esc(f.defect)}</textarea>
-    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
-      <div class="fld" style="flex:1 1 130px"><label for="n-cost">Pay per unit <em>*</em></label><div class="money"><span>$</span><input class="in" id="n-cost" inputmode="decimal" data-bind="ui.intake.f.cost" data-enter="inAdd" value="${esc(f.cost)}" placeholder="0.00"></div></div>
-      <div class="fld" style="flex:1 1 130px"><label for="n-resale">Resale per unit <em>*</em></label><div class="money"><span>$</span><input class="in" id="n-resale" inputmode="decimal" data-bind="ui.intake.f.resale" data-enter="inAdd" value="${esc(f.resale)}" placeholder="0.00"></div></div>
-      <div class="fld" style="flex:0 0 auto"><span class="lb">Qty</span><div class="acts" style="align-items:center;gap:6px;height:44px"><button class="btn ic sm" data-act="inQty" data-d="-1" aria-label="One fewer" ${qtyOf(f) <= 1 ? 'disabled' : ''}>−</button><span class="mono" style="min-width:26px;text-align:center;font-size:17px">${qtyOf(f)}</span><button class="btn ic sm" data-act="inQty" data-d="1" aria-label="One more" ${f.serial.trim() || qtyOf(f) >= 100 ? 'disabled' : ''}>＋</button></div></div></div>
-    </div>` : ''}
-    ${N.ferr ? `<div class="notice bad">${esc(N.ferr)}</div>` : ''}
-    ${shown ? `<div class="acts" style="justify-content:flex-end">${editing ? '<button class="btn" data-act="inEditCancel">Cancel edit</button>' : `<button class="btn" data-act="inDiscard" style="border:0;background:transparent;box-shadow:none">${pend ? 'Skip this one' : 'Discard'}</button>`}<button class="btn pri lg" data-act="inAdd">${ic(editing ? 'check' : 'plus', 16, 2.2)}${editing ? 'Save to queue' : 'Add to queue'}</button></div>` : ''}</section>`;
+  const stepIx = { customer: 1, items: 2, value: 2, check: 3 }[N.step] || 1;
+  const stepBtn = (n, label, to) => `<button class="bstep ${stepIx === n ? 'on' : stepIx > n ? 'done' : ''}" data-act="inStep" data-v="${to}"><b>${stepIx > n ? '✓' : n}</b>${label}</button>`;
+  const steps = `<nav class="bsteps" aria-label="Steps">${stepBtn(1, 'Customer', 'customer')}<i></i>${stepBtn(2, 'Items', 'items')}<i></i>${stepBtn(3, 'Check &amp; buy', 'check')}</nav>`;
 
-  // ── right: queue + checkout
-  const q = N.custQ.toLowerCase(); const found = N.custMode === 'existing' && q ? Object.values(S.customers).filter(c => [c.name, c.phone, c.email, c.code].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 5) : [];
-  const digits = s => String(s || '').replace(/\D/g, ''); const dup = N.custMode === 'new' && digits(N.c.phone).length >= 7 ? Object.values(S.customers).find(c => digits(c.phone) === digits(N.c.phone)) : null;
-  const picked = N.customerId ? S.customers[N.customerId] : null;
-  const queue = N.items.length ? N.items.map((x, i) => `<div style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:999px;background:var(--card2);border:1px solid ${N.editing === i ? '#3DDC97' : 'var(--line)'}">${catTile(x.category, 30, 15)}<div style="flex-grow:1;min-width:0"><div style="font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title)}</div><div class="sm mut2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${qtyOf(x) > 1 ? `<b style="color:#5FE6AC;font-weight:600">×${qtyOf(x)}</b> · ` : ''}${esc(x.condition)}${x.specs ? ' · ' + esc(x.specs) : ''}</div></div><span class="mono" style="font-size:13px">${money0(num(x.cost) * qtyOf(x))}</span><button class="btn ic sm" style="width:28px;height:28px" data-act="inEdit" data-i="${i}" aria-label="Edit ${esc(x.title)}">${ic('edit', 13)}</button><button class="btn ic sm" style="width:28px;height:28px" data-act="cartDel" data-i="${i}" aria-label="Remove ${esc(x.title)}">${ic('x', 13)}</button></div>`).join('')
-    : '<div class="sm mut2" style="padding:18px 12px;border:1px dashed #2A3632;border-radius:16px;text-align:center">Devices you add land here.</div>';
-  const custBlock = picked ? `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid #2E6B50"><span class="av mono" style="width:32px;height:32px;font-size:11px;background:#1C2622">CU</span><div style="flex-grow:1;min-width:0"><div style="font-weight:500;font-size:14px">${esc(picked.name)}</div><div class="sm mut2">${esc(picked.phone || '')} · ${esc(picked.code)}</div></div><button class="btn sm" data-act="inCustClear">Change</button></div>`
-    : `<div class="seg"><button class="${N.custMode === 'new' ? 'on' : ''}" data-act="inCust" data-v="new">New</button><button class="${N.custMode === 'existing' ? 'on' : ''}" data-act="inCust" data-v="existing">Returning</button></div>
-      ${N.custMode === 'existing' ? `<label class="search" style="flex:none;max-width:none;min-width:0">${ic('search', 16)}<input id="n-cq" type="search" data-bind="ui.intake.custQ" data-live="1" value="${esc(N.custQ)}" placeholder="Name, phone or CU code"></label>
-        ${found.map(c => `<button class="pickrow" data-act="inPickCust" data-code="${esc(c.code)}"><span style="flex-grow:1;text-align:left"><span style="display:block;font-weight:500">${esc(c.name)}</span><span class="sm mut2">${esc(c.phone || '')} · ${esc(c.code)}</span></span></button>`).join('')}${q && !found.length ? '<div class="sm mut2">No match — switch to New.</div>' : ''}`
-      : `<div class="grid g2" style="gap:10px"><input class="in" id="n-cn" data-bind="ui.intake.c.name" value="${esc(N.c.name)}" placeholder="Full name *" aria-label="Customer name"><input class="in mono" id="n-cp" inputmode="tel" data-bind="ui.intake.c.phone" data-live="1" value="${esc(N.c.phone)}" placeholder="Phone *" aria-label="Customer phone"></div>
-        <input class="in" id="n-ce" type="email" data-bind="ui.intake.c.email" value="${esc(N.c.email)}" placeholder="Email (optional)" aria-label="Customer email">
-        <select class="sel" id="n-src" data-bind="ui.intake.c.source" aria-label="How did they find us?">${SOURCES.map(s => `<option ${N.c.source === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        ${dup ? `<div class="notice">${ic('warn', 16)}<div style="flex-grow:1">Already a customer: <b>${esc(dup.name)}</b> (${esc(dup.code)})</div><button class="btn sm" data-act="inPickCust" data-code="${esc(dup.code)}">Use</button></div>` : ''}`}`;
-  const checkout = `<aside class="card pad col-side" style="gap:14px;position:sticky;top:16px">
-    <div style="display:flex;justify-content:space-between;align-items:center"><h2>Checkout</h2><span class="sm mut2">${units} unit${units === 1 ? '' : 's'}</span></div>
-    <div style="display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto">${queue}</div>
-    ${N.items.length ? `<div style="display:flex;justify-content:space-between;font-size:13px"><span class="mut">Expected resale</span><span class="mono">${money(resale)}</span></div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:-6px"><span class="mut">Gross spread</span><span class="mono" style="color:${resale - total >= 0 ? '#5FE6AC' : '#F2A08A'}">${money(resale - total)}</span></div>` : ''}
-    <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><b style="font-size:13px;color:#B7C3BD">Customer</b>${custBlock}</div>
-    <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px"><b style="font-size:13px;color:#B7C3BD">Payment</b>
-      <div class="seg">${PAY.map(m => `<button class="${N.method === m ? 'on' : ''}" data-act="inPay" data-v="${m}">${m}</button>`).join('')}</div>
-      <div class="grid g2" style="gap:10px"><input class="in" id="n-date" type="date" data-bind="ui.intake.date" value="${esc(N.date)}" aria-label="Purchase date"><input class="in mono" id="n-ref" data-bind="ui.intake.ref" value="${esc(N.ref)}" placeholder="Ref # (optional)" aria-label="Payment reference"></div>
-      <label style="display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.5" class="mut"><input type="checkbox" data-act="inConfirm" ${N.confirm ? 'checked' : ''} style="width:17px;height:17px;accent-color:#3DDC97;margin-top:1px;flex:none">Customer confirmed they own these devices and they aren’t reported lost or stolen.</label></div>
-    ${N.err ? `<div class="notice bad">${esc(N.err)}</div>` : ''}
-    <button class="btn pri lg" data-act="inDone" ${N.busy || (!N.items.length && !f.title.trim()) ? 'disabled' : ''} style="justify-content:space-between"><span>${N.busy ? 'Saving purchase…' : 'Complete purchase'}</span><span class="mono">${money(total)}</span></button>
-    ${N.items.length || N.c.name || N.customerId ? '<button class="btn" style="border:0;background:transparent;box-shadow:none" data-act="inCancel">Clear everything</button>' : ''}</aside>`;
+  // ── customer profile panel (right side on a computer, under the list on a phone)
+  const profilePanel = () => {
+    if (!prof && !N.c.name.trim()) return `<aside class="card pad col-side" style="gap:12px"><h2>Customer</h2><div class="sm mut2" style="line-height:1.6">Pick a customer to see their past buys and what they’re like to deal with.</div></aside>`;
+    const t = TRAITS[trait];
+    const head2 = prof ? `<div style="display:flex;align-items:center;gap:12px"><span class="av mono" style="width:44px;height:44px;background:#1C2622;font-size:13px">${esc((prof.c.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><div style="min-width:0"><div style="font-size:17px;font-weight:600">${esc(prof.c.name)}</div><div class="sm mut2">${esc(prof.c.code)} · since ${fmtShort((prof.c.createdAt || '').slice(0, 10))}</div></div></div>` : `<div style="font-size:17px;font-weight:600">${esc(N.c.name)} <span class="sm mut2">· new customer</span></div>`;
+    return `<aside class="card pad col-side" style="gap:14px" aria-label="Customer profile">${head2}
+      <div style="padding:14px;border-radius:14px;background:${t[2]};display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:17px;color:${t[1]}">${esc(t[0])}</b><span class="sm" style="color:#C9D4CF">${prof && prof.manual ? 'Set by you' : prof ? 'From their history' : ''}</span></div><div class="sm" style="color:#C9D4CF;line-height:1.5">${esc(t[3])}</div>
+        ${prof ? `<ul style="margin:0;padding-left:18px;font-size:13px;color:#C9D4CF;line-height:1.6">${prof.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</div>
+      <div class="fld"><label for="n-trait">Set it yourself</label>${prof ? `<select class="sel" id="n-trait" data-cfield="trait" data-code="${esc(prof.c.code)}">` : `<select class="sel" id="n-trait" data-bind="ui.intake.c.trait">`}<option value="auto">Auto (from their history)</option>${['easy', 'fair', 'tough', 'careful'].map(k => `<option value="${k}" ${(prof ? prof.c.trait : N.c.trait) === k ? 'selected' : ''}>${TRAITS[k][0]}</option>`).join('')}</select></div>
+      ${prof ? `<div class="grid g3" style="gap:8px"><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Bought</div><div class="mono" style="font-size:15px;margin-top:4px">${money0(prof.total)}</div></div><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Deals</div><div class="mono" style="font-size:15px;margin-top:4px">${prof.buys.length}</div></div><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Duds</div><div class="mono" style="font-size:15px;margin-top:4px">${prof.duds}</div></div></div>
+      <div style="display:flex;flex-direction:column"><b style="font-size:13px;color:#C9D4CF;margin-bottom:4px">Past buys</b>${prof.buys.slice(0, 6).map(p => { const n = (p.items || []).length; const it0 = S.items[(p.items || [])[0]]; return `<div style="display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="mono mut2" style="width:52px;flex:none">${fmtShort(p.date)}</span><span style="flex:1;min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n > 1 ? n + ' × ' : ''}${esc(it0 ? it0.title : p.code)}</span>${DEALS[p.deal] ? `<span class="mut2">${esc(DEALS[p.deal][0])}</span>` : ''}</span><span class="mono">${money0(p.total)}</span></div>`; }).join('') || '<span class="sm mut2">No purchases yet.</span>'}</div>` : ''}
+    </aside>`;
+  };
 
-  return `<header class="head"><div><div class="sm mut2" style="font-size:13px">Add each device, then check out once.</div><h1>New Purchase</h1></div><div class="acts">
+  // ── step 1: customer
+  const stepCustomer = () => {
+    const q = N.custQ.toLowerCase();
+    const all = Object.values(S.customers).sort((a, b) => (b.lastDeal || b.createdAt || '').localeCompare(a.lastDeal || a.createdAt || ''));
+    const list = (q ? all.filter(c => [c.name, c.phone, c.email, c.code].some(v => String(v || '').toLowerCase().includes(q))) : all).slice(0, 6);
+    const digits = s => String(s || '').replace(/\D/g, ''); const dup = N.custMode === 'new' && digits(N.c.phone).length >= 7 ? Object.values(S.customers).find(c => digits(c.phone) === digits(N.c.phone)) : null;
+    return `<section class="card pad" style="display:flex;flex-direction:column;gap:14px">
+      <h2 style="font-size:20px">Who are you buying from?</h2>
+      ${N.custMode === 'new' ? `<div class="grid g2 stack" style="gap:10px"><input class="in" id="n-cn" data-bind="ui.intake.c.name" value="${esc(N.c.name)}" placeholder="Full name *" aria-label="Customer name"><input class="in mono" id="n-cp" inputmode="tel" data-bind="ui.intake.c.phone" value="${esc(N.c.phone)}" placeholder="Phone *" aria-label="Customer phone"></div>
+        <div class="grid g2 stack" style="gap:10px"><input class="in" id="n-ce" type="email" data-bind="ui.intake.c.email" value="${esc(N.c.email)}" placeholder="Email (optional)" aria-label="Customer email"><select class="sel" id="n-src" data-bind="ui.intake.c.source" aria-label="How did they find us?">${SOURCES.map(s => `<option ${N.c.source === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        ${dup ? `<div class="notice">${ic('warn', 16)}<div style="flex-grow:1">Already a customer: <b>${esc(dup.name)}</b> (${esc(dup.code)})</div><button class="btn sm" data-act="inPickCust" data-code="${esc(dup.code)}">Use</button></div>` : ''}
+        <button class="btn" style="border:0;background:transparent;box-shadow:none;align-self:flex-start" data-act="inCust" data-v="existing">Search existing customers instead</button>`
+      : `<label class="search" style="flex:none;max-width:none;min-width:0">${ic('search', 16)}<input id="n-cq" type="search" data-bind="ui.intake.custQ" value="${esc(N.custQ)}" placeholder="Name, phone or CU code" aria-label="Search customers"></label>
+        <div style="display:flex;flex-direction:column;gap:8px">${list.map(c => { const p = customerProfile(c.code); return `<button class="pickrow ${N.customerId === c.code ? 'on' : ''}" data-act="inPickCust" data-code="${esc(c.code)}"><span class="av mono" style="width:38px;height:38px;background:#1C2622;font-size:12px;flex:none">${esc((c.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span><span style="flex-grow:1;min-width:0;text-align:left"><span style="display:block;font-weight:500">${esc(c.name)}</span><span class="sm mut2">${esc(c.code)} · ${p.buys.length} buy${p.buys.length === 1 ? '' : 's'} · ${money0(p.total)}</span></span>${traitChip(p.trait)}</button>`; }).join('') || `<div class="sm mut2">${q ? 'No match.' : 'No customers yet.'}</div>`}</div>
+        <button class="btn" style="border-style:dashed" data-act="inCust" data-v="new">${ic('plus', 14, 2.2)}New customer</button>`}
+    </section>
+    <div class="acts" style="justify-content:flex-end"><button class="btn pri lg" data-act="inStep" data-v="items" ${prof || (N.custMode === 'new' && N.c.name.trim() && N.c.phone.trim()) ? '' : 'disabled'}>Next: items${custName ? ' from ' + esc(first) : ''}</button></div>`;
+  };
+
+  // ── step 2: items (type it, or pick a category and use the dropdowns)
+  const stepItems = () => {
+    const shown = !!(f.kind || f.title || N.manual || N.editing >= 0);
+    const fields = kindFields(f.kind);
+    const sel = (id, label, bind, opts, val, missing) => `<div class="fld"><label for="${id}" ${missing ? 'style="color:#F2C063"' : ''}>${label}${missing ? ' · pick one' : ''}</label><select class="sel" id="${id}" data-bind="${bind}" ${missing ? 'style="border-color:#F2C063"' : ''}><option value="">Choose…</option>${opts.map(o => `<option ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+    const missing = fields.filter(x => !f.attrs[x.k] && x.k !== 'drives' && x.k !== 'net').map(x => x.label);
+    const cart = N.items.length ? `<section class="card pad" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>In this purchase</h2><span class="sm mut2">${units} unit${units === 1 ? '' : 's'} · <span class="mono">${money(total)}</span></span></div>
+      ${N.items.map((x, i) => `<div class="pickrow" style="cursor:default;${N.editing === i ? 'border-color:#3DDC97' : ''}">${catTile(x.category, 30, 9)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${qtyOf(x) > 1 ? qtyOf(x) + ' × ' : ''}${esc(x.title)}</span><span class="sm mut2">${esc(x.kind || x.category)} · ${money(num(x.cost))} each</span></span><span class="mono">${money(num(x.cost) * qtyOf(x))}</span><button class="btn sm" data-act="inEdit" data-i="${i}">Edit</button><button class="btn ic sm" data-act="cartDel" data-i="${i}" aria-label="Remove ${esc(x.title)}">${ic('x', 14)}</button></div>`).join('')}</section>` : '';
+    return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px;${N.flash ? 'box-shadow:0 0 0 1px #2E6B50' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="font-size:20px">${N.editing >= 0 ? 'Edit item' : N.items.length ? 'Anything else from ' + esc(first) + '?' : 'What are you buying from ' + esc(first) + '?'}</h2>${N.flash ? `<span class="sm" style="color:#5FE6AC">${ic('check', 14, 2.4)} ${esc(N.flash)}</span>` : ''}</div>
+      <div class="fld"><label for="n-desc">Type it like a text</label><textarea class="ta" id="n-desc" data-bind="ui.intake.desc" rows="2" placeholder="${esc(INTAKE_HINTS[f.category] || INTAKE_HINTS.Other)}" style="font-size:15px">${esc(N.desc || '')}</textarea>
+        <div class="acts" style="justify-content:flex-end"><button class="btn pri" data-act="inRead" ${N.aiBusy ? 'disabled' : ''}>${ic('star', 16)}${N.aiBusy ? 'Reading…' : 'Read it'}</button></div></div>
+      <div style="display:flex;align-items:center;gap:10px;color:var(--mut2);font-size:12px"><span style="flex:1;height:1px;background:var(--line)"></span>or pick it<span style="flex:1;height:1px;background:var(--line)"></span></div>
+      <div class="bcats" role="radiogroup" aria-label="Category">${Object.keys(KINDS).map(c => `<button class="${f.category === c && f.kind ? 'on' : ''}" data-act="inCat" data-v="${esc(c)}">${catTile(c, 26, 8)}<span>${esc(c)}</span></button>`).join('')}</div>
+      ${(N.aiNotes || []).length ? `<div class="notice"><div><b>Check:</b> ${N.aiNotes.map(esc).join(' · ')}</div></div>` : ''}
+      ${(N.pending || []).length ? `<div class="notice info"><div>${N.pending.length} more item${N.pending.length === 1 ? '' : 's'} from your note load here after this one.</div></div>` : ''}
+      ${shown ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:14px">
+        ${f.why ? `<div class="sm" style="color:#C9D4CF">${ic('check', 14, 2.2)} <b>${esc(f.category)} › ${esc(f.kind)}</b> · because ${esc(f.why)}. <span class="mut2">Wrong? Pick another below.</span></div>` : ''}
+        <div class="grid g3 stack" style="gap:12px">
+          ${sel('n-kind', 'Kind', 'ui.intake.f.kind', KINDS[f.category] || ['Other'], f.kind || '', !f.kind)}
+          ${fields.map(x => sel('n-a-' + x.k, x.label, 'ui.intake.f.attrs.' + x.k, x.opts, f.attrs[x.k] || '', false)).join('')}
+          <div class="fld"><span class="lb">Condition</span><select class="sel" data-bind="ui.intake.f.condition" aria-label="Condition">${Object.keys(CONDS).map(c => `<option ${f.condition === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        </div>
+        <div class="fld"><label for="n-title">Title</label><input class="in" id="n-title" data-bind="ui.intake.f.title" value="${esc(f.title)}" placeholder="Brand & model" style="font-size:16px;font-weight:500"></div>
+        <div class="grid g3 stack" style="gap:12px">
+          <div class="fld"><label for="n-specs">Part number / details</label><input class="in" id="n-specs" data-bind="ui.intake.f.specs" value="${esc(f.specs)}" placeholder="e.g. HMAA8GR7AJR4N-WM · 128GB Unlocked"></div>
+          <div class="fld"><span class="lb">How many</span><div class="acts" style="align-items:center;gap:6px;height:44px"><button class="btn ic sm" data-act="inQty" data-d="-1" aria-label="One fewer" ${qtyOf(f) <= 1 ? 'disabled' : ''}>−</button><input class="in mono" style="width:64px;text-align:center" inputmode="numeric" data-bind="ui.intake.f.qty" value="${esc(String(f.qty || 1))}" aria-label="Quantity"><button class="btn ic sm" data-act="inQty" data-d="1" aria-label="One more" ${f.serial.trim() || qtyOf(f) >= 100 ? 'disabled' : ''}>＋</button></div></div>
+          <div class="fld"><label for="n-serial">Serial / IMEI <span class="opt">optional</span></label><input class="in mono" id="n-serial" data-bind="ui.intake.f.serial" value="${esc(f.serial)}"></div>
+        </div>
+        <div class="fld"><label for="n-defect">Anything wrong with it? <span class="opt">optional</span></label><input class="in" id="n-defect" data-bind="ui.intake.f.defect" value="${esc(f.defect)}" placeholder="Scratches, battery health, faults — or leave blank if clean"></div>
+        ${missing.length ? `<div class="sm" style="color:#F2C063">Still to pick: ${esc(missing.join(', '))}. It helps the pricer find the right listings.</div>` : ''}
+      </div>
+      ${N.ferr ? `<div class="notice bad">${esc(N.ferr)}</div>` : ''}
+      <div class="acts" style="justify-content:flex-end">${N.editing >= 0 ? '<button class="btn" data-act="inEditCancel">Cancel edit</button>' : `<button class="btn" data-act="inDiscard" style="border:0;background:transparent;box-shadow:none">${(N.pending || []).length ? 'Skip this one' : 'Clear'}</button>`}<button class="btn pri lg" data-act="inValue" ${f.title.trim() ? '' : 'disabled'}>Next: what to offer</button></div>` : ''}
+    </section>
+    ${cart}
+    ${N.items.length ? `<div class="acts" style="justify-content:flex-end"><button class="btn pri lg" data-act="inStep" data-v="check">Next: check &amp; buy · ${units} unit${units === 1 ? '' : 's'}</button></div>` : ''}`;
+  };
+
+  // ── step 2b: what to offer (the pricer)
+  const stepValue = () => {
+    const V = N.val || (N.val = {}); const st = V.res && V.res.stats;
+    const vs = vaultModelStats(marketKeyOf(f));
+    const typical = num(V.resale) || (st && st.median ? Math.round(st.median) : 0) || num(f.resale);
+    const os = typical ? offerSet(typical) : null; const rec = recommendFor(trait); const pick = V.pick || rec;
+    const own = num(V.own); const ownMargin = own && os && os.net > 0 ? Math.round((os.net - own) / os.net * 100) : null;
+    const zero = String(V.own == null ? '' : V.own).trim() === '0';
+    const chosen = zero ? 0 : own || (os ? (os.offers.find(o => o.k === pick) || os.offers[1]).each : 0);
+    const box = (label, val, note, hi) => `<div class="card pad-s" style="background:${hi ? '#0F2A1F' : 'var(--card2)'};${hi ? 'border-color:#1D4A35' : ''}"><div class="sm mut2">${label}</div><div class="mono" style="font-size:20px;margin-top:4px;${hi ? 'color:#5FE6AC' : ''}">${val}</div><div class="sm mut2" style="margin-top:2px">${note}</div></div>`;
+    return `<section class="card pad" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag">${esc(f.category)} › ${esc(f.kind || 'Other')}</span><span class="tag">${esc(f.condition)}</span></div>
+          <div style="font-size:19px;font-weight:600">${qtyOf(f) > 1 ? qtyOf(f) + ' × ' : ''}${esc(f.title)}</div>${f.why ? `<div class="sm mut2">Why this category: ${esc(f.why)}.</div>` : ''}</div>
+        <button class="btn" data-act="inStep" data-v="items">Change item</button></section>
+      <section class="card pad" style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>What it sells for</h2><span class="sm mut2">${V.busy ? 'Checking eBay…' : st && st.n ? `Pricer · ${V.res.total || st.n} live eBay listings · “${esc(V.res.query)}”` : V.err ? esc(V.err) : live ? 'No eBay prices yet' : 'Pricer needs the Vault backend — type the price below'}</span></div>
+        ${V.busy ? '<div class="skel" style="padding:20px">Looking up live eBay listings…</div>' : `<div class="grid g4 bvals" style="gap:10px">
+          ${box('Quick sale', st && st.p25 ? money0(st.p25) : '—', 'cheapest quarter')}
+          ${box('Typical price', st && st.median ? money0(st.median) : '—', 'middle of the market', true)}
+          ${box('You keep', os ? money0(os.net) : '—', 'after fees, each')}
+          ${box('Your Vault', vs.avgPrice ? money0(vs.avgPrice) : '—', vs.sold ? `avg of ${vs.sold} you sold` : 'none sold yet')}</div>`}
+        <div class="grid g2 stack" style="gap:12px;align-items:end"><div class="fld"><label for="n-resale">Sell for, each</label><div class="money"><span>$</span><input class="in mono" id="n-resale" inputmode="decimal" data-bind="ui.intake.val.resale" value="${esc(V.resale != null && V.resale !== '' ? V.resale : typical || '')}" placeholder="0"></div></div>
+          <div class="acts">${live ? `<button class="btn" data-act="inValLookup" ${V.busy ? 'disabled' : ''}>${ic('sync', 14)}Check eBay again</button>` : ''}</div></div>
+      </section>
+      ${os ? `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Pick an offer</h2><span class="sm" style="color:${TRAITS[trait][1]}">${esc(first)} is ${esc(TRAITS[trait][0].toLowerCase())}: start with the ${rec === 'low' ? 'low' : 'fair'} offer.</span></div>
+      <div class="boffers" role="radiogroup" aria-label="Offer">${os.offers.map(o => `<button class="${!own && pick === o.k ? 'on' : ''}" data-act="inValPick" data-v="${o.k}" role="radio" aria-checked="${!own && pick === o.k}">
+        <span class="bo-h"><b>${o.name}</b><em>${o.k === rec ? 'RECOMMENDED' : o.k === 'top' ? 'MOST TO PAY' : ''}</em></span>
+        <span class="mono bo-p">${money0(o.each)}<small> each</small></span>
+        <span class="sm">Pay ${money0(o.each * qtyOf(f))}${qtyOf(f) > 1 ? ' for all ' + qtyOf(f) : ''}</span>
+        <span class="bo-r"><span class="mut2">Your profit</span><span class="mono" style="color:#5FE6AC">${money0((os.net - o.each) * qtyOf(f))}</span></span>
+        <span class="bo-r"><span class="mut2">Margin</span><span class="mono">${o.margin}%</span></span>
+        <span class="sm mut2" style="line-height:1.45">${o.when}</span></button>`).join('')}</div>
+
+      <div class="sm mut2">Offers come from what you keep after eBay fees: the low offer keeps a ${+S.settings.offerLow || 70}% margin, fair ${+S.settings.offerFair || 50}%, top ${+S.settings.offerTop || 35}%. Change them in Settings.</div>` : `<div class="notice"><div>Type what it sells for above to see the three offers.</div></div>`}
+      <section class="card pad" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label for="n-own" style="font-size:14px">Or your own offer</label><div class="money" style="width:130px"><span>$</span><input class="in mono" id="n-own" inputmode="decimal" data-bind="ui.intake.val.own" value="${esc(V.own || '')}" placeholder="each"></div>
+        <span class="sm" style="flex:1 1 200px;color:${os && ownMargin != null && ownMargin < (+S.settings.offerTop || 35) ? '#F2C063' : 'var(--mut2)'}">${!os ? 'Type what it sells for above to see profit.' : ownMargin != null ? `${ownMargin}% margin · ${money0((os.net - own) * qtyOf(f))} profit${ownMargin < (+S.settings.offerTop || 35) ? ' · more than the top offer' : ''}` : 'Profit shows as you type.'}</span>
+        <button class="btn" data-act="inValZero" title="Take it into stock with nothing paid">Take in at $0</button><button class="btn pri lg" data-act="inValUse" ${chosen > 0 || String(V.own).trim() === '0' ? '' : 'disabled'}>${N.editing >= 0 ? 'Save item' : 'Add to purchase'} · ${money0(chosen)} each</button></section>
+      ${N.ferr ? `<div class="notice bad">${esc(N.ferr)}</div>` : ''}`;
+  };
+
+  // ── step 3: check & buy
+  const stepCheck = () => {
+    const ms = moneyState(); const jar = ms.buckets.find(b => b.key === 'acq') || { have: 0, need: 0 }; const left = jar.have - total; const over = total > jar.have;
+    const prof$ = N.items.reduce((a, x) => a + econ({ ...x, status: 'new' }).margin * qtyOf(x), 0);
+    return { main: `<section class="card pad" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${prof ? `<span class="av mono" style="width:40px;height:40px;background:#1C2622;font-size:12px">${esc((custName || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span>` : ''}<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">${esc(custName || 'No customer')}</div><div class="sm mut2">${prof ? `${esc(prof.c.code)} · ${prof.buys.length} past buy${prof.buys.length === 1 ? '' : 's'} · ${money0(prof.total)}` : 'New customer'}</div></div>${traitChip(trait)}<button class="btn sm" data-act="inStep" data-v="customer">Change</button></section>
+      <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Items</h2><button class="btn sm" data-act="inStep" data-v="items">Edit items</button></div>
+        ${N.items.map(x => { const e = econ({ ...x, status: 'new' }); return `<div class="bline">${catTile(x.category, 30, 9)}<div class="bl-t"><b>${qtyOf(x) > 1 ? qtyOf(x) + ' × ' : ''}${esc(x.title)}</b><span class="sm mut2">${esc(x.kind || x.category)} · ${esc(x.condition)}</span></div><div class="bl-n"><span class="mut2">Paid</span><span class="mono">${money(num(x.cost))}</span></div><div class="bl-n"><span class="mut2">Sell</span><span class="mono">${money0(num(x.resale))}</span></div><div class="bl-n"><span class="mut2">Profit</span><span class="mono" style="color:${e.margin >= 0 ? '#5FE6AC' : '#F2A08A'}">${money0(e.margin * qtyOf(x))}</span></div></div>`; }).join('')}
+        <div style="display:flex;justify-content:space-between;font-weight:600;padding-top:6px"><span>${units} unit${units === 1 ? '' : 's'}</span><span class="mono">${money(total)}</span></div></section>
+      <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>How did the deal go?</h2>
+        <div class="grid g2 stack" style="gap:8px">${Object.entries(DEALS).map(([k, [l]]) => `<button class="pickrow ${N.deal === k ? 'on' : ''}" data-act="inDeal" data-v="${k}" style="min-height:48px">${esc(l)}</button>`).join('')}</div>
+        <div class="sm mut2">One tap. It keeps ${esc(first)}’s trait up to date for next time.</div></section>
+      <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Payment</h2>
+        <div class="grid g3 stack" style="gap:10px"><div class="fld"><label for="n-pay">Paid with</label><select class="sel" id="n-pay" data-bind="ui.intake.method">${['Cash', 'Zelle', 'Venmo', 'PayPal', 'Bank transfer', 'Other'].map(m => `<option ${N.method === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+          <div class="fld"><label for="n-date">Date</label><input class="in" id="n-date" type="date" data-bind="ui.intake.date" value="${esc(N.date)}"></div>
+          <div class="fld"><label for="n-ref">Ref # <span class="opt">optional</span></label><input class="in mono" id="n-ref" data-bind="ui.intake.ref" value="${esc(N.ref)}"></div></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5" class="mut"><input type="checkbox" data-act="inConfirm" ${N.confirm ? 'checked' : ''} style="width:18px;height:18px;accent-color:#3DDC97;margin-top:1px;flex:none">${esc(first)} confirmed they own these and they aren’t lost or stolen.</label></section>
+      ${N.err ? `<div class="notice bad">${esc(N.err)}</div>` : ''}`, side: `
+      <aside class="card pad bbudget" style="display:flex;flex-direction:column;gap:14px;${over ? 'border-color:#5A4A1E' : ''}"><h2>Budget</h2>
+        <div class="row"><span class="mut">Next-buy jar</span><span class="mono">${money0(jar.have)}</span></div>
+        <div class="row"><span class="mut">This buy</span><span class="mono">− ${money0(total)}</span></div>
+        <div class="row" style="font-weight:600"><span>${over ? 'Over by' : 'Left after'}</span><span class="mono" style="color:${over ? '#F2C063' : '#5FE6AC'}">${money0(Math.abs(left))}</span></div>
+        <div role="img" aria-label="This buy is ${jar.have ? Math.round(total / jar.have * 100) : 100}% of the next-buy jar" style="height:10px;border-radius:999px;background:${over ? '#F2C063' : '#24302B'};overflow:hidden">${over ? '' : `<div style="height:100%;width:${jar.have ? Math.min(100, total / jar.have * 100) : 0}%;background:#3DDC97"></div>`}</div>
+        ${over ? `<div class="notice"><div>This is more than the next-buy jar${jar.need ? '' : ' (no budget set on the Money page)'}. The extra comes out of the other jars. You can still buy.</div></div>` : `<div class="sm mut2">Uses ${jar.have ? Math.round(total / jar.have * 100) : 0}% of the jar. Fine to buy.</div>`}
+        <div class="row"><span class="mut">Profit if all sell</span><span class="mono" style="color:#5FE6AC">≈ ${money0(prof$)}</span></div>
+        <button class="btn pri lg" data-act="inDone" ${N.busy || !N.items.length ? 'disabled' : ''} style="justify-content:space-between;${over ? 'background:#F2C063;color:#1A1406' : ''}"><span>${N.busy ? 'Saving…' : over ? 'Buy anyway' : `Buy ${units} unit${units === 1 ? '' : 's'}`}</span><span class="mono">${money(total)}</span></button>
+        <button class="btn" style="border:0;background:transparent;box-shadow:none" data-act="inCancel">Clear everything</button></aside>` };
+  };
+
+  if (N.step === 'value' && !f.title.trim()) N.step = 'items';
+  if (N.step === 'check' && !N.items.length) N.step = 'items';
+  const chk = N.step === 'check' ? stepCheck() : null;
+  const main = N.step === 'customer' ? stepCustomer() : N.step === 'value' ? stepValue() : chk ? chk.main : stepItems();
+  const side = chk ? `<div class="col-side bside">${chk.side}</div>` : profilePanel();
+  return `<header class="head"><div><div class="sm mut2" style="font-size:13px">Customer first, then what they’re selling.</div><h1>New Purchase</h1></div><div class="acts">
     <div class="seg" style="padding:3px" aria-label="Purchased by">${['o1', 'o2'].map(o => `<button class="${N.by === o ? 'on' : ''}" style="height:32px" data-act="inBy" data-v="${o}">${esc(ownerName(o))}</button>`).join('')}</div></div></header>
-    <div class="cols"><div class="col-main">${card}</div>${checkout}</div>`;
+    ${steps}
+    <div class="cols"><div class="col-main">${main}</div>${side}</div>`;
 }
 
 // ── MARKET (eBay snapshots + your own sales) ──────────────────────
@@ -1942,6 +2233,8 @@ function pSettings() {
 
     <section class="card pad" style="display:flex;flex-direction:column;gap:16px"><h2>Pricing model</h2>
       <div class="grid g3 stack">${sf('feePct', 'Marketplace fee %', { num: 1, mono: 1 })}${sf('shipFlat', buyerShips() ? 'Typical shipping charge $' : 'Shipping estimate $', { num: 1, mono: 1 })}${sf('riskPct', 'Risk allowance %', { num: 1, mono: 1 })}</div>
+      <div class="sm mut2" style="margin-top:4px">Buying offers: the margin each offer keeps, from what an item sells for after fees.</div>
+      <div class="grid g3 stack">${sf('offerLow', 'Low offer margin %', { num: 1, mono: 1 })}${sf('offerFair', 'Fair offer margin %', { num: 1, mono: 1 })}${sf('offerTop', 'Top offer margin %', { num: 1, mono: 1 })}</div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="sm mut" style="flex:1;min-width:220px"><b style="color:var(--tx)">Who pays shipping</b> · ${buyerShips() ? 'The buyer pays shipping (and return shipping). Margins don’t subtract it, and Market prices are shown as the item price with shipping on top.' : 'You pay shipping: the estimate above comes off every margin.'}</div>
         <div class="seg">${[['buyer', 'Buyer'], ['me', 'Me']].map(([k, l]) => `<button class="${buyerShips() === (k === 'buyer') ? 'on' : ''}" data-act="shipPayer" data-v="${k}">${l}</button>`).join('')}</div></div>
       <p class="sm mut2" style="margin:0;line-height:1.5">Used for projected margins on every item and to pre-fill eBay fees when recording a sale.</p></section>
@@ -2325,9 +2618,9 @@ function csvAct() { const rows = []; Object.values(S.activity).forEach(ch => (ch
 // ── intake completion ─────────────────────────────────────────────
 async function completeIntake() {
   const N = S.ui.intake; if (N.busy) return;
-  if (N.f.title.trim() || num(N.f.cost)) { const e = validItem(N.f); if (e) { N.err = 'Finish or clear the device card first: ' + e; return render(); } ACT.inAdd(); }
+  if (N.step !== 'check' && (N.f.title.trim() || num(N.f.cost))) { const e = validItem(N.f); if (e) { N.err = 'Finish or clear the device card first: ' + e; return render(); } ACT.inAdd(); }
   if (!N.items.length) { N.err = 'Add at least one device to the queue.'; return render(); }
-  if ((N.pending || []).length || (N.f.title.trim() && N.editing < 0)) { N.err = `${(N.pending || []).length + (N.f.title.trim() ? 1 : 0)} more device(s) from your note still need adding. Add them to the queue (or remove them) first.`; return render(); }
+  if ((N.pending || []).length) { N.err = `${(N.pending || []).length + (N.f.title.trim() ? 1 : 0)} more device(s) from your note still need adding. Add them to the queue (or remove them) first.`; return render(); }
   if (N.custMode === 'existing' && !N.customerId) { N.err = 'Pick the returning customer, or switch to New.'; return render(); }
   if (!N.customerId && (!N.c.name.trim() || !N.c.phone.trim())) { N.err = 'Enter the customer name and phone number.'; return render(); }
   if (!N.customerId && N.c.email && !/^\S+@\S+\.\S+$/.test(N.c.email)) { N.err = 'Enter a valid email or leave it blank.'; return render(); }
@@ -2335,22 +2628,22 @@ async function completeIntake() {
   N.busy = true; N.err = ''; render();
   try {
     const pu = await nextCode('PU'); const tx = await nextCode('TX'); let cu = N.customerId; let newCust = false;
-    if (!cu) { cu = await nextCode('CU'); newCust = true; await write(() => ref('customers/' + cu).set({ code: cu, name: N.c.name.trim(), phone: N.c.phone.trim(), email: N.c.email.trim(), source: N.c.source, notes: '', createdAt: nowISO(), lastDeal: N.date, by: N.by }), 'customer'); }
+    if (!cu) { cu = await nextCode('CU'); newCust = true; await write(() => ref('customers/' + cu).set({ code: cu, name: N.c.name.trim(), phone: N.c.phone.trim(), email: N.c.email.trim(), source: N.c.source, trait: TRAITS[N.c.trait] ? N.c.trait : 'auto', notes: '', createdAt: nowISO(), lastDeal: N.date, by: N.by }), 'customer'); }
     else await write(() => ref('customers/' + cu).update({ lastDeal: N.date }), 'customer');
     const codes = []; let total = 0;
     for (const x of N.items) {
       const q = Math.round(num(x.qty) || 1);
       for (let k = 0; k < q; k++) {
         const vr = await nextCode('VR'); codes.push(vr); total += num(x.cost);
-        await write(() => ref('items/' + vr).set({ code: vr, title: x.title.trim(), category: x.category, specs: x.specs.trim(), serial: x.serial.trim(), condition: x.condition, defect: x.defect.trim(), cost: num(x.cost), resale: num(x.resale), status: 'new', bin: '', source: newCust ? N.c.source : ((S.customers[cu] || {}).source || ''), customerId: cu, purchaseId: pu, acquired: N.date, confidence: 70, notes: '', by: N.by, createdAt: nowISO(), packet: { title: '', price: 0, description: '', photos: [] } }), vr);
+        await write(() => ref('items/' + vr).set({ code: vr, title: x.title.trim(), category: x.category, kind: x.kind || '', specs: x.specs.trim(), serial: x.serial.trim(), condition: x.condition, defect: x.defect.trim(), cost: num(x.cost), resale: num(x.resale), status: 'new', bin: '', source: newCust ? N.c.source : ((S.customers[cu] || {}).source || ''), customerId: cu, purchaseId: pu, acquired: N.date, confidence: 70, notes: '', by: N.by, createdAt: nowISO(), packet: { title: '', price: 0, description: '', photos: [] } }), vr);
       }
     }
     total = +total.toFixed(2);
     const custN = newCust ? N.c.name.trim() : (S.customers[cu] || {}).name || '';
-    await write(() => ref('purchases/' + pu).set({ code: pu, customerId: cu, items: codes, total, method: N.method, ref: N.ref.trim(), date: N.date, by: N.by, txCode: tx, createdAt: nowISO() }), pu);
-    await write(() => ref('txs/' + tx).set({ code: tx, date: N.date, desc: `Purchase ${pu} · ${codes.length} item${codes.length > 1 ? 's' : ''}`, amount: -total, category: 'Inventory acquisition', method: N.method, by: N.by, payee: custN, ref: N.ref.trim(), link: pu, tags: '', notes: '', createdAt: nowISO() }), tx);
+    await write(() => ref('purchases/' + pu).set({ code: pu, customerId: cu, items: codes, total, method: N.method, ref: N.ref.trim(), date: N.date, by: N.by, txCode: total > 0 ? tx : '', deal: DEALS[N.deal] ? N.deal : '', createdAt: nowISO() }), pu);
+    if (total > 0) await write(() => ref('txs/' + tx).set({ code: tx, date: N.date, desc: `Purchase ${pu} · ${codes.length} item${codes.length > 1 ? 's' : ''}`, amount: -total, category: 'Inventory acquisition', method: N.method, by: N.by, payee: custN, ref: N.ref.trim(), link: pu, tags: '', notes: '', createdAt: nowISO() }), tx);
     if (newCust) logAct('CU', 'added customer', cu, custN, `${N.c.source}`);
-    logAct('PU', 'completed purchase', pu, `${codes.length} item${codes.length > 1 ? 's' : ''}`, `${money(total)} paid via ${N.method}`, [...codes, cu, tx]);
+    logAct('PU', 'completed purchase', pu, `${codes.length} item${codes.length > 1 ? 's' : ''}`, total > 0 ? `${money(total)} paid via ${N.method}` : 'taken in at $0', total > 0 ? [...codes, cu, tx] : [...codes, cu]);
     S.ui.intake = null; clearIntakeDraft(); toast(`Purchase ${pu} saved — ${codes.length} item${codes.length > 1 ? 's' : ''} added.`); go(codes.length === 1 ? '#/item/' + encodeURIComponent(codes[0]) : '#/inventory');
   } catch (e) { N.busy = false; N.err = (e && e.message) || 'Could not complete the purchase. Nothing was lost — try again.'; render(); }
 }
@@ -2594,17 +2887,49 @@ const ACT = {
   pkQty: async el => { const it = S.items[el.dataset.code]; await setListingQty(it, listingUnitsOf(it).length + (+el.dataset.d)); },
   // intake
   inCond: el => { S.ui.intake.f.condition = el.dataset.v; S.ui.intake.flash = ''; render(); },
-  inCat: el => { S.ui.intake.f.category = el.dataset.v; S.ui.intake.flash = ''; render(); },
+  inCat: el => { const N = S.ui.intake, f = N.f, v = el.dataset.v; if (f.category !== v || !f.kind) { f.category = v; f.kind = (KINDS[v] || ['Other'])[0]; f.attrs = {}; f.why = ''; } N.manual = true; N.flash = ''; render(); },
+  inStep: el => { const N = S.ui.intake, v = el.dataset.v; N.err = ''; N.ferr = '';
+    if ((v === 'items' || v === 'check') && !N.customerId) { if (N.custMode !== 'new' || !N.c.name.trim() || !N.c.phone.trim()) { N.step = 'customer'; N.err = 'Pick a customer first, or add a new one with a name and phone.'; return render(); } }
+    if (v === 'check' && !N.items.length) { N.step = 'items'; N.ferr = 'Add at least one item first.'; return render(); }
+    N.step = v; render(); window.scrollTo(0, 0); },
+  inDeal: el => { S.ui.intake.deal = el.dataset.v; render(); },
+  inRead: async () => {
+    const N = S.ui.intake; const text = String(N.desc || '').trim(); if (!text) { N.ferr = 'Type what it is first, or pick a category.'; return render(); }
+    N.ferr = ''; const g = guessItem(text);
+    if (g) { N.f = applyGuess({ ...blankForm(g.category), serial: N.f.serial }, g); N.manual = true; N.aiNotes = []; return render(); }
+    if (!(S.mode === 'firebase' && S.fb)) { N.ferr = 'Couldn’t tell what it is. Pick a category below.'; return render(); }
+    await ACT.inAi();
+    const g2 = guessItem([N.f.title, N.f.specs, text].join(' '));
+    if (g2) applyGuess(N.f, g2, true); else if (!N.f.kind) { N.f.kind = (KINDS[N.f.category] || ['Other'])[0]; N.f.why = 'the AI read your note'; }
+    render();
+  },
+  inValue: () => { const N = S.ui.intake; if (!N.f.title.trim()) { N.ferr = 'Pick or type what it is first.'; return render(); }
+    N.ferr = ''; N.val = { resale: num(N.f.resale) ? String(N.f.resale) : '', autoResale: '', own: String(N.f.cost).trim() !== '' && (N.editing >= 0 || num(N.f.cost) > 0) ? String(N.f.cost) : '', pick: '' }; N.step = 'value'; render(); window.scrollTo(0, 0);
+    if (S.mode === 'firebase' && S.fb) ACT.inValLookup(); },
+  inValLookup: async () => { const N = S.ui.intake, V = N.val; if (!V || V.busy) return; V.busy = true; V.err = ''; render();
+    try { V.res = await S.fb.call('ebayMarketLookup', { query: lookupQuery(N.f), condition: N.f.condition === 'For Parts' ? 'parts' : 'used' }); const m = V.res && V.res.stats && V.res.stats.median; if (m && (!V.resale || V.resale === V.autoResale)) { V.resale = V.autoResale = String(Math.round(m)); } if (!m) V.err = 'eBay had no clear price for this. Type what it sells for.'; }
+    catch (e) { V.err = (e && e.message) || 'Couldn’t reach eBay. Type what it sells for.'; }
+    finally { V.busy = false; render(); } },
+  inValPick: el => { const V = S.ui.intake.val; V.pick = el.dataset.v; V.own = ''; render(); },
+  inValZero: () => { const V = S.ui.intake.val; V.own = '0'; ACT.inValUse(); },
+  inValUse: () => { const N = S.ui.intake, V = N.val || {}, f = N.f;
+    const resale = num(V.resale) || num(V.res && V.res.stats && V.res.stats.median) || num(f.resale);
+    const zero = String(V.own == null ? '' : V.own).trim() === '0';
+    let each = zero ? 0 : num(V.own);
+    if (!zero && !each) { if (!resale) { N.ferr = 'Type what it sells for, or your own offer.'; return render(); } const prof = N.customerId ? customerProfile(N.customerId) : null; const os = offerSet(resale); const k = V.pick || recommendFor(prof ? prof.trait : N.c.trait); each = (os.offers.find(o => o.k === k) || os.offers[1]).each; }
+    f.cost = String(each); f.resale = String(resale || 0); f.offer = zero ? 'zero' : num(V.own) ? 'own' : (V.pick || 'rec');
+    ACT.inAdd(); },
   inQty: el => { const f = S.ui.intake.f; f.qty = Math.max(1, Math.min(100, qtyOf(f) + +el.dataset.d)); render(); },
   inAdd: () => {
     const N = S.ui.intake; const e = validItem(N.f); if (e) { N.ferr = e; N.flash = ''; return render(); }
-    const x = { ...N.f, title: N.f.title.trim(), specs: N.f.specs.trim(), serial: N.f.serial.trim(), defect: N.f.defect.trim(), qty: qtyOf(N.f) };
+    const x = { ...N.f, title: N.f.title.trim(), specs: N.f.specs.trim(), serial: N.f.serial.trim(), defect: N.f.defect.trim() || (N.f.condition === 'For Parts' ? 'Sold for parts.' : 'None found.'), cost: String(num(N.f.cost)), resale: String(num(N.f.resale)), qty: qtyOf(N.f) };
     const others = N.items.filter((_, i) => i !== N.editing);
     if (x.serial && (others.some(y => (y.serial || '').trim() === x.serial) || itemsArr().some(i => (i.serial || '').trim() === x.serial && !['sold', 'arch'].includes(i.status)))) { N.ferr = 'This serial / IMEI is already in the queue or in stock.'; return render(); }
     if (N.editing >= 0) { N.items[N.editing] = x; N.flash = 'Updated in the queue'; } else { N.items.push(x); N.flash = `Added ${x.title}${x.qty > 1 ? ' ×' + x.qty : ''}`; }
     N.editing = -1; N.ferr = ''; N.err = '';
     if ((N.pending || []).length) { N.f = N.pending.shift(); N.flash += ' · next device loaded'; N.manual = true; }
     else { N.f = blankForm(x.category); N.desc = ''; N.aiNotes = []; N.aiAt = ''; N.manual = false; }
+    N.step = 'items'; N.val = null;
     render();
     const t = document.getElementById(N.manual ? 'n-title' : 'n-desc'); if (t) t.focus();
   },
@@ -2630,7 +2955,7 @@ const ACT = {
   inEditCancel: () => { const N = S.ui.intake; N.editing = -1; N.f = (N.pending || []).length ? N.pending.shift() : blankForm(N.f.category); N.ferr = ''; render(); },
   cartDel: el => { const N = S.ui.intake; const i = +el.dataset.i; N.items.splice(i, 1); if (N.editing === i) { N.editing = -1; N.f = blankForm(N.f.category); } else if (N.editing > i) N.editing--; render(); },
   inCust: el => { const N = S.ui.intake; N.custMode = el.dataset.v; N.customerId = null; N.err = ''; render(); },
-  inPickCust: el => { const N = S.ui.intake; N.customerId = el.dataset.code; N.custMode = 'existing'; N.custQ = ''; N.err = ''; render(); },
+  inPickCust: el => { const N = S.ui.intake; N.customerId = el.dataset.code; N.custMode = 'existing'; N.err = ''; render(); },
   inCustClear: () => { const N = S.ui.intake; N.customerId = null; N.custMode = 'existing'; N.custQ = ''; render(); },
   inBy: el => { S.ui.intake.by = el.dataset.v; render(); },
   inCancel: async () => { if (await confirmBox({ title: 'Discard this purchase?', body: 'The items and customer details you entered will be cleared.', ok: 'Discard', danger: 1 })) { S.ui.intake = null; clearIntakeDraft(); go('#/dashboard'); } },
@@ -2897,7 +3222,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.genedit) commitGenEdit(el.dataset.code, el.dataset.genedit, el.value);
   if (el.dataset.cfield) { const c = S.customers[el.dataset.code]; const f = el.dataset.cfield; const v = el.value.trim(); if (c && String(c[f] || '') !== v) write(() => ref('customers/' + c.code).update({ [f]: v, updatedAt: nowISO() })).then(() => logAct('CU', 'edited ' + f + ' of', c.code, c.name, '', [], f === 'notes' ? '' : String(c[f] || '—'), f === 'notes' ? '' : v)).catch(() => {}); }
   if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
-  if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
+  if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock', 'offerLow', 'offerFair', 'offerTop'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
   if (el.dataset.pkqty) { setListingQty(S.items[el.dataset.pkqty], el.value); return; }
   if (el.dataset.pkbox) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).package || {}; const v = Math.max(0, num(el.value)); write(() => ref('items/' + code).update({ packet: { package: { ...cur, [el.dataset.pkbox]: v } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebaspect) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).ebayAspects || {}; write(() => ref('items/' + code).update({ packet: { ebayAspects: { ...cur, [el.dataset.ebaspect]: el.value.trim() } }, updatedAt: nowISO() }), code); }

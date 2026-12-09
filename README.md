@@ -220,3 +220,10 @@ Install on iPhone: open the site in **Safari** → **Share** → **Add to Home S
 No setup: the server creates its own Web Push (VAPID) keys in `private/webpush` on first use. Subscriptions live in `pushSubs/` (each person can only see and change their own). Messages are encrypted per RFC 8291 using Node's built-in crypto (`functions/notify.js`, tested against the RFC's example).
 
 **eBay order timing:** sales are booked on the **New York date the buyer paid** (eBay's timestamps are UTC), and the exact paid time is kept on the sale (`soldAt`). Orders are fetched by **last-modified** time, so an order paid after it was created is still caught; orders older than 30 days are ignored.
+
+## New Purchase: step by step
+
+1. **Customer** — search or add one. The panel shows their past buys and a trait (Easy-going, Fair, Tough negotiator, Careful, or New). The trait is worked out from how past deals went, or set by hand per customer.
+2. **Items** — type it like a text and press **Read it**, or pick a category. Part numbers (SK hynix HMA…, Samsung M393…, Micron MTA…, Kingston KSM…) win, then key words, then the AI. Each item gets a category and a kind (e.g. Computer Parts › Server RAM); the kind decides the helper dropdowns, writes the title and tells the pricer what to search.
+3. **What to offer** — the pricer looks up live eBay prices and shows three offers worked out from what you keep after fees: low (70% margin), fair (50%), top (35%). Change the margins in Settings. The customer's trait picks the recommended one. Items can also be taken in at $0.
+4. **Check & buy** — items, a one-tap "how did the deal go" (keeps the customer's trait current), payment, and the Next-buy jar budget, with a warning (not a block) when the buy is bigger than the jar. $0 purchases add the items without a Bookkeeping entry.
