@@ -118,3 +118,10 @@ test('high-value protection: on by default at $150, orders over it ship signed',
   assert.equal(E.needsSignature(200, E.protectionOf({ protection: { threshold: 250 } })), false);
   assert.equal(E.orderTotal([{ price: 70, shipping: 10, qty: 2 }]), 160);
 });
+
+test('pickCondition uses the condition picked at intake when the category allows it', () => {
+  assert.equal(E.pickCondition({}, ['1000', '3000', '7000'], '7000'), 'FOR_PARTS_OR_NOT_WORKING');
+  assert.equal(E.pickCondition({}, ['1000', '3000'], '1500'), 'NEW');
+  assert.equal(E.pickCondition({}, [], '1500'), 'NEW_OTHER');
+  assert.equal(E.pickCondition({}, ['3000'], '2010'), 'USED_EXCELLENT');
+});

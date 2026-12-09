@@ -189,12 +189,23 @@ tr.click{cursor:pointer}
 .bl-t{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.bl-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bl-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;min-width:70px}.bl-n .mut2{font-size:11px}
 .bside{position:sticky;top:16px}
+.bgrade{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.bck{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bck-l{width:120px;flex:none;font-size:13px;color:var(--mut)}
+.bck-o{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.bck-o button{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx2);font-family:inherit;font-size:13px;cursor:pointer}
+.bck-o button.on{border-color:#3DDC97;background:#0F2A1F;color:var(--tx)}.bck-o button.bad.on{border-color:#F2A08A;background:#2A1C14}
+.bgr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media (max-width:1100px){.bgr{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bgr button{display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx2);font-family:inherit;text-align:left;cursor:pointer;min-height:56px}
+.bgr button b{font-size:14px}.bgr button span{font-size:11px;color:var(--mut2);line-height:1.3}.bgr button.on{background:#0F1F18}
 @media (max-width:760px){
   .bsteps{flex-wrap:nowrap;overflow-x:auto;margin:0 0 14px}.bsteps i{flex:0 0 10px}.bstep{flex:none;height:38px;padding:0 12px;font-size:13px}
   .boffers{grid-template-columns:1fr}.bcats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bside{position:static}.bl-n{min-width:0;flex:1 1 30%;align-items:flex-start}
   .boffers .bo-p{font-size:24px}
   .bvals{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .bcart{flex-wrap:wrap}.bcart>span:nth-child(2){flex:1 1 calc(100% - 50px)!important}
+  .bgr{grid-template-columns:repeat(4,minmax(0,1fr))}.bck-l{width:100%}.bgr button span{display:none}.bgr button{min-height:44px;justify-content:center}
 }
 .skel{color:var(--mut2);padding:40px;text-align:center}
 /* phone shell: hidden on computers */
@@ -1183,7 +1194,7 @@ function pItem() {
   </div></header>
   <div class="cols"><div class="col-main">
     <section class="card pad" style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Details</h2><span class="sm mut2">Changes save automatically</span></div>
-      <div class="grid g2 stack">${fSel(it, 'category', 'Category', Object.keys(CATS), { icon: 'grid' })}${fSel(it, 'condition', 'Condition', Object.keys(CONDS), { icon: 'star' })}
+      <div class="grid g3 stack">${fSel(it, 'category', 'Category', Object.keys(CATS), { icon: 'grid' })}${fSel(it, 'grade', 'Grade', Object.keys(GRADES), { icon: 'star', blank: it.condition ? 'Not graded (' + it.condition + ')' : 'Not graded' })}${fSel(it, 'ebayCondition', 'eBay condition', EBAY_CONDS, { icon: 'tag', blank: 'From the grade' })}
       ${fIn(it, 'specs', 'Part number / specs (storage, type, speed, carrier)', { icon: 'chip', ph: 'e.g. HMA84GR7AFR4N-VK DDR4 2933MHz RDIMM · or 128GB Unlocked' })}${fIn(it, 'serial', 'Serial / IMEI', { icon: 'barcode', mono: 1 })}
       ${fSel(it, 'status', 'Status', Object.keys(STATUS).map(k => [k, STATUS[k][0]]), { icon: 'layers' })}${fSel(it, 'bin', 'Storage location', S.settings.bins, { icon: 'pin', blank: 'No location' })}
       ${fSel(it, 'customerId', 'Seller', custOpts, { icon: 'users' })}${fSel(it, 'source', 'Lead source', SOURCES, { icon: 'link' })}
@@ -1462,7 +1473,7 @@ const INTAKE_HINTS = {
   Accessory: 'e.g. apple watch charger + 2 bands, new in box, paid 10',
   Other: 'e.g. what it is, condition, anything wrong with it, what you paid and want to sell it for'
 };
-const blankForm = cat => ({ category: cat || 'Computer Parts', kind: '', attrs: {}, why: '', title: '', autoTitle: '', specs: '', serial: '', condition: 'Good', defect: '', qty: 1, cost: '', resale: '' });
+const blankForm = cat => ({ category: cat || 'Computer Parts', kind: '', attrs: {}, why: '', title: '', autoTitle: '', specs: '', serial: '', condition: 'Good', grade: '', ebayCondition: '', ebayCondTouched: false, checks: {}, autoDefect: '', defect: '', qty: 1, cost: '', resale: '' });
 const newIntake = () => ({ by: S.owner || 'o1', items: [], f: blankForm(), editing: -1, custMode: 'existing', custQ: '', customerId: null, c: { name: '', phone: '', email: '', source: 'Walk-in', trait: 'auto' }, method: 'Cash', date: localISO(), ref: '', confirm: false, step: 'customer', deal: '', val: null, busy: false, err: '', ferr: '', flash: '', desc: '', pending: [], aiNotes: [], aiBusy: false, manual: false });
 // The queue survives a reload or switching pages, in this browser only.
 const INTAKE_KEY = 'ov.intake.v2';
@@ -1534,6 +1545,53 @@ const KIND_FIELDS = {
   Earbuds: [['model', 'Model', ['AirPods Pro 2', 'AirPods Pro', 'AirPods (3rd gen)', 'Galaxy Buds', 'Other']]],
   Headphones: [['model', 'Model', ['AirPods Max', 'Sony WH-1000XM5', 'Sony WH-1000XM4', 'Bose QC45', 'Bose 700', 'Other']]]
 };
+// ── grading: a letter grade (with New / Open box / For parts), the matching eBay condition,
+// and a quick check per kind that suggests the grade and writes the defect line.
+const GRADES = {
+  New: { d: 'Sealed or never used', c: '#5FE6AC', cond: 'Excellent', ebay: '1000' },
+  'Open box': { d: 'Opened, unused, complete', c: '#5FE6AC', cond: 'Excellent', ebay: '1500' },
+  A: { d: 'Like new, no visible wear', c: '#3DDC97', cond: 'Excellent', ebay: '3000' },
+  B: { d: 'Light wear, fully working', c: '#7FD6E8', cond: 'Good', ebay: '3000' },
+  C: { d: 'Heavy wear, fully working', c: '#F2C063', cond: 'Fair', ebay: '3000' },
+  D: { d: 'Works, but damaged or a fault', c: '#F2A08A', cond: 'Fair', ebay: '3000' },
+  'For parts': { d: 'Doesn’t work or locked', c: '#F2A08A', cond: 'For Parts', ebay: '7000' }
+};
+const EBAY_CONDS = [['1000', 'New'], ['1500', 'Open box'], ['2010', 'Excellent – Refurbished'], ['2020', 'Very Good – Refurbished'], ['2030', 'Good – Refurbished'], ['2500', 'Seller refurbished'], ['3000', 'Used'], ['7000', 'For parts or not working']];
+const ebayCondName = id => (EBAY_CONDS.find(x => x[0] === String(id)) || [, ''])[1];
+// Each check: label, then options [text, score, defect words]. Score 0 = perfect, 1 = light, 2 = heavy, 3 = damaged, 4 = for parts.
+const CK = {
+  screen: ['Screen', [['Perfect', 0], ['Light scratches', 1, 'Light scratches on the screen.'], ['Deep scratches', 2, 'Deep scratches on the screen.'], ['Cracked', 3, 'Cracked screen.']]],
+  body: ['Body', [['Like new', 0], ['Light wear', 1, 'Light wear on the body.'], ['Heavy wear / dents', 2, 'Heavy wear and dents on the body.']]],
+  battery: ['Battery', [['90%+', 0], ['80–89%', 1, 'Battery health 80–89%.'], ['Under 80%', 2, 'Battery health under 80%.']]],
+  works: ['Works', [['Fully', 0], ['Has a fault', 3, 'Has a fault (see notes).'], ['No / locked', 4, 'Does not work or is locked.']]],
+  tested: ['Tested', [['Passed', 0, 'Tested and working.'], ['Not tested', 1, 'Not tested.'], ['Failed', 4, 'Failed testing.']]],
+  label: ['Label & contacts', [['Clean', 0], ['Label worn', 1, 'Label worn.'], ['Damaged', 2, 'Label or contacts damaged.']]],
+  power: ['Powers on', [['Boots fully', 0, 'Powers on and boots.'], ['Powers on only', 1, 'Powers on; not fully tested.'], ['No power', 4, 'Does not power on.']]],
+  chassis: ['Chassis', [['Clean', 0], ['Scuffs', 1, 'Scuffs on the chassis.'], ['Dents / missing parts', 2, 'Dents or missing parts on the chassis.']]],
+  looks: ['Looks', [['Like new', 0], ['Light wear', 1, 'Light wear.'], ['Heavy wear', 2, 'Heavy wear.']]],
+  extras: ['Comes with', [['Everything', 0], ['Some extras', 1, 'Some accessories missing.'], ['Item only', 1, 'Item only, no accessories.']]],
+  box: ['Box & tags', [['With box / tags', 0], ['No box', 1, 'No box.']]]
+};
+function gradeChecks(f) {
+  const k = f.kind || '', c = f.category || '';
+  if (/RAM$|^(CPU|Drive|Graphics card|Other part|Server part)$/.test(k)) return ['tested', 'label'];
+  if (k === 'Server' || k === 'Switch / router') return ['power', 'chassis', 'tested'];
+  if (['Smartphone', 'Tablet', 'Smart Watches & Wearables'].includes(c)) return ['screen', 'body', 'battery', 'works'];
+  if (c === 'Laptop') return ['screen', 'body', 'battery', 'works'];
+  if (['Desktop & All-in-One', 'Monitors & Printers', 'TV & Home Theater'].includes(c)) return k === 'Monitor' || k === 'TV' || k === 'All-in-one' ? ['screen', 'body', 'works'] : ['body', 'works'];
+  if (c === 'Console' || c === 'Cameras & Drones' || c === 'Audio') return ['body', 'works', 'extras'];
+  if (['Sneakers & Clothing', 'Watches & Jewelry', 'Collectibles & Cards', 'Toys & LEGO'].includes(c)) return ['looks', 'box'];
+  return ['looks', 'works'];
+}
+// The suggested grade is set by the worst answer; the defect line is the answers that aren't perfect.
+function gradeFromChecks(f) {
+  const ks = gradeChecks(f); const ch = f.checks || {}; let worst = -1; const words = [];
+  for (const k of ks) { const o = (CK[k][1] || [])[ch[k]]; if (!o) continue; worst = Math.max(worst, o[1]); if (o[2]) words.push(o[2]); }
+  if (worst < 0) return null;
+  return { grade: ['A', 'B', 'C', 'D', 'For parts'][worst], defect: words.filter(w => !/^Tested and working|^Powers on and boots/.test(w) || words.length === 1).join(' ') || 'None found.', done: ks.every(k => ch[k] != null) };
+}
+function setGrade(f, g) { const G = GRADES[g]; if (!G) return; f.grade = g; f.condition = G.cond; if (!f.ebayCondTouched) f.ebayCondition = G.ebay; }
+
 // The category tiles: the 8 used most in your stock, then the usual ones. The rest are in a dropdown.
 function topCats(current) {
   const n = {}; for (const i of itemsArr()) n[i.category] = (n[i.category] || 0) + 1;
@@ -1682,6 +1740,7 @@ function applyGuess(f, g, keepTitle) {
   if (g.qty > 1 && qtyOf(f) <= 1) f.qty = g.qty;
   if (g.cost && !num(f.cost)) f.cost = String(g.cost);
   if (g.condition && (!f.condition || f.condition === 'Good')) f.condition = g.condition;
+  if (!f.grade) { const gr = /new in box|sealed/.test(g.plain.toLowerCase()) ? 'New' : g.condition === 'For Parts' ? 'For parts' : g.condition === 'Excellent' ? 'A' : g.condition === 'Fair' ? 'C' : ''; if (gr) setGrade(f, gr); }
   if (g.defect && !f.defect) f.defect = g.defect;
   return f;
 }
@@ -1726,6 +1785,7 @@ function pIntake() {
   const N = S.ui.intake || (S.ui.intake = restoreIntake()); const f = N.f;
   if (!N.step) N.step = N.customerId || N.c.name ? 'items' : 'customer';
   if (!f.attrs) f.attrs = {};
+  if (f.ebayCondition && f.grade && GRADES[f.grade] && String(f.ebayCondition) !== GRADES[f.grade].ebay) f.ebayCondTouched = true;
   if (N.pickCat) { if (f.category !== N.pickCat || !f.kind) { f.category = N.pickCat; f.kind = (KINDS[N.pickCat] || ['Other'])[0]; f.attrs = {}; f.why = ''; f.ebayCat = null; } N.manual = true; N.pickCat = ''; }
   // Dropdowns write the title until the buyer types their own.
   if (f.kind) { const t = buildTitle(f.kind, f.attrs); if (t && (!f.title || f.title === f.autoTitle)) f.title = t; f.autoTitle = t; }
@@ -1776,6 +1836,17 @@ function pIntake() {
     <div class="acts" style="justify-content:flex-end"><button class="btn pri lg" data-act="inStep" data-v="items" ${prof || (N.custMode === 'new' && N.c.name.trim() && N.c.phone.trim()) ? '' : 'disabled'}>Next: items${custName ? ' from ' + esc(first) : ''}</button></div>`;
   };
 
+  // ── grade: quick check (one tap per row) → suggested grade → eBay condition
+  const gradeBlock = () => {
+    const ks = gradeChecks(f); const ch = f.checks || {}; const sug = gradeFromChecks(f);
+    return `<div class="bgrade"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b>Grade it</b><span class="sm mut2">One tap per row. It suggests the grade.</span></div>
+      ${ks.map(k => `<div class="bck"><span class="bck-l">${esc(CK[k][0])}</span><div class="bck-o">${CK[k][1].map(([t, sc], i) => `<button class="${ch[k] === i ? 'on' : ''} ${sc >= 3 ? 'bad' : ''}" data-act="inCheck" data-k="${k}" data-i="${i}">${esc(t)}</button>`).join('')}</div></div>`).join('')}
+      <div class="bgr" role="radiogroup" aria-label="Grade">${Object.entries(GRADES).map(([g, G]) => `<button class="${f.grade === g ? 'on' : ''}" data-act="inGrade" data-v="${esc(g)}" title="${esc(G.d)}" style="${f.grade === g ? `border-color:${G.c};color:${G.c}` : ''}"><b>${esc(g)}</b><span>${esc(G.d)}</span></button>`).join('')}</div>
+      ${sug && f.grade && sug.grade !== f.grade && !['New', 'Open box'].includes(f.grade) ? `<div class="sm" style="color:#F2C063">The checks suggest grade ${esc(sug.grade)}. <button class="btn sm" data-act="inGrade" data-v="${esc(sug.grade)}">Use ${esc(sug.grade)}</button></div>` : ''}
+      <div class="grid g2 stack" style="gap:12px;align-items:end"><div class="fld"><label for="n-ebc">eBay condition</label><select class="sel" id="n-ebc" data-bind="ui.intake.f.ebayCondition"><option value="">Pick a grade first</option>${EBAY_CONDS.map(([id, n]) => `<option value="${id}" ${String(f.ebayCondition) === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        <div class="sm mut2" style="padding-bottom:6px">${/^20/.test(String(f.ebayCondition)) ? 'Refurbished conditions need eBay’s Refurbished Program. If the category doesn’t allow it, publishing uses the closest one it does.' : 'Filled in from the grade. Change it if eBay needs something else.'}</div></div></div>`;
+  };
+
   // ── step 2: items (type it, or pick a category and use the dropdowns)
   const stepItems = () => {
     const shown = !!(f.kind || f.title || N.manual || N.editing >= 0);
@@ -1783,7 +1854,7 @@ function pIntake() {
     const sel = (id, label, bind, opts, val, missing) => `<div class="fld"><label for="${id}" ${missing ? 'style="color:#F2C063"' : ''}>${label}${missing ? ' · pick one' : ''}</label><select class="sel" id="${id}" data-bind="${bind}" ${missing ? 'style="border-color:#F2C063"' : ''}><option value="">Choose…</option>${opts.map(o => `<option ${val === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
     const missing = fields.filter(x => !f.attrs[x.k] && x.k !== 'drives' && x.k !== 'net').map(x => x.label);
     const cart = N.items.length ? `<section class="card pad" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>In this purchase</h2><span class="sm mut2">${units} unit${units === 1 ? '' : 's'} · <span class="mono">${money(total)}</span></span></div>
-      ${N.items.map((x, i) => `<div class="pickrow" style="cursor:default;${N.editing === i ? 'border-color:#3DDC97' : ''}">${catTile(x.category, 30, 9)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${qtyOf(x) > 1 ? qtyOf(x) + ' × ' : ''}${esc(x.title)}</span><span class="sm mut2">${esc(x.kind || x.category)} · ${money(num(x.cost))} each</span></span><span class="mono">${money(num(x.cost) * qtyOf(x))}</span><button class="btn sm" data-act="inEdit" data-i="${i}">Edit</button><button class="btn ic sm" data-act="cartDel" data-i="${i}" aria-label="Remove ${esc(x.title)}">${ic('x', 14)}</button></div>`).join('')}</section>` : '';
+      ${N.items.map((x, i) => `<div class="pickrow bcart" style="cursor:default;${N.editing === i ? 'border-color:#3DDC97' : ''}">${catTile(x.category, 30, 9)}<span style="flex:1;min-width:0"><span style="display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${qtyOf(x) > 1 ? qtyOf(x) + ' × ' : ''}${esc(x.title)}</span><span class="sm mut2">${esc(x.kind || x.category)} · ${money(num(x.cost))} each</span></span><span class="mono">${money(num(x.cost) * qtyOf(x))}</span><button class="btn sm" data-act="inEdit" data-i="${i}">Edit</button><button class="btn ic sm" data-act="cartDel" data-i="${i}" aria-label="Remove ${esc(x.title)}">${ic('x', 14)}</button></div>`).join('')}</section>` : '';
     return `<section class="card pad" style="display:flex;flex-direction:column;gap:16px;${N.flash ? 'box-shadow:0 0 0 1px #2E6B50' : ''}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="font-size:20px">${N.editing >= 0 ? 'Edit item' : N.items.length ? 'Anything else from ' + esc(first) + '?' : 'What are you buying from ' + esc(first) + '?'}</h2>${N.flash ? `<span class="sm" style="color:#5FE6AC">${ic('check', 14, 2.4)} ${esc(N.flash)}</span>` : ''}</div>
       <div class="fld"><label for="n-desc">Type it like a text</label><textarea class="ta" id="n-desc" data-bind="ui.intake.desc" rows="2" placeholder="${esc(INTAKE_HINTS[f.category] || INTAKE_HINTS.Other)}" style="font-size:15px">${esc(N.desc || '')}</textarea>
@@ -1798,8 +1869,8 @@ function pIntake() {
         <div class="grid g3 stack" style="gap:12px">
           ${sel('n-kind', 'Kind', 'ui.intake.f.kind', KINDS[f.category] || ['Other'], f.kind || '', !f.kind)}
           ${fields.map(x => sel('n-a-' + x.k, x.label, 'ui.intake.f.attrs.' + x.k, x.opts, f.attrs[x.k] || '', false)).join('')}
-          <div class="fld"><span class="lb">Condition</span><select class="sel" data-bind="ui.intake.f.condition" aria-label="Condition">${Object.keys(CONDS).map(c => `<option ${f.condition === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
         </div>
+        ${gradeBlock()}
         <div class="fld"><span class="lb">eBay category</span>${f.ebayCat ? `<div class="pickrow" style="cursor:default"><span style="flex:1;min-width:0"><span style="display:block;font-weight:500">${esc(f.ebayCat.name)}</span><span class="sm mut2">${esc(f.ebayCat.path || '')}${f.ebayCat.auto ? ' · picked from the title' : ''}</span></span><button class="btn sm" data-act="inEbayClear">Change</button></div>`
           : `<div style="display:flex;gap:8px;flex-wrap:wrap"><input class="in" style="flex:1 1 220px" data-bind="ui.intake.ecq" value="${esc(N.ecq != null ? N.ecq : f.title)}" placeholder="Search any eBay category, e.g. server memory" aria-label="Search eBay categories"><button class="btn" data-act="inEbaySearch" ${N.ecBusy || !live ? 'disabled' : ''} title="${live ? '' : 'Needs the Vault backend'}">${ic('search', 14)}${N.ecBusy ? 'Searching…' : 'Find on eBay'}</button></div>
           ${(N.ecRes || []).length ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${N.ecRes.map((r, i) => `<button class="pickrow" data-act="inEbayPick" data-i="${i}"><span style="flex:1;min-width:0;text-align:left"><span style="display:block;font-weight:500">${esc(r.name)}</span><span class="sm mut2">${esc(r.path)}</span></span></button>`).join('')}</div>` : N.ecErr ? `<div class="sm" style="color:#F2C063">${esc(N.ecErr)}</div>` : `<div class="sm mut2">${live ? 'Optional. If you skip it, the listing picks one from the title.' : 'Search needs the Vault backend.'}</div>`}`}</div>
@@ -1830,7 +1901,7 @@ function pIntake() {
     const chosen = zero ? 0 : own || (os ? (os.offers.find(o => o.k === pick) || os.offers[1]).each : 0);
     const box = (label, val, note, hi) => `<div class="card pad-s" style="background:${hi ? '#0F2A1F' : 'var(--card2)'};${hi ? 'border-color:#1D4A35' : ''}"><div class="sm mut2">${label}</div><div class="mono" style="font-size:20px;margin-top:4px;${hi ? 'color:#5FE6AC' : ''}">${val}</div><div class="sm mut2" style="margin-top:2px">${note}</div></div>`;
     return `<section class="card pad" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-        <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag">${esc(f.category)} › ${esc(f.kind || 'Other')}</span><span class="tag">${esc(f.condition)}</span>${f.ebayCat ? `<span class="tag" title="${esc(f.ebayCat.path || '')}">eBay: ${esc(f.ebayCat.name)}</span>` : ''}</div>
+        <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag">${esc(f.category)} › ${esc(f.kind || 'Other')}</span><span class="tag">${f.grade ? 'Grade ' + esc(f.grade) : esc(f.condition)}</span>${f.ebayCat ? `<span class="tag" title="${esc(f.ebayCat.path || '')}">eBay: ${esc(f.ebayCat.name)}</span>` : ''}</div>
           <div style="font-size:19px;font-weight:600">${qtyOf(f) > 1 ? qtyOf(f) + ' × ' : ''}${esc(f.title)}</div>${f.why ? `<div class="sm mut2">Why this category: ${esc(f.why)}.</div>` : ''}</div>
         <button class="btn" data-act="inStep" data-v="items">Change item</button></section>
       <section class="card pad" style="display:flex;flex-direction:column;gap:14px">
@@ -1866,7 +1937,7 @@ function pIntake() {
     const prof$ = N.items.reduce((a, x) => a + econ({ ...x, status: 'new' }).margin * qtyOf(x), 0);
     return { main: `<section class="card pad" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${prof ? `<span class="av mono" style="width:40px;height:40px;background:#1C2622;font-size:12px">${esc((custName || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}</span>` : ''}<div style="flex:1;min-width:0"><div style="font-weight:600;font-size:16px">${esc(custName || 'No customer')}</div><div class="sm mut2">${prof ? `${esc(prof.c.code)} · ${prof.buys.length} past buy${prof.buys.length === 1 ? '' : 's'} · ${money0(prof.total)}` : 'New customer'}</div></div>${traitChip(trait)}<button class="btn sm" data-act="inStep" data-v="customer">Change</button></section>
       <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Items</h2><button class="btn sm" data-act="inStep" data-v="items">Edit items</button></div>
-        ${N.items.map(x => { const e = econ({ ...x, status: 'new' }); return `<div class="bline">${catTile(x.category, 30, 9)}<div class="bl-t"><b>${qtyOf(x) > 1 ? qtyOf(x) + ' × ' : ''}${esc(x.title)}</b><span class="sm mut2">${esc(x.kind || x.category)} · ${esc(x.condition)}</span></div><div class="bl-n"><span class="mut2">Paid</span><span class="mono">${money(num(x.cost))}</span></div><div class="bl-n"><span class="mut2">Sell</span><span class="mono">${money0(num(x.resale))}</span></div><div class="bl-n"><span class="mut2">Profit</span><span class="mono" style="color:${e.margin >= 0 ? '#5FE6AC' : '#F2A08A'}">${money0(e.margin * qtyOf(x))}</span></div></div>`; }).join('')}
+        ${N.items.map(x => { const e = econ({ ...x, status: 'new' }); return `<div class="bline">${catTile(x.category, 30, 9)}<div class="bl-t"><b>${qtyOf(x) > 1 ? qtyOf(x) + ' × ' : ''}${esc(x.title)}</b><span class="sm mut2">${esc(x.kind || x.category)} · ${x.grade ? 'Grade ' + esc(x.grade) : esc(x.condition)}${x.ebayCondition ? ' · eBay: ' + esc(ebayCondName(x.ebayCondition)) : ''}</span></div><div class="bl-n"><span class="mut2">Paid</span><span class="mono">${money(num(x.cost))}</span></div><div class="bl-n"><span class="mut2">Sell</span><span class="mono">${money0(num(x.resale))}</span></div><div class="bl-n"><span class="mut2">Profit</span><span class="mono" style="color:${e.margin >= 0 ? '#5FE6AC' : '#F2A08A'}">${money0(e.margin * qtyOf(x))}</span></div></div>`; }).join('')}
         <div style="display:flex;justify-content:space-between;font-weight:600;padding-top:6px"><span>${units} unit${units === 1 ? '' : 's'}</span><span class="mono">${money(total)}</span></div></section>
       <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>How did the deal go?</h2>
         <div class="grid g2 stack" style="gap:8px">${Object.entries(DEALS).map(([k, [l]]) => `<button class="pickrow ${N.deal === k ? 'on' : ''}" data-act="inDeal" data-v="${k}" style="min-height:48px">${esc(l)}</button>`).join('')}</div>
@@ -2445,6 +2516,7 @@ async function commitItemField(code, f, raw) {
   if (String(old ?? '') === String(v)) { delete (S.ui.edit[code] || {})[f]; return; }
   if (f === 'title' && !v) { toast('The title can’t be empty.', 'err'); delete (S.ui.edit[code] || {})[f]; render(); return; }
   const patch = fieldPatch(f, v);
+  if (f === 'grade' && GRADES[v]) { patch.condition = GRADES[v].cond; if (!it.ebayCondition || it.ebayCondition === (GRADES[it.grade] || {}).ebay) patch.ebayCondition = GRADES[v].ebay; }
   patch.updatedAt = nowISO(); patch.updatedBy = S.owner;
   try {
     await write(() => ref('items/' + code).update(patch), it.code);
@@ -2737,7 +2809,7 @@ async function completeIntake() {
       const q = Math.round(num(x.qty) || 1);
       for (let k = 0; k < q; k++) {
         const vr = await nextCode('VR'); codes.push(vr); total += num(x.cost);
-        await write(() => ref('items/' + vr).set({ code: vr, title: x.title.trim(), category: x.category, kind: x.kind || '', specs: x.specs.trim(), serial: x.serial.trim(), condition: x.condition, defect: x.defect.trim(), cost: num(x.cost), resale: num(x.resale), status: 'new', bin: '', source: newCust ? N.c.source : ((S.customers[cu] || {}).source || ''), customerId: cu, purchaseId: pu, acquired: N.date, confidence: 70, notes: '', by: N.by, createdAt: nowISO(), packet: { title: '', price: 0, description: '', photos: [], ...(x.ebayCat && x.ebayCat.id ? { ebayCategoryId: String(x.ebayCat.id), ebayCategoryName: x.ebayCat.name || '' } : {}) } }), vr);
+        await write(() => ref('items/' + vr).set({ code: vr, title: x.title.trim(), category: x.category, kind: x.kind || '', grade: x.grade || '', ebayCondition: x.ebayCondition || '', checks: x.checks || {}, specs: x.specs.trim(), serial: x.serial.trim(), condition: x.condition, defect: x.defect.trim(), cost: num(x.cost), resale: num(x.resale), status: 'new', bin: '', source: newCust ? N.c.source : ((S.customers[cu] || {}).source || ''), customerId: cu, purchaseId: pu, acquired: N.date, confidence: 70, notes: '', by: N.by, createdAt: nowISO(), packet: { title: '', price: 0, description: '', photos: [], ...(x.ebayCat && x.ebayCat.id ? { ebayCategoryId: String(x.ebayCat.id), ebayCategoryName: x.ebayCat.name || '' } : {}) } }), vr);
       }
     }
     total = +total.toFixed(2);
@@ -2994,6 +3066,10 @@ const ACT = {
     if ((v === 'items' || v === 'check') && !N.customerId) { if (N.custMode !== 'new' || !N.c.name.trim() || !N.c.phone.trim()) { N.step = 'customer'; N.err = 'Pick a customer first, or add a new one with a name and phone.'; return render(); } }
     if (v === 'check' && !N.items.length) { N.step = 'items'; N.ferr = 'Add at least one item first.'; return render(); }
     N.step = v; render(); window.scrollTo(0, 0); },
+  inCheck: el => { const f = S.ui.intake.f; f.checks = { ...(f.checks || {}), [el.dataset.k]: +el.dataset.i };
+    const g = gradeFromChecks(f); if (g) { if (!['New', 'Open box'].includes(f.grade) || g.grade === 'For parts') setGrade(f, g.grade); if (!f.defect || f.defect === f.autoDefect) f.defect = f.autoDefect = g.defect; }
+    S.ui.intake.ferr = ''; render(); },
+  inGrade: el => { setGrade(S.ui.intake.f, el.dataset.v); S.ui.intake.ferr = ''; render(); },
   inDeal: el => { S.ui.intake.deal = el.dataset.v; render(); },
   inRead: async () => {
     const N = S.ui.intake; const text = String(N.desc || '').trim(); if (!text) { N.ferr = 'Type what it is first, or pick a category.'; return render(); }
@@ -3013,6 +3089,7 @@ const ACT = {
   inEbayPick: el => { const N = S.ui.intake; const r = (N.ecRes || [])[+el.dataset.i]; if (r) { N.f.ebayCat = { id: r.id, name: r.name, path: r.path }; N.ecRes = []; N.ecq = null; } render(); },
   inEbayClear: () => { const N = S.ui.intake; N.f.ebayCat = null; N.ecRes = []; N.ecq = null; render(); },
   inValue: () => { const N = S.ui.intake; if (!N.f.title.trim()) { N.ferr = 'Pick or type what it is first.'; return render(); }
+    if (!N.f.grade) { N.ferr = 'Pick a grade (tap the checks, or a grade).'; return render(); }
     if (S.mode === 'firebase' && S.fb && !N.f.ebayCat) { const f = N.f; S.fb.call('ebayCategorySearch', { query: N.f.title }).then(r => { const c = (r.categories || [])[0]; if (c && !f.ebayCat) { f.ebayCat = { id: c.id, name: c.name, path: c.path, auto: true }; render(); } }).catch(() => {}); }
     N.ferr = ''; N.val = { resale: num(N.f.resale) ? String(N.f.resale) : '', autoResale: '', own: String(N.f.cost).trim() !== '' && (N.editing >= 0 || num(N.f.cost) > 0) ? String(N.f.cost) : '', pick: '' }; N.step = 'value'; render(); window.scrollTo(0, 0);
     if (S.mode === 'firebase' && S.fb) ACT.inValLookup(); },

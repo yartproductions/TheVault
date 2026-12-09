@@ -34,8 +34,13 @@ const CONDITION_PREFS = {
   'Used – Fair': ['3010', '6000', '5000', '3000', '4000', '2500'],
   'For Parts': ['7000']
 };
-function pickCondition(gen, allowedIds) {
+// preferred: the eBay condition chosen at intake (from the grade). Used when the category allows it.
+function pickCondition(gen, allowedIds, preferred) {
   const allowed = (allowedIds || []).map(String).filter(id => CONDITION_ENUM[id]);
+  const pref = String(preferred || '');
+  if (pref && CONDITION_ENUM[pref] && (!allowed.length || allowed.includes(pref))) return CONDITION_ENUM[pref];
+  if (pref === '7000' && !allowed.includes('7000') && allowed.length) gen = { ...(gen || {}), grade: 'For Parts' };
+  else if (/^(1000|1500)$/.test(pref)) gen = { ...(gen || {}), grade: 'New' };
   const code = String(((gen || {}).ebay || {}).ebay_condition_code || '3000');
   if (!allowed.length) return conditionFor(gen);
   const grade = (gen && gen.grade) || (code === '1000' ? 'New' : code === '7000' ? 'For Parts' : 'Used – Good');

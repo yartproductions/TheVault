@@ -1530,7 +1530,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
 
   const pictures = await ebayPictures(itemRef, packet);
   const allowedConditions = await ebayAllowedConditions(d.category.id);
-  const condition = ebaysell.pickCondition(gen, allowedConditions);
+  const condition = ebaysell.pickCondition(gen, allowedConditions, item.ebayCondition);
   const itemBody = ebaysell.inventoryItem({ gen, quantity: inStock.length, photos: pictures, aspects: d.aspects, packageInfo: packet.package || null, condition });
   try {
     await ebaySell('PUT', `/sell/inventory/v1/inventory_item/${encodeURIComponent(eSku)}`, itemBody);
