@@ -189,6 +189,25 @@ tr.click{cursor:pointer}
 .bl-t{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}.bl-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bl-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;min-width:70px}.bl-n .mut2{font-size:11px}
 .bside{position:sticky;top:16px}
+/* dashboard */
+.dpay{display:flex;flex-direction:column;gap:10px;padding:16px 18px;margin-bottom:18px}
+.dpay-h b{font-size:22px;margin-left:4px}
+.dpay-bar{display:flex;gap:6px}.dpay-bar span{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dpay-bar i{display:block;height:8px;border-radius:4px;background:#24302B;position:relative}
+.dpay-bar span{position:relative}.dpay-bar span::before{content:'';height:8px;border-radius:4px;background:#24302B;position:absolute;left:0;right:0;top:0}
+.dpay-bar i{position:relative;z-index:1}.dpay-bar em{font-style:normal;font-size:11.5px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtodo-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dtodo{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
+.dtodo:nth-child(even){border-left:1px solid var(--line)}.dtodo:hover{background:#121A17}
+.dt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dt-t b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-t span{font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-n{font-size:15px}
+.dstats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important}
+.dstat{display:flex;flex-direction:column;gap:4px;padding:14px}.dstat b{font-size:22px;font-weight:500}
+.dspark{display:flex;align-items:flex-end;gap:3px;height:18px}.dspark i{flex:1;border-radius:2px}
+.dpipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dpipe a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0;border-radius:10px;background:var(--card2);color:inherit;text-decoration:none}
+.dpipe b{font-size:19px;font-weight:500}.dpipe span{font-size:11.5px;color:var(--mut2)}
+.drecent{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}.drecent:hover{background:#121A17}
 .bgrade{display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
 .bck{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bck-l{width:120px;flex:none;font-size:13px;color:var(--mut)}
 .bck-o{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
@@ -204,6 +223,9 @@ tr.click{cursor:pointer}
   .bside{position:static}.bl-n{min-width:0;flex:1 1 30%;align-items:flex-start}
   .boffers .bo-p{font-size:24px}
   .bvals{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .dhead-acts{display:none}.dtodo-g{grid-template-columns:minmax(0,1fr)}.dtodo:nth-child(even){border-left:0}.dtodo{padding:12px 14px}
+  .dpay{padding:14px;margin-bottom:14px}.dpay-bar em{font-size:10.5px}.drecent.dmore{display:none}.drecent{padding:11px 14px}.drecent .chip{display:none}
+  .dstat{padding:12px}.dstat b{font-size:20px}
   .bcart{flex-wrap:wrap}.bcart>span:nth-child(2){flex:1 1 calc(100% - 50px)!important}
   .bgr{grid-template-columns:repeat(4,minmax(0,1fr))}.bck-l{width:100%}.bgr button span{display:none}.bgr button{min-height:44px;justify-content:center}
 }
@@ -1044,36 +1066,64 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
 function deviceName() { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows PC' : 'Browser'; }
 
 function dashMoneyStrip() {
-  const st = moneyState(), d = moneyDeadlines()[0];
-  return `<section class="card pad" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between"><a href="#/money" style="display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none"><span class="sm mut">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="mono" style="font-size:20px;color:${st.locked ? '#F2C063' : '#5FE6AC'}">${st.locked ? money0(st.short.gap) + ' to go · ' + esc(st.short.name) : money0(st.withdrawable)}</span></a>${d ? `<a href="#/money" style="display:flex;flex-direction:column;gap:4px;color:inherit;text-decoration:none;text-align:right"><span class="sm mut">Next deadline · ${daysTo(d.date)} days</span><span style="font-weight:600">${esc(d.title)}</span></a>` : ''}</section>`;
+  const st = moneyState();
+  const parts = [['tax', 'Tax'], ['run', 'Costs'], ['float', 'eBay float'], ['acq', 'Next buy']].map(([k, l]) => { const b = st.buckets.find(x => x.key === k) || { have: 0, need: 0 }; return { l, pct: b.need > 0 ? Math.min(100, b.have / b.need * 100) : (k === 'acq' ? 0 : 100), full: b.need > 0 ? b.have >= b.need - 0.005 : k !== 'acq', have: b.have, need: b.need, w: k === 'run' ? 0.5 : k === 'tax' ? 1 : 1.6 }; });
+  const short = parts.find(p => !p.full);
+  return `<a href="#/money" class="card dpay" style="color:inherit;text-decoration:none">
+    <div class="dpay-h"><span class="mut" style="font-size:14px">${st.locked ? 'Payouts in' : 'Withdrawable'}</span> <b class="mono" style="color:${st.locked ? '#F2C063' : '#5FE6AC'}">${money0(st.locked ? st.short.gap : st.withdrawable)}</b></div>
+    <div class="dpay-bar" role="img" aria-label="${parts.map(p => `${p.l} ${p.full ? 'full' : Math.round(p.pct) + '%'}`).join(', ')}">${parts.map(p => `<span style="flex:${p.w}"><i style="width:${p.pct}%;background:${p.full ? '#3DDC97' : '#F2C063'}"></i><em>${p.l}${p.full ? ' ✓' : ''}</em></span>`).join('')}</div>
+    <div class="sm mut2">${st.locked ? (short ? (short.need ? `${esc(short.l)} jar ${money0(short.have)} of ${money0(short.need)}` : `Set the ${esc(short.l.toLowerCase())} budget on the Money page`) : '') : `${money0(st.withdrawable / moneyPeople().length)} each if paid out`}</div></a>`;
 }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────
+// To-do first: what needs doing today, then compact numbers, pipeline and recent intakes.
 function pDashboard() {
-  const all = itemsArr(); const stock = all.filter(i => STOCK.includes(i.status));
+  const all = itemsArr(); const stock = all.filter(i => STOCK.includes(i.status)); const top = stock.filter(i => !groupParent(i));
   const cnt = s => all.filter(i => i.status === s).length;
   const unsold = stock.reduce((a, i) => a + econ(i).margin, 0);
+  const noCost = stock.filter(i => !(num(i.cost) > 0)).length;
+  const stale = top.filter(i => daysSince(i.acquired) >= 45).length;
   const month = localISO().slice(0, 7); const txs = Object.values(S.txs).filter(t => (t.date || '').startsWith(month));
   const out = txs.filter(t => num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
   const inn = txs.filter(t => num(t.amount) > 0).reduce((a, t) => a + num(t.amount), 0);
-  const kpi = (l, v, sub, icon, c, b) => `<div class="card kpi"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mut" style="font-size:13px">${l}</span><span class="cat" style="width:34px;height:34px;background:${b};color:${c}">${ic(icon, 17)}</span></div><div class="v mono">${v}</div><div class="sm mut2">${sub}</div></div>`;
-  const pipe = [['new', '#8EC3FF'], ['proc', '#F2C063'], ['prep', '#3DDC97'], ['list', '#6B7080']];
-  const tot = pipe.reduce((a, [s]) => a + cnt(s), 0);
-  const recent = all.slice().sort(byNewest).slice(0, 6);
-  const since = localISO(new Date(Date.now() - 30 * 864e5));
-  const lead = SOURCES.map(s => [s, all.filter(i => i.source === s && (i.acquired || '') >= since).length]); const lmax = Math.max(1, ...lead.map(l => l[1]));
+  const days = Array.from({ length: 7 }, (_, k) => localISO(new Date(Date.now() - (6 - k) * 864e5)));
+  const perDay = days.map(d => Object.values(S.txs).filter(t => t.category === 'Sales' && t.date === d).reduce((a, t) => a + num(t.amount), 0));
+  const week = perDay.reduce((a, v) => a + v, 0); const dmax = Math.max(1, ...perDay);
+  const dl = moneyDeadlines()[0];
   const h = new Date().getHours(); const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const todo = [
+    cnt('new') && ['#/inventory', 'new', 'Photograph & list', 'New items waiting', cnt('new'), '#8EC3FF', '#13243A', 'photo'],
+    cnt('proc') && ['#/inventory', 'proc', 'Finish processing', 'Started but not prepared', cnt('proc'), '#F2C063', '#2B2312', 'edit'],
+    cnt('prep') && ['#/inventory', 'prep', 'Ready to list', 'Prepared, waiting for a listing', cnt('prep'), '#5FE6AC', '#0F2A1F', 'tag'],
+    stale && ['#/market', '', 'In stock 45+ days', 'Check the price on the Market page', stale, '#F2C063', '#2B2312', 'trend'],
+    noCost && ['#/inventory', '', 'Missing buy prices', 'Profit looks higher than it is', noCost, '#F2A08A', '#2A1C14', 'warn'],
+    dl && ['#/money', '', dl.title, `${fmtShort(dl.date)} · ${esc(dl.what.split('.')[0])}`, `${daysTo(dl.date)} days`, '#CDB4F5', '#231A2E', 'book']
+  ].filter(Boolean);
+  const todoRow = ([href, tab, t, sub, n, c, b, icon]) => `<a class="dtodo" href="${href}" ${tab ? `data-act="invTab" data-tab="${tab}"` : ''}><span class="cat" style="width:36px;height:36px;background:${b};color:${c}">${ic(icon, 16)}</span><span class="dt-t"><b>${esc(t)}</b><span>${sub}</span></span><span class="mono dt-n" style="${typeof n === 'string' ? `color:${c};font-size:13px` : ''}">${n}</span></a>`;
+  const stat = (l, v, sub, subColor, extra = '') => `<div class="card dstat"><span class="mut2" style="font-size:12px">${l}</span><b class="mono">${v}</b>${extra}<span style="font-size:12px;color:${subColor || 'var(--mut2)'}">${sub}</span></div>`;
+  const spark = `<div class="dspark" aria-hidden="true">${perDay.map((v, k) => `<i style="height:${Math.max(8, v / dmax * 100)}%;background:${k === 6 ? '#3DDC97' : v ? '#2E6B50' : '#24302B'}"></i>`).join('')}</div>`;
+  const pipe = [['new', 'New', '#8EC3FF'], ['proc', 'Processing', '#F2C063'], ['prep', 'Prepared', '#5FE6AC'], ['list', 'Listed', '#C9D4CF']];
+  const tot = pipe.reduce((a, [s]) => a + cnt(s), 0);
+  const recent = all.slice().sort(byNewest).slice(0, 5);
   return head(new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), `${greet}, ${esc(ownerName(S.owner))}`,
-    `<button class="btn" data-act="backup">${ic('down', 16)}Backup</button><a class="btn pri" href="#/intake">${ic('plus', 16, 2.2)}New Intake</a>`) + dashMoneyStrip() +
-    `<section class="grid g-auto">${kpi('Total inventory', stock.length, 'units in stock or listed', 'box', '#8EC3FF', '#13243A')}${kpi('Ready to list', cnt('prep'), 'prepared, waiting for a listing', 'tag', '#5FE6AC', '#0F2A1F')}${kpi('Est. unsold profit', money0(unsold), 'after fees, shipping &amp; risk', 'trend', '#CDB4F5', '#231A2E')}${kpi('Net this month', money0(inn + out), `${money0(inn)} in · ${money0(-out)} out`, 'wallet', '#F2C063', '#2B2312')}</section>
-    <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between"><h2>Pipeline</h2><span class="sm mut2">intake → listed</span></div>
-      <div style="display:flex;height:12px;border-radius:999px;overflow:hidden;gap:3px;background:#1A2220">${tot ? pipe.map(([s, c]) => cnt(s) ? `<div style="flex:${cnt(s)};background:${c}"></div>` : '').join('') : ''}</div>
-      <div class="grid g-auto" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${pipe.map(([s]) => `<a href="#/inventory" data-act="invTab" data-tab="${s}" style="display:flex;align-items:center;gap:10px;color:inherit">${chip(s)}<span class="mono">${cnt(s)}</span></a>`).join('')}</div></section>
-    <div class="cols"><section class="card col-main" style="gap:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px"><h2>Recent intakes</h2><a href="#/inventory" class="sm">View all</a></div>
-      ${recent.length ? `<div class="tblwrap"><table><thead><tr><th>Item</th><th>Customer</th><th>Bought</th><th>Status</th></tr></thead><tbody>${recent.map(i => `<tr class="click" data-act="open" data-code="${esc(i.code)}"><td><div class="cell-item">${catTile(i.category, 34, 9)}<div><div style="font-weight:500">${esc(i.title)}</div><div class="mono sm mut2" style="margin-top:3px">${esc(i.code)}</div></div></div></td><td>${esc(custName(i.customerId))}</td><td class="mono">${money0(i.cost)}</td><td>${chip(i.status)}</td></tr>`).join('')}</tbody></table></div>` : emptyState('No items yet. Start with your first intake.', '<a class="btn pri" href="#/intake">New Intake</a>')}</section>
-      <div class="col-side"><section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2 style="margin-bottom:4px">Quick actions</h2>
-        <a class="btn" style="height:48px;justify-content:space-between" href="#/intake">New intake${ic('right', 16)}</a><a class="btn" style="height:48px;justify-content:space-between" href="#/sell">Record a sale${ic('right', 16)}</a><button class="btn" style="height:48px;justify-content:space-between" data-act="txNew">Log transaction${ic('right', 16)}</button></section>
-        <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Lead sources · 30 days</h2>${lead.map(([s, n]) => `<div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="mut" style="width:110px">${s}</span><div class="bar"><div style="width:${n / lmax * 100}%"></div></div><span class="mono" style="width:24px;text-align:right">${n}</span></div>`).join('')}</section></div></div>`;
+    `<span class="dhead-acts"><button class="btn" data-act="backup">${ic('down', 16)}Backup</button><a class="btn pri" href="#/intake">${ic('plus', 16, 2.2)}New Intake</a></span>`) +
+    dashMoneyStrip() +
+    `<div class="cols">
+      <section class="card col-main dtodos" style="gap:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px 8px"><h2>To do</h2><span class="sm mut2">${todo.length ? todo.length + ' thing' + (todo.length === 1 ? '' : 's') : 'All clear'}</span></div>
+        <div class="dtodo-g">${todo.map(todoRow).join('') || '<div class="sm mut2" style="padding:14px 18px">Nothing waiting. Nice.</div>'}</div></section>
+      <section class="col-side dstats">
+        ${stat('In stock', stock.length, `${cnt('list')} listed`)}
+        ${stat('Net this month', money0(inn + out), `${money0(inn)} in · ${money0(-out)} out`, '', '')}
+        ${stat('Unsold profit', unsold >= 10000 ? '$' + (unsold / 1000).toFixed(1) + 'k' : money0(unsold), noCost ? `${noCost} have no cost` : 'after fees & risk', noCost ? '#F2C063' : '')}
+        ${stat('Sold this week', money0(week), 'last 7 days', '', spark)}
+      </section></div>
+    <div class="cols">
+      <section class="card pad col-side" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between"><h2>Pipeline</h2><span class="sm mut2">intake → listed</span></div>
+        <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;gap:3px;background:#1A2220">${tot ? pipe.map(([s, , c]) => cnt(s) ? `<div style="flex:${cnt(s)};background:${c}"></div>` : '').join('') : ''}</div>
+        <div class="dpipe">${pipe.map(([s, l, c]) => `<a href="#/inventory" data-act="invTab" data-tab="${s}"><b class="mono" style="color:${c}">${cnt(s)}</b><span>${l}</span></a>`).join('')}</div></section>
+      <section class="card col-main" style="gap:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px 8px"><h2>Recent intakes</h2><a href="#/inventory" class="sm">View all</a></div>
+        ${recent.length ? recent.map((i, k) => `<a class="drecent ${k >= 3 ? 'dmore' : ''}" href="#/item/${encodeURIComponent(i.code)}">${catTile(i.category, 32, 9)}<span class="dt-t"><b>${esc(i.title)}</b><span class="mono">${esc(i.code)}${num(i.cost) > 0 ? ' · ' + money0(i.cost) : ''}</span></span>${chip(i.status)}</a>`).join('') : emptyState('Nothing bought yet.', '<a class="btn pri" href="#/intake">New Intake</a>')}</section>
+    </div>`;
 }
 const emptyState = (msg, btn = '') => `<div class="empty">${ic('box', 28, 1.4)}<div>${msg}</div>${btn}</div>`;
 const custName = id => (id && S.customers[id] && S.customers[id].name) || 'Walk-in';
