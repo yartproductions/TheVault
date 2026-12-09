@@ -1,7 +1,7 @@
 // Buying flow helper: the buyer's plain-English description → clean device records for the intake queue.
 // Pure helpers (no network), tested in intake.test.js. The model call lives in index.js (intakeAssist).
 
-const CATEGORIES = ['Smartphone', 'Laptop', 'Tablet', 'Console', 'Audio', 'Computer Parts', 'Servers & Networking', 'Accessory', 'Other'];
+const CATEGORIES = ['Smartphone', 'Laptop', 'Tablet', 'Console', 'Audio', 'Computer Parts', 'Servers & Networking', 'Desktop & All-in-One', 'Monitors & Printers', 'TV & Home Theater', 'Cameras & Drones', 'Smart Watches & Wearables', 'Smart Home', 'Tools & Equipment', 'Musical Instruments', 'Collectibles & Cards', 'Sneakers & Clothing', 'Watches & Jewelry', 'Toys & LEGO', 'Home Appliances', 'Sporting Goods', 'Car Electronics & Parts', 'Books, Movies & Music', 'Accessory', 'Other'];
 const CONDITIONS = ['Excellent', 'Good', 'Fair', 'For Parts'];
 
 const SYSTEM = `You help a used-electronics buyer log what they just bought. They type a quick, messy note; you turn it into clean records.

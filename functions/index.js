@@ -1094,6 +1094,23 @@ exports.ebayMarketLookup = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 },
   };
 }));
 
+// Search eBay's whole category tree (any category, not just the Vault's groups). Used at intake so the
+// listing goes in the right eBay category; the pick is saved on the item as packet.ebayCategoryId.
+exports.ebayCategorySearch = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 30 }, logged('ebayCategorySearch', async request => {
+  await memberFor(request);
+  const query = String((request.data || {}).query || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  if (query.length < 3) throw new HttpsError('invalid-argument', 'Type a few words to search eBay categories.');
+  const token = await ebayToken();
+  const r = await fetch(`https://api.ebay.com/commerce/taxonomy/v1/category_tree/0/get_category_suggestions?q=${encodeURIComponent(query)}`, { headers: { Authorization: `Bearer ${token}` } });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw new HttpsError('unavailable', 'eBay didn’t answer the category search. Try again.');
+  const categories = (json.categorySuggestions || []).slice(0, 8).map(sg => {
+    const ancestors = (sg.categoryTreeNodeAncestors || []).slice().sort((a, b) => (a.categoryTreeNodeLevel || 0) - (b.categoryTreeNodeLevel || 0)).map(a => a.categoryName).filter(Boolean);
+    return { id: String(sg.category && sg.category.categoryId || ''), name: String(sg.category && sg.category.categoryName || ''), path: ancestors.join(' › ') };
+  }).filter(c => c.id && c.name);
+  return { query, categories };
+}));
+
 // Fix how a model is matched on eBay (choose eBay's Model / Storage / Network), or go back to automatic.
 exports.ebayMarketMatch = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, logged('ebayMarketMatch', async request => {
   await memberFor(request);

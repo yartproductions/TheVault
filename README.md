@@ -227,3 +227,9 @@ No setup: the server creates its own Web Push (VAPID) keys in `private/webpush` 
 2. **Items** — type it like a text and press **Read it**, or pick a category. Part numbers (SK hynix HMA…, Samsung M393…, Micron MTA…, Kingston KSM…) win, then key words, then the AI. Each item gets a category and a kind (e.g. Computer Parts › Server RAM); the kind decides the helper dropdowns, writes the title and tells the pricer what to search.
 3. **What to offer** — the pricer looks up live eBay prices and shows three offers worked out from what you keep after fees: low (70% margin), fair (50%), top (35%). Change the margins in Settings. The customer's trait picks the recommended one. Items can also be taken in at $0.
 4. **Check & buy** — items, a one-tap "how did the deal go" (keeps the customer's trait current), payment, and the Next-buy jar budget, with a warning (not a block) when the buy is bigger than the jar. $0 purchases add the items without a Bookkeeping entry.
+
+### Categories
+
+25 Vault categories, laid out like eBay's main sections (Computer Parts, Servers & Networking, Smartphone, Laptop, Desktop & All-in-One, Monitors & Printers, TV & Home Theater, Cameras & Drones, Smart Watches & Wearables, Smart Home, Tools & Equipment, Musical Instruments, Collectibles & Cards, Sneakers & Clothing, Watches & Jewelry, Toys & LEGO, Home Appliances, Sporting Goods, Car Electronics & Parts, Books, Movies & Music, …), each with kinds. Intake shows the 8 you use most as tiles and the rest in a dropdown.
+
+For the listing, any of eBay's own categories can be picked: **Find on eBay** searches eBay's whole category tree (`ebayCategorySearch`), and the pick is saved on the item as `packet.ebayCategoryId`, which publishing already uses. If none is picked, one is suggested from the title. Deploy functions for the search: `firebase deploy --only functions:ebayCategorySearch`.
