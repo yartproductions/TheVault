@@ -233,6 +233,14 @@ tr.click{cursor:pointer}
 @media (max-width:1100px){.adside{grid-template-columns:minmax(0,1fr)}}
 .adedit-r{display:flex;flex-wrap:wrap;gap:10px}.adedit-r>.fld{flex:1 1 120px}
 @media (max-width:760px){.adboard{grid-template-columns:minmax(0,1fr)}.adtabs{display:flex}.adtabs button{flex:1}.adcol.off{display:none}.adcol{padding:8px;background:none;border:0}.adcol-h{display:none}.adstarter{flex-direction:column;align-items:stretch}.adadd-r .btn{width:100%}.adfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adfilter button{flex:0 0 auto}}
+.ordbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ordwait{display:flex;align-items:center;gap:8px}.ordwait .in{width:72px;height:36px}
+.ordquick{display:flex;gap:8px;flex-wrap:wrap}
+.ordrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);cursor:pointer}.ordrow:first-child{border-top:0}.ordrow.on{background:#0F1F18}.ordrow.dim{cursor:default}.ordrow.dim .ord-main b{color:var(--mut)}
+.ordrow input{width:18px;height:18px;accent-color:#3DDC97;flex:none}
+.ord-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ord-main b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ord-main .mono{font-size:12px;color:var(--mut2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}.ord-em{color:#5FE6AC}.ord-cor{color:#F2A08A}.ord-amb{color:#F2C063}
+.ordfab{display:none}@media (max-width:760px){.ordfab{display:flex;position:fixed;left:14px;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;gap:10px;align-items:center;padding:10px 10px 10px 16px;border-radius:16px;background:#121816;border:1px solid #2E6B50;box-shadow:0 10px 30px #000c}.ordfab span{flex:1;font-size:13px;color:var(--mut)}.ordfab .btn{height:44px}.main:has(.ordfab){padding-bottom:calc(170px + env(safe-area-inset-bottom))}}
+.ordmsg{display:flex;flex-direction:column;gap:10px}.ordprev{padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;line-height:1.55;display:flex;flex-direction:column;gap:6px}
 .dtodo{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .dtodo:nth-child(even){border-left:1px solid var(--line)}.dtodo:hover{background:#121A17}
 .dt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dt-t b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-t span{font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -886,7 +894,7 @@ function lockScreen() {
 }
 
 // ── shell ─────────────────────────────────────────────────────────
-const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
+const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
 /* Phone "More" tab: the rest of the sidebar as big rows. */
 function pMore(member) {
@@ -904,7 +912,7 @@ function shell() {
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? '#13243A' : OWNER_COLORS[o][0]};color:${member ? '#8EC3FF' : OWNER_COLORS[o][1]}">${member ? esc(ownerName(o)[0].toUpperCase()) : o === 'o1' ? 1 : 2}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
-  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
+  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
@@ -2526,6 +2534,90 @@ async function adCreate(doc) {
   return full;
 }
 
+// ── eBay orders: see recent orders, ask happy buyers for feedback ─
+/* Orders come from eBay through the ebayRecentOrders function (nothing is stored in the Vault except which
+   orders were already asked, in reviewAsks). eBay lets a seller politely ask for feedback; it doesn't allow
+   asking only for positive feedback or giving anything in return, so the default message does neither. */
+const REVIEW_TEXT = 'Hi {name}, thanks for buying {item} from us! We hope it arrived safely and works great. If everything went well, we’d really appreciate it if you left us feedback on eBay. It helps a small shop like ours a lot. If anything isn’t right, just message us here and we’ll sort it out. Thanks again! Obsidian Gadget';
+const SAMPLE_ORDERS = () => { const d = n => new Date(Date.now() - n * 864e5).toISOString(); return [
+  { orderId: '01-00001-00001', created: d(1), buyer: 'sample_buyer1', name: 'Alex', items: [{ title: 'Apple iPod nano 7th Gen 16GB Silver', itemId: '100000000001', qty: 1 }], total: 84.5, shipped: false, cancelled: false, refunded: false, asked: null, blocked: '' },
+  { orderId: '01-00001-00002', created: d(6), buyer: 'sample_buyer2', name: 'Sam', items: [{ title: 'SK hynix 64GB DDR4-2933 ECC RDIMM', itemId: '100000000002', qty: 4 }], total: 520, shipped: true, cancelled: false, refunded: false, asked: null, blocked: '' },
+  { orderId: '01-00001-00003', created: d(9), buyer: 'sample_buyer3', name: 'Jordan', items: [{ title: 'New Super Mario Bros. 2 Nintendo 3DS cartridge', itemId: '100000000003', qty: 1 }], total: 24, shipped: true, cancelled: false, refunded: false, asked: null, blocked: '' },
+  { orderId: '01-00001-00004', created: d(12), buyer: 'sample_buyer4', name: 'Riley', items: [{ title: 'Samsung 32GB DDR4-2666 RDIMM', itemId: '100000000004', qty: 2 }], total: 96, shipped: true, cancelled: false, refunded: false, asked: { sentAt: d(4), by: 'Owner 1' }, blocked: '' },
+  { orderId: '01-00001-00005', created: d(15), buyer: 'sample_buyer5', name: 'Casey', items: [{ title: 'Apple Watch Series 6 44mm', itemId: '100000000005', qty: 1 }], total: 140, shipped: true, cancelled: true, refunded: false, asked: null, blocked: 'Order was cancelled.' }
+]; };
+const ordUI = () => S.ui.orders || (S.ui.orders = { list: null, loading: false, err: '', sel: {}, tab: 'ready', wait: 5, text: '', busy: false, results: null, sample: false, fetchedAt: '' });
+const ordDays = o => daysSince((o.created || '').slice(0, 10));
+const ordReady = (o, wait) => o.shipped && !o.blocked && !o.asked && ordDays(o) >= wait;
+const ordPhrase = items => { const f = String((items[0] || {}).title || 'your order').trim(); let t = f.length > 60 ? f.slice(0, 60).replace(/\s+\S*$/, '') : f; if (items.length > 1) t += ` and ${items.length - 1} more item${items.length > 2 ? 's' : ''}`; return t; };
+const ordFill = (text, o) => String(text || REVIEW_TEXT).replace(/\{name\}/gi, o.name || 'there').replace(/\{item\}/gi, ordPhrase(o.items || [])).replace(/\{order\}/gi, o.orderId).replace(/[ \t]+/g, ' ').trim();
+async function loadOrders() {
+  const U = ordUI(); U.loading = true; U.err = ''; render();
+  try {
+    if (S.mode !== 'firebase' || !S.fb) { U.list = U.list && U.sample ? U.list : SAMPLE_ORDERS(); U.sample = true; }
+    else { const r = await S.fb.call('ebayRecentOrders', { days: 60 }); U.list = r.orders || []; U.sample = false; U.fetchedAt = r.fetchedAt || nowISO(); }
+  } catch (e) { U.err = (e && e.message) || 'Couldn’t load eBay orders.'; }
+  U.loading = false; render();
+}
+function pOrders() {
+  const U = ordUI(); const owner = isOwnerProfile(S.owner); const eb = S.settings.ebay || {};
+  if (!U.list && !U.loading && !U.err) setTimeout(loadOrders, 0);
+  const list = U.list || []; const text = U.text || S.settings.reviewMsg || REVIEW_TEXT;
+  const ready = list.filter(o => ordReady(o, U.wait)); const asked = list.filter(o => o.asked);
+  const tabs = [['ready', 'Ready to ask', ready.length], ['all', 'All recent', list.length], ['asked', 'Already asked', asked.length]];
+  const view = U.tab === 'ready' ? ready : U.tab === 'asked' ? asked : list;
+  const selected = list.filter(o => U.sel[o.orderId]); const first = selected[0] || ready[0] || list[0];
+  const status = o => o.cancelled ? ['Cancelled', 'cor'] : o.refunded ? ['Refunded', 'cor'] : o.asked ? [`Asked ${fmtShort(o.asked.sentAt.slice(0, 10))}`, 'em'] : o.shipped ? ['Shipped', ''] : ['Not shipped yet', 'amb'];
+  const row = o => { const [st, cls] = status(o); const can = !o.blocked && !o.asked; const d = ordDays(o);
+    return `<label class="ordrow ${U.sel[o.orderId] ? 'on' : ''} ${can ? '' : 'dim'}"><input type="checkbox" data-act="ordPick" data-id="${esc(o.orderId)}" ${U.sel[o.orderId] ? 'checked' : ''} ${can ? '' : 'disabled'} aria-label="Select order ${esc(o.orderId)}">
+      <span class="ord-main"><b>${esc(ordPhrase(o.items || []))}</b><span class="mono">${esc(o.buyer)}${o.name ? ' · ' + esc(o.name) : ''} · ${d === 0 ? 'today' : d + 'd ago'}</span>${o.blocked ? `<span class="sm" style="color:#F2A08A">${esc(o.blocked)}</span>` : ''}</span>
+      <span class="ord-r"><span class="mono">${money(o.total)}</span><span class="tag ord-${cls || 'n'}">${esc(st)}</span></span></label>`; };
+  const res = U.results ? `<div class="notice ${U.results.every(r => r.ok) ? 'info' : 'bad'}" style="flex-direction:column;align-items:flex-start;gap:4px"><b>${U.results.filter(r => r.ok).length} sent${U.sample ? ' (sample, nothing went to eBay)' : ''}</b>${U.results.filter(r => !r.ok).map(r => `<span class="sm">${esc(r.orderId)}: ${esc(r.reason)}</span>`).join('')}</div>` : '';
+  const needReconnect = S.mode === 'firebase' && eb.connected && !eb.messaging;
+  const msg = `<section class="card pad ordmsg"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>Message</h2><span class="sm mut2">${text.length}/1900</span></div>
+    <textarea class="ta" rows="7" data-bind="ui.orders.text" aria-label="Message to buyers" maxlength="1900">${esc(text)}</textarea>
+    <div class="sm mut2">{name} becomes the buyer’s first name and {item} the item they bought.</div>
+    ${first ? `<div class="ordprev"><div class="sm mut2">Preview for ${esc(first.buyer)}</div><div>${esc(ordFill(text, first))}</div></div>` : ''}
+    <div class="acts" style="justify-content:flex-start;flex-wrap:wrap">${owner && text !== (S.settings.reviewMsg || REVIEW_TEXT) ? '<button class="btn sm" data-act="ordSaveText">Save as default</button>' : ''}${text !== REVIEW_TEXT ? '<button class="btn sm" data-act="ordResetText">Reset</button>' : ''}</div>
+    <div class="sm mut2" style="line-height:1.5">eBay rules: asking for feedback is fine. Never ask only for positive feedback, and never offer anything for it.</div></section>`;
+  return head(U.sample ? 'Sample orders. Connect Firebase and eBay to see real ones.' : U.fetchedAt ? `From eBay · updated ${agoText(U.fetchedAt)}` : 'Your eBay orders from the last 60 days.', 'eBay orders',
+    `<button class="btn" data-act="ordLoad" ${U.loading ? 'disabled' : ''}>${ic('sync', 16)}${U.loading ? 'Loading…' : 'Refresh'}</button>`) +
+    (needReconnect ? `<div class="notice">${ic('warn', 18)}<div>To send messages, eBay needs one more permission. Open <a href="#/settings">Settings</a> and press <b>Connect eBay</b> again.</div></div>` : '') +
+    (S.mode === 'firebase' && !eb.connected ? `<div class="notice">${ic('warn', 18)}<div>Connect eBay in <a href="#/settings">Settings</a> to see your orders.</div></div>` : '') +
+    (U.err ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(U.err)}</div></div>` : '') + res +
+    `<div class="cols"><div class="col-main" style="display:flex;flex-direction:column;gap:12px">
+      <div class="ordbar"><div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="ordTab" data-v="${k}">${l}<b>${n}</b></button>`).join('')}</div>
+        <label class="sm mut2 ordwait">Shipped at least <select class="in" data-bind="ui.orders.wait" aria-label="Days since order">${[0, 3, 5, 7, 10, 14].map(n => `<option value="${n}" ${+U.wait === n ? 'selected' : ''}>${n}</option>`).join('')}</select> days ago</label></div>
+      <div class="ordquick"><button class="btn sm" data-act="ordSelReady" ${ready.length ? '' : 'disabled'}>Select all ready (${ready.length})</button><button class="btn sm" data-act="ordSelRecent" ${ready.length ? '' : 'disabled'}>Newest 5 ready</button>${selected.length ? `<button class="btn sm" data-act="ordSelNone">Clear (${selected.length})</button>` : ''}</div>
+      <section class="card" style="gap:0;overflow:hidden">${U.loading && !U.list ? '<div class="skel">Loading eBay orders…</div>' : view.map(row).join('') || `<div class="sm mut2" style="padding:18px">${U.tab === 'ready' ? 'No orders ready right now. Orders show here once they’ve shipped and had a few days to arrive.' : 'No orders here.'}</div>`}</section></div>
+      <div class="col-side" style="display:flex;flex-direction:column;gap:12px">${msg}
+        <button class="btn pri lg ordsend" data-act="ordSend" ${selected.length && !U.busy && !needReconnect ? '' : 'disabled'}>${U.busy ? 'Sending…' : `Send to ${selected.length} buyer${selected.length === 1 ? '' : 's'}`}</button></div></div>` +
+    (selected.length ? `<div class="ordfab"><span>${selected.length} selected · message below</span><button class="btn pri" data-act="ordSend" ${!U.busy && !needReconnect ? '' : 'disabled'}>${U.busy ? 'Sending…' : 'Send'}</button></div>` : '');
+}
+const ORD_ACT = {
+  ordLoad: () => loadOrders(),
+  ordTab: el => { ordUI().tab = el.dataset.v; render(); },
+  ordPick: el => { const U = ordUI(); U.sel[el.dataset.id] = !U.sel[el.dataset.id]; if (!U.sel[el.dataset.id]) delete U.sel[el.dataset.id]; render(); },
+  ordSelReady: () => { const U = ordUI(); (U.list || []).filter(o => ordReady(o, U.wait)).forEach(o => { U.sel[o.orderId] = true; }); render(); },
+  ordSelRecent: () => { const U = ordUI(); U.sel = {}; (U.list || []).filter(o => ordReady(o, U.wait)).slice(0, 5).forEach(o => { U.sel[o.orderId] = true; }); render(); },
+  ordSelNone: () => { ordUI().sel = {}; render(); },
+  ordResetText: () => { ordUI().text = REVIEW_TEXT; render(); },
+  ordSaveText: () => { const t = String(ordUI().text || '').trim(); if (t.length < 10) return toast('Write a longer message first.', 'err'); saveSetting({ reviewMsg: t }); toast('Saved as the default message.'); },
+  ordSend: async () => {
+    const U = ordUI(); const ids = Object.keys(U.sel); const text = String(U.text || S.settings.reviewMsg || REVIEW_TEXT).trim();
+    if (!ids.length) return; if (text.length < 10) return toast('Write a message first.', 'err');
+    if (!await confirmBox({ title: `Send to ${ids.length} buyer${ids.length === 1 ? '' : 's'}?`, body: `Each buyer gets this message on eBay, with their own name and item.${U.sample ? ' (Sample orders: nothing goes to eBay.)' : ''}`, ok: 'Send' })) return;
+    U.busy = true; U.results = null; render();
+    try {
+      if (U.sample) { U.results = ids.map(id => ({ orderId: id, ok: true })); const at = nowISO(); U.list.forEach(o => { if (U.sel[o.orderId]) o.asked = { sentAt: at, by: ownerName(S.owner) }; }); }
+      else { const r = await S.fb.call('ebayMessageBuyers', { orderIds: ids, text, by: ownerName(S.owner) }); U.results = r.results || []; }
+      U.sel = {}; const n = U.results.filter(r => r.ok).length; if (n) toast(`Sent to ${n} buyer${n === 1 ? '' : 's'}.`);
+      if (!U.sample) await loadOrders();
+    } catch (e) { U.err = (e && e.message) || 'Couldn’t send. Try again.'; }
+    U.busy = false; render();
+  }
+};
+
 function pBooks() {
   const U = S.ui.books; const all = Object.values(S.txs).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.code || '').localeCompare(a.code || ''));
   const months = [...new Set(all.map(t => (t.date || '').slice(0, 7)).filter(Boolean).concat([localISO().slice(0, 7)]))].sort().reverse();
@@ -3642,6 +3734,7 @@ document.addEventListener('click', ev => {
   if (el.tagName !== 'INPUT') ev.preventDefault();
   fn(el, ev);
 });
+Object.assign(ACT, ORD_ACT);
 document.addEventListener('input', ev => {
   S.lastAct = Date.now(); const el = ev.target;
   if (el.dataset.bind) {

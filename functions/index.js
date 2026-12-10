@@ -8,6 +8,7 @@ const { HttpsError, onCall, onRequest } = require('firebase-functions/v2/https')
 const { defineSecret } = require('firebase-functions/params');
 const { vaultSku, listingUnits, ebaySkuFor } = require('./sku');
 const orders = require('./orders');
+const reviews = require('./reviews');
 const listing = require('./listing');
 const intake = require('./intake');
 const photos = require('./photos');
@@ -1284,7 +1285,7 @@ async function ebayUserToken(seller) {
   }
   if (!s || !s.refreshToken) throw new HttpsError('failed-precondition', 'eBay isn’t connected. Press Connect eBay in Settings.');
   if (s.accessToken && Date.now() < (s.accessExpiresAt || 0) - 60000) return s.accessToken;
-  const json = await ebayTokenRequest({ grant_type: 'refresh_token', refresh_token: s.refreshToken, scope: ebaysell.SCOPES.join(' ') });
+  const json = await ebayTokenRequest({ grant_type: 'refresh_token', refresh_token: s.refreshToken, scope: (Array.isArray(s.scopes) && s.scopes.length ? s.scopes : ebaysell.SCOPES.filter(x => !/commerce\.message$/.test(x))).join(' ') }); // tokens from before messaging only hold the older scopes
   await ref.set({ accessToken: json.access_token, accessExpiresAt: Date.now() + (json.expires_in || 7200) * 1000 }, { merge: true });
   return json.access_token;
 }
@@ -1398,15 +1399,15 @@ exports.ebaySellerAuthCallback = onRequest({ secrets: EBAY_SECRETS, invoker: 'pu
     await db.doc('private/ebaySeller').set({
       refreshToken: json.refresh_token, refreshExpiresAt: Date.now() + (json.refresh_token_expires_in || 0) * 1000,
       accessToken: json.access_token, accessExpiresAt: Date.now() + (json.expires_in || 7200) * 1000,
-      connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller
+      connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller, scopes: ebaysell.SCOPES
     });
     if (seller) await ebayAccountDoc(seller).set({
       refreshToken: json.refresh_token, refreshExpiresAt: Date.now() + (json.refresh_token_expires_in || 0) * 1000,
       accessToken: json.access_token, accessExpiresAt: Date.now() + (json.expires_in || 7200) * 1000,
-      connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller
+      connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller, scopes: ebaysell.SCOPES
     });
     await db.doc('private/ebayAuthState').delete();
-    await db.doc('meta/settings').set({ ebay: { connected: true, seller, connectedAt: new Date().toISOString() } }, { merge: true });
+    await db.doc('meta/settings').set({ ebay: { connected: true, seller, connectedAt: new Date().toISOString(), messaging: true } }, { merge: true });
     await appendActivity({ type: 'SYS', verb: 'connected eBay seller', code: 'EBAY', obj: seller || 'eBay account', detail: 'Direct listing enabled' });
     return back({ ebay: 'connected' });
   } catch (error) {
@@ -1736,6 +1737,62 @@ exports.ebayOrdersPoll = onSchedule({ schedule: 'every 2 minutes', timeZone: 'Am
   }
 });
 
+
+// ── eBay orders page: recent orders, and a polite review request to chosen buyers ──
+// Needs the commerce.message scope: after this update, reconnect eBay once in Settings.
+const scopeError = e => e && (e.status === 403 || e.status === 401 || /scope|insufficient|access denied|not authorized/i.test(String(e.message)));
+exports.ebayRecentOrders = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayRecentOrders', async request => {
+  await memberFor(request);
+  if (!(await ebaySettings()).connected) throw new HttpsError('failed-precondition', 'Connect eBay in Settings first.');
+  const days = Math.min(90, Math.max(1, Math.round(+((request.data || {}).days) || 60)));
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  let next = `/sell/fulfillment/v1/order?filter=${encodeURIComponent(`creationdate:[${since}..]`)}&limit=50`;
+  const rows = [];
+  for (let page = 0; next && page < 6; page++) {
+    const r = await ebaySell('GET', next);
+    for (const o of r.orders || []) rows.push(reviews.summarizeOrder(o));
+    next = r.next ? r.next.replace(/^https:\/\/api(\.sandbox)?\.ebay\.com/, '') : '';
+  }
+  rows.sort((a, b) => b.created.localeCompare(a.created));
+  const asks = {};
+  const ids = rows.map(r => r.orderId).filter(Boolean);
+  for (let i = 0; i < ids.length; i += 100) {
+    const snaps = await db.getAll(...ids.slice(i, i + 100).map(id => db.doc(`reviewAsks/${id.replace(/\//g, '_')}`)));
+    snaps.forEach(sn => { if (sn.exists) asks[sn.id] = { sentAt: sn.data().sentAt || '', by: sn.data().by || '' }; });
+  }
+  return { orders: rows.map(r => ({ ...r, asked: asks[r.orderId.replace(/\//g, '_')] || null, blocked: reviews.blockReason(r) })), defaultText: reviews.DEFAULT_TEXT, fetchedAt: new Date().toISOString() };
+}));
+
+exports.ebayMessageBuyers = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 300 }, logged('ebayMessageBuyers', async request => {
+  const member = await memberFor(request);
+  const d = request.data || {};
+  const ids = [...new Set((Array.isArray(d.orderIds) ? d.orderIds : []).map(x => String(x).trim()).filter(x => /^[\w-]{3,40}$/.test(x)))].slice(0, 50);
+  const text = String(d.text || '').trim();
+  if (!ids.length) throw new HttpsError('invalid-argument', 'Pick at least one order.');
+  if (text.length < 10 || text.length > 1900) throw new HttpsError('invalid-argument', 'Write a message between 10 and 1,900 characters.');
+  const by = String(d.by || member.displayName || member.email || '').slice(0, 60);
+  const results = [];
+  for (const id of ids) {
+    const askRef = db.doc(`reviewAsks/${id}`);
+    try {
+      if ((await askRef.get()).exists && !d.again) { results.push({ orderId: id, ok: false, reason: 'Already asked.' }); continue; }
+      const row = reviews.summarizeOrder(await ebaySell('GET', `/sell/fulfillment/v1/order/${encodeURIComponent(id)}`));
+      const why = reviews.blockReason(row);
+      if (why) { results.push({ orderId: id, ok: false, reason: why }); continue; }
+      const itemId = row.items.find(i => /^\d+$/.test(i.itemId)).itemId;
+      const messageText = reviews.fillTemplate(text, row);
+      const sent = await ebaySell('POST', '/commerce/message/v1/send_message', { otherPartyUsername: row.buyer, messageText, reference: { referenceType: 'LISTING', referenceId: itemId } });
+      await askRef.set({ orderId: id, buyer: row.buyer, itemId, sentAt: new Date().toISOString(), by, messageId: String(sent.messageId || '') });
+      results.push({ orderId: id, ok: true });
+    } catch (e) {
+      if (scopeError(e)) { results.push({ orderId: id, ok: false, reason: 'eBay needs permission to send messages. Reconnect eBay in Settings, then try again.' }); break; }
+      results.push({ orderId: id, ok: false, reason: String(e.message || 'eBay refused the message.').slice(0, 200) });
+    }
+  }
+  const sentN = results.filter(r => r.ok).length;
+  if (sentN) await appendActivity({ verb: 'asked for eBay feedback from', code: 'EBAY', obj: `${sentN} buyer${sentN === 1 ? '' : 's'}`, detail: results.filter(r => r.ok).map(r => r.orderId).join(', '), type: 'SYS' }).catch(() => {});
+  return { results, sent: sentN };
+}));
 
 // ── Notifications (Web Push) ─────────────────────────────────────────────────────────────────────────────
 // Phones that added the Vault to the Home Screen (and desktop browsers) subscribe in Settings › Notifications.

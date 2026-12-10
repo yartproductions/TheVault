@@ -249,3 +249,15 @@ Sidebar → **Admin board** (on phones: More → Admin board). One place for leg
 - The dashboard's To do card shows how many admin tasks are open, how many are late, and the next one.
 
 Records are saved in the `admin` collection. Deploy the rules once: `firebase deploy --only firestore:rules`.
+
+## eBay orders (ask for feedback)
+
+Sidebar → **eBay orders** (phone: More → eBay orders). Shows your eBay orders from the last 60 days.
+
+- **Ready to ask** = shipped, not cancelled or refunded, not asked yet, and at least N days old (you pick N; 5 by default).
+- Tick orders, or use **Select all ready** / **Newest 5 ready**, then **Send**. Each buyer gets the message on eBay with their own first name (`{name}`) and item (`{item}`).
+- The message can be edited; an owner can **Save as default**.
+- Each order is only asked once. Who asked and when is saved in `reviewAsks` (only the backend reads or writes it).
+- eBay rules: asking for feedback is fine. Never ask only for positive feedback and never offer anything for it.
+
+Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay** again so eBay grants the new messaging permission (`commerce.message`).
