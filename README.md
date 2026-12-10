@@ -237,3 +237,15 @@ For the listing, any of eBay's own categories can be picked: **Find on eBay** se
 ### Grades
 
 Every item gets a grade — **New, Open box, A** (like new), **B** (light wear), **C** (heavy wear), **D** (works, damaged or a fault), **For parts** — and the matching eBay condition, filled in from the grade and changeable. A quick check per kind (phones: screen, body, battery, works; RAM and parts: tested, label & contacts; servers: powers on, chassis, tested; and so on) takes one tap per row, suggests the grade from the worst answer and writes the defect line. Publishing uses the item's eBay condition when the eBay category allows it, and the closest allowed one when it doesn't.
+
+## Admin board
+
+Sidebar → **Admin board** (on phones: More → Admin board). One place for legal, tax, bank and partner paperwork.
+
+- **Tasks** move To do → Doing → Done. Each has an area (Legal, Taxes, Banking, Partners, Licenses, Insurance, Other), an optional due date, who's doing it, and notes. Tap a task to edit it.
+- **Log a note** for things that happened: "Filed ST-50, confirmation 48213", "Called the bank".
+- **Start with the basics** adds a starter checklist for a 2-member NJ LLC (papers, operating agreement, sales tax, resale certificate, bank account, TurboTax, 1099-K, insurance).
+- **Tax & filing dates** come from the Money page, so they aren't typed twice.
+- The dashboard's To do card shows how many admin tasks are open, how many are late, and the next one.
+
+Records are saved in the `admin` collection. Deploy the rules once: `firebase deploy --only firestore:rules`.

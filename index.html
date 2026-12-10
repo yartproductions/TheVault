@@ -197,6 +197,24 @@ tr.click{cursor:pointer}
 .dpay-bar span{position:relative}.dpay-bar span::before{content:'';height:8px;border-radius:4px;background:#24302B;position:absolute;left:0;right:0;top:0}
 .dpay-bar i{position:relative;z-index:1}.dpay-bar em{font-style:normal;font-size:11.5px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtodo-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.adlayout{display:flex;flex-direction:column;gap:16px}.adside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.adboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.adcol{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);min-width:0}
+.adcol-h{display:flex;justify-content:space-between;align-items:center;padding:2px 4px}
+.adcard{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);min-width:0}
+.adcard.late{border-color:#5A2E22}.adcard.done .adcard-t{color:var(--mut2);text-decoration:line-through}
+.adcard-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600}
+.adcard-t{min-width:0;overflow-wrap:anywhere}.adcard-m{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.adcard-n{flex-basis:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.adcard-a{display:flex;justify-content:space-between;gap:8px}.adedit{display:flex;flex-direction:column;gap:10px;padding-top:4px}
+.adempty{padding:8px 4px}.adtabs{display:none}.adadd{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}.adadd-r{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.adfilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.adfilter button{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font:500 12px 'Inter Tight',sans-serif;cursor:pointer}
+.adfilter button.on{background:#16302A;color:#9EE7BC;border-color:#2E6B50}
+.adstarter{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px;border-color:#2E6B50}
+.adnote{display:flex;flex-direction:column;gap:6px;padding:12px 18px;border-top:1px solid var(--line)}.adlink{background:none;border:0;padding:0;color:#F2A08A;font:inherit;cursor:pointer}
+@media (max-width:1100px){.adside{grid-template-columns:minmax(0,1fr)}}
+.adedit-r{display:flex;flex-wrap:wrap;gap:10px}.adedit-r>.fld{flex:1 1 120px}
+@media (max-width:760px){.adboard{grid-template-columns:minmax(0,1fr)}.adtabs{display:flex}.adtabs button{flex:1}.adcol.off{display:none}.adcol{padding:8px;background:none;border:0}.adcol-h{display:none}.adstarter{flex-direction:column;align-items:stretch}.adadd-r .btn{width:100%}.adfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.adfilter button{flex:0 0 auto}}
 .dtodo{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .dtodo:nth-child(even){border-left:1px solid var(--line)}.dtodo:hover{background:#121A17}
 .dt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dt-t b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-t span{font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -297,6 +315,7 @@ const I = {
   box: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
   db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
   book: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   sliders: '<path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -370,7 +389,7 @@ const OWNER_COLORS = { o1: ['#3DDC97', '#06120D'], o2: ['#8EC3FF', '#071422'] };
 // ── state ─────────────────────────────────────────────────────────
 const S = {
   db: null, live: false, mode: 'local', fb: null, needLogin: false, login: null, assets: null, user: null, dl: null, uid: null,
-  items: {}, customers: {}, purchases: {}, sales: {}, txs: {}, activity: {}, members: {}, market: {}, marketMeta: {}, photoCleanup: null, photoPreview: null, settings: { ...DEFAULT_SETTINGS }, loaded: {},
+  items: {}, customers: {}, purchases: {}, sales: {}, txs: {}, activity: {}, admin: {}, members: {}, market: {}, marketMeta: {}, photoCleanup: null, photoPreview: null, settings: { ...DEFAULT_SETTINGS }, loaded: {},
   pending: 0, syncErr: null, uploads: {},
   owner: null, pins: null, pinsLoaded: false,
   lock: { who: 'o1', pin: '', err: '', fails: 0, until: 0, setup: { p1: '', c1: '', p2: '', c2: '' } },
@@ -378,7 +397,7 @@ const S = {
   ui: {
     inv: { tab: 'all', q: '', grp: null, showGrouped: false }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
     cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO(), kind: 'amt', pct: '', of: 'sales', from: 'cash', cat: 'Software & subscriptions' },
-    act: { type: 'all', who: 'all', q: '' }, intake: null, sale: null, edit: {}, memberInvite: null
+    act: { type: 'all', who: 'all', q: '' }, admin: { area: 'all', col: 'todo', open: '', allDone: false, allNotes: false, new: { kind: 'task', title: '', area: 'Legal', due: '', who: '' } }, intake: null, sale: null, edit: {}, memberInvite: null
   },
   modal: null, toasts: [], lastAct: Date.now()
 };
@@ -632,12 +651,12 @@ async function boot() {
   }
   sysReady();
   if (S.backendErr) sysLog('error', 'app', 'startup', S.backendErr, '');
-  const COLS = ['items', 'customers', 'purchases', 'sales', 'txs', 'activity'];
+  const COLS = ['items', 'customers', 'purchases', 'sales', 'txs', 'activity', 'admin'];
   for (const col of COLS) {
     S.db.collection(col).limit(1000).onSnapshot(snap => {
       const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); });
       S[col] = m; S.loaded[col] = true; renderSoon();
-    }, err => { S.syncErr = err; sysLog('error', 'sync', 'listen ' + col, (err && err.message) || 'Live sync stopped', errDetail(err)); if (err && err.code === 'revoked') toast(err.message || 'Access denied.', 'err'); S.loaded[col] = true; renderSoon(); });
+    }, err => { if (col === 'admin' && err && /permission/i.test(String(err.code || err.message))) { S.adminBlocked = true; S.loaded[col] = true; renderSoon(); return; } S.syncErr = err; sysLog('error', 'sync', 'listen ' + col, (err && err.message) || 'Live sync stopped', errDetail(err)); if (err && err.code === 'revoked') toast(err.message || 'Access denied.', 'err'); S.loaded[col] = true; renderSoon(); });
   }
   ref('meta/settings').onSnapshot(s => {
     const d = s.exists ? s.data() : {};
@@ -846,7 +865,7 @@ function lockScreen() {
 }
 
 // ── shell ─────────────────────────────────────────────────────────
-const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
+const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
 /* Phone "More" tab: the rest of the sidebar as big rows. */
 function pMore(member) {
@@ -864,7 +883,7 @@ function shell() {
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? '#13243A' : OWNER_COLORS[o][0]};color:${member ? '#8EC3FF' : OWNER_COLORS[o][1]}">${member ? esc(ownerName(o)[0].toUpperCase()) : o === 'o1' ? 1 : 2}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
-  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, activity: pActivity, settings: pSettings };
+  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
@@ -1089,7 +1108,7 @@ function pDashboard() {
   const days = Array.from({ length: 7 }, (_, k) => localISO(new Date(Date.now() - (6 - k) * 864e5)));
   const perDay = days.map(d => Object.values(S.txs).filter(t => t.category === 'Sales' && t.date === d).reduce((a, t) => a + num(t.amount), 0));
   const week = perDay.reduce((a, v) => a + v, 0); const dmax = Math.max(1, ...perDay);
-  const dl = moneyDeadlines()[0];
+  const dl = moneyDeadlines()[0]; const ad = adSummary();
   const h = new Date().getHours(); const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const todo = [
     cnt('new') && ['#/inventory', 'new', 'Photograph & list', 'New items waiting', cnt('new'), '#8EC3FF', '#13243A', 'photo'],
@@ -1097,6 +1116,7 @@ function pDashboard() {
     cnt('prep') && ['#/inventory', 'prep', 'Ready to list', 'Prepared, waiting for a listing', cnt('prep'), '#5FE6AC', '#0F2A1F', 'tag'],
     stale && ['#/market', '', 'In stock 45+ days', 'Check the price on the Market page', stale, '#F2C063', '#2B2312', 'trend'],
     noCost && ['#/inventory', '', 'Missing buy prices', 'Profit looks higher than it is', noCost, '#F2A08A', '#2A1C14', 'warn'],
+    ad.open.length && ['#/admin', '', ad.late ? `Admin: ${ad.late} late` : 'Admin board', ad.next ? `${esc(ad.next.title)}${ad.next.due ? ' · ' + fmtShort(ad.next.due) : ''}` : '', ad.open.length, ad.late ? '#F2A08A' : '#CDB4F5', ad.late ? '#2A1C14' : '#231A2E', 'brief'],
     dl && ['#/money', '', dl.title, `${fmtShort(dl.date)} · ${esc(dl.what.split('.')[0])}`, `${daysTo(dl.date)} days`, '#CDB4F5', '#231A2E', 'book']
   ].filter(Boolean);
   const todoRow = ([href, tab, t, sub, n, c, b, icon]) => `<a class="dtodo" href="${href}" ${tab ? `data-act="invTab" data-tab="${tab}"` : ''}><span class="cat" style="width:36px;height:36px;background:${b};color:${c}">${ic(icon, 16)}</span><span class="dt-t"><b>${esc(t)}</b><span>${sub}</span></span><span class="mono dt-n" style="${typeof n === 'string' ? `color:${c};font-size:13px` : ''}">${n}</span></a>`;
@@ -2351,6 +2371,104 @@ function pCustomers() {
 }
 
 // ── BOOKKEEPING ───────────────────────────────────────────────────
+// ── admin board: legal, tax, bank and partner paperwork ───────────
+/* Records live in the "admin" collection. kind: 'task' (To do / Doing / Done) or 'note' (a dated log line:
+   "filed ST-50, confirmation 123"). Tax and filing dates come from moneyDeadlines(), so they are never typed twice. */
+const AD_AREAS = { Legal: ['#CDB4F5', '#231A2E'], Taxes: ['#F2C063', '#2B2312'], Banking: ['#5FE6AC', '#0F2A1F'], Partners: ['#8EC3FF', '#13243A'], Licenses: ['#F2A08A', '#2A1C14'], Insurance: ['#9EE7BC', '#16302A'], Other: ['#C9D4CF', '#1F2725'] };
+const AD_STATUS = [['todo', 'To do'], ['doing', 'Doing'], ['done', 'Done']];
+const adArea = a => AD_AREAS[a] ? a : 'Other';
+const adTag = a => { const [c, b] = AD_AREAS[adArea(a)]; return `<span class="tag" style="color:${c};background:${b};border-color:transparent">${esc(adArea(a))}</span>`; };
+const adList = () => Object.values(S.admin || {});
+const adOpen = () => adList().filter(t => t.kind !== 'note' && t.status !== 'done');
+const adDue = t => { if (!t.due) return ''; const n = daysTo(t.due); const c = n < 0 ? '#F2A08A' : n <= 7 ? '#F2C063' : 'var(--mut2)'; return `<span class="mono" style="font-size:12px;color:${c}">${n < 0 ? (-n) + 'd late' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : fmtShort(t.due)}</span>`; };
+const adSort = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+/* For the dashboard: open tasks, how many are late, and the next one to do. */
+function adSummary() {
+  const open = adOpen().sort(adSort), today = localISO();
+  return { open, late: open.filter(t => t.due && t.due < today).length, next: open[0] || null };
+}
+const AD_STARTER = [
+  ['papers', 'Legal', 'Find the LLC papers', 'Formation certificate, EIN letter (CP-575) and the operating agreement. Note where each one is kept.', 0],
+  ['oa', 'Legal', 'Update the operating agreement', 'Write down the profit split, who decides what, and how a buyout works (price, payment plan).', 21],
+  ['llcmonth', 'Legal', 'Set the LLC formation month', 'Money → Rules. Then the $75 NJ annual report shows up under tax dates.', 0],
+  ['ibrahim', 'Partners', 'Ask an immigration advisor about paying Ibrahim', 'He may be on a student visa. Get advice before he is paid or added as an owner.', 14],
+  ['buyout', 'Partners', 'Agree how a buyout would work', 'Value = cash after tax + stock at sale value − debts. Agree the share and a payment plan.', 30],
+  ['njreg', 'Taxes', 'Check NJ sales tax registration', 'Confirm the LLC is registered (NJ-REG) and has a sales tax number.', 7],
+  ['st3', 'Licenses', 'Get the NJ resale certificate (ST-3)', 'Lets you buy stock for resale without paying sales tax where suppliers accept it.', 14],
+  ['tt', 'Taxes', 'Book TurboTax Business with Expert Assist (or a CPA)', 'For the 2026 partnership return (Form 1065) and NJ-1065.', 45],
+  ['1099k', 'Taxes', 'Collect the eBay 1099-K and year-end report', 'eBay → Payments → Taxes. Also download the yearly fees report.', 60],
+  ['receipts', 'Taxes', 'Keep a receipt for every cost', 'Every purchase and running cost should be in Bookkeeping with a receipt.', 0],
+  ['bank', 'Banking', 'Use one business bank account', 'Keep business money separate from personal money.', 14],
+  ['ebaypay', 'Banking', 'Send eBay payouts to the business account', 'eBay → Payments → Payout settings.', 14],
+  ['insure', 'Insurance', 'Check if you need business insurance', 'General liability, and cover for stock while it is stored.', 60]
+];
+
+function pAdmin() {
+  const U = S.ui.admin, all = adList(), owner = isOwnerProfile(S.owner), today = localISO();
+  const areaOk = t => U.area === 'all' || adArea(t.area) === U.area;
+  const tasks = all.filter(t => t.kind !== 'note' && areaOk(t));
+  const notes = all.filter(t => t.kind === 'note' && areaOk(t)).sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
+  const sum = adSummary(); const dl = moneyDeadlines().slice(0, 6);
+  const people = moneyPeople();
+  const opt = (list, v) => list.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const areaOpts = v => opt(Object.keys(AD_AREAS).map(a => [a, a]), v);
+  const whoOpts = v => opt([['', 'Anyone'], ...people.map(p => [p, p])], v);
+  const card = t => {
+    const open = U.open === t.code; const i = AD_STATUS.findIndex(([k]) => k === (t.status || 'todo'));
+    const late = t.status !== 'done' && t.due && t.due < today;
+    return `<div class="adcard ${late ? 'late' : ''} ${t.status === 'done' ? 'done' : ''}">
+      <button class="adcard-h" data-act="adOpen" data-id="${esc(t.code)}"><span class="adcard-t">${esc(t.title)}</span>${t.status === 'done' ? '' : adDue(t)}</button>
+      <div class="adcard-m">${adTag(t.area)}${t.who ? `<span class="sm mut2">${esc(t.who)}</span>` : ''}${t.notes && !open ? `<span class="sm mut2 adcard-n">${esc(t.notes)}</span>` : ''}</div>
+      ${open ? `<div class="adedit">
+        <div class="fld"><label>Task</label><input class="in" data-afield="title" data-id="${esc(t.code)}" value="${esc(t.title)}"></div>
+        <div class="adedit-r"><div class="fld"><label>Area</label><select class="in" data-afield="area" data-id="${esc(t.code)}">${areaOpts(adArea(t.area))}</select></div>
+          <div class="fld"><label>Due</label><input class="in" type="date" data-afield="due" data-id="${esc(t.code)}" value="${esc(t.due || '')}"></div>
+          <div class="fld"><label>Who</label><select class="in" data-afield="who" data-id="${esc(t.code)}">${whoOpts(t.who || '')}</select></div></div>
+        <div class="fld"><label>Notes</label><textarea class="ta" rows="3" data-afield="notes" data-id="${esc(t.code)}" placeholder="Where the papers are, confirmation numbers, who you spoke to…">${esc(t.notes || '')}</textarea></div>
+        <div class="sm mut2">Added ${fmtShort((t.createdAt || '').slice(0, 10))}${t.by ? ' by ' + esc(t.by) : ''}${t.doneAt ? ' · done ' + fmtShort(t.doneAt.slice(0, 10)) : ''}</div>
+        ${owner ? `<button class="btn sm" data-act="adDel" data-id="${esc(t.code)}" style="align-self:flex-start;color:#F2A08A">${ic('trash', 14)}Delete</button>` : ''}</div>` : ''}
+      <div class="adcard-a">${i > 0 ? `<button class="btn sm" data-act="adMove" data-id="${esc(t.code)}" data-to="${AD_STATUS[i - 1][0]}">${ic('chevL', 14)}${AD_STATUS[i - 1][1]}</button>` : '<span></span>'}
+        ${i < 2 ? `<button class="btn sm ${i === 1 ? 'pri' : ''}" data-act="adMove" data-id="${esc(t.code)}" data-to="${AD_STATUS[i + 1][0]}">${i === 1 ? ic('check', 14) : ''}${AD_STATUS[i + 1][1]}${i === 0 ? ic('chevR', 14) : ''}</button>` : ''}</div>
+    </div>`;
+  };
+  const col = ([k, l]) => {
+    let list = tasks.filter(t => (t.status || 'todo') === k);
+    list = k === 'done' ? list.sort((a, b) => String(b.doneAt || '').localeCompare(String(a.doneAt || ''))) : list.sort(adSort);
+    const more = k === 'done' && !U.allDone && list.length > 5 ? list.length - 5 : 0;
+    if (more) list = list.slice(0, 5);
+    return `<section class="adcol ${U.col === k ? '' : 'off'}"><div class="adcol-h"><b>${l}</b><span class="mono mut2">${tasks.filter(t => (t.status || 'todo') === k).length}</span></div>
+      ${list.map(card).join('') || `<div class="sm mut2 adempty">${k === 'todo' ? 'Nothing to do.' : k === 'doing' ? 'Move a task here when you start it.' : 'Finished tasks land here.'}</div>`}
+      ${more ? `<button class="btn sm" data-act="adAllDone">Show ${more} more</button>` : ''}</section>`;
+  };
+  const N = U.new;
+  const add = `<section class="card pad adadd">
+    <div class="seg" style="align-self:flex-start">${[['task', 'Task'], ['note', 'Log a note']].map(([k, l]) => `<button class="${N.kind === k ? 'on' : ''}" data-act="adKind" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="adadd-r">
+      <div class="fld" style="flex:3 1 260px"><label for="ad-t">${N.kind === 'note' ? 'What happened' : 'What needs doing'}</label><input class="in" id="ad-t" data-bind="ui.admin.new.title" value="${esc(N.title)}" placeholder="${N.kind === 'note' ? 'e.g. Filed ST-50 for Jul–Sep, confirmation 48213' : 'e.g. Renew the NJ annual report'}"></div>
+      <div class="fld" style="flex:1 1 130px"><label for="ad-a">Area</label><select class="in" id="ad-a" data-bind="ui.admin.new.area">${areaOpts(N.area)}</select></div>
+      <div class="fld" style="flex:1 1 150px"><label for="ad-d">${N.kind === 'note' ? 'Date' : 'Due (optional)'}</label><input class="in" id="ad-d" type="date" data-bind="ui.admin.new.due" value="${esc(N.due)}"></div>
+      ${N.kind === 'task' ? `<div class="fld" style="flex:1 1 130px"><label for="ad-w">Who</label><select class="in" id="ad-w" data-bind="ui.admin.new.who">${whoOpts(N.who)}</select></div>` : ''}
+      <button class="btn pri" data-act="adAdd" style="align-self:flex-end">${ic('plus', 16, 2.2)}Add</button></div></section>`;
+  const filters = `<div class="adfilter">${[['all', 'All'], ...Object.keys(AD_AREAS).map(a => [a, a])].map(([k, l]) => { const n = k === 'all' ? adOpen().length : adOpen().filter(t => adArea(t.area) === k).length; return `<button class="${U.area === k ? 'on' : ''}" data-act="adArea" data-v="${esc(k)}">${esc(l)}${n ? ` <span class="mono">${n}</span>` : ''}</button>`; }).join('')}</div>`;
+  const starterLeft = AD_STARTER.filter(([key]) => !all.some(t => t.seed === key)).length;
+  const starter = starterLeft ? `<section class="card pad adstarter"><div><b>${all.length ? 'Add the rest of the starter checklist' : 'Start with the basics'}</b><div class="sm mut2">${starterLeft} common legal, tax and bank tasks for a 2-member NJ LLC. You can edit or delete any of them.</div></div><button class="btn pri" data-act="adSeed">${ic('plus', 16, 2.2)}Add ${starterLeft} tasks</button></section>` : '';
+  const dates = `<section class="card pad" style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Tax & filing dates</h2><a class="sm" href="#/money">Money</a></div>
+    ${dl.map(d => { const n = daysTo(d.date); return `<div class="mdl ${n <= 14 ? 'soon' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">${esc(d.title)}</span><span class="mono sm" style="white-space:nowrap">${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days'}</span></div><div class="sm mut2">${fmtShort(d.date)} · ${esc(d.what)}</div>${owner ? `<button class="btn sm" data-act="moneyDone" data-key="${esc(d.key)}">Done</button>` : ''}</div>`; }).join('') || '<div class="sm mut2">No dates coming up.</div>'}</section>`;
+  const log = `<section class="card" style="gap:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 8px"><h2>Log</h2><span class="sm mut2">${notes.length} note${notes.length === 1 ? '' : 's'}</span></div>
+    ${notes.slice(0, U.allNotes ? 500 : 8).map(t => `<div class="adnote"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center">${adTag(t.area)}<span class="mono sm mut2">${fmtShort(t.date || (t.createdAt || '').slice(0, 10))}</span></div><div>${esc(t.title)}</div>${t.by ? `<div class="sm mut2">${esc(t.by)}${owner ? ` · <button class="adlink" data-act="adDel" data-id="${esc(t.code)}">delete</button>` : ''}</div>` : ''}</div>`).join('') || '<div class="sm mut2" style="padding:6px 18px 16px">Log filings, calls and decisions here — e.g. “Filed ST-50, confirmation 48213”.</div>'}
+    ${notes.length > 8 && !U.allNotes ? `<button class="btn sm" data-act="adAllNotes" style="margin:6px 18px 14px">Show all</button>` : ''}</section>`;
+  const sub = sum.open.length ? `${sum.open.length} open${sum.late ? ` · <span style="color:#F2A08A">${sum.late} late</span>` : ''}` : 'Legal, taxes, bank and partner paperwork in one place.';
+  return head(sub, 'Admin board', '', 'OBSIDIAN GADGET / ADMIN') + (S.adminBlocked ? `<div class="notice bad">${ic('warn', 18)}<div>The admin board can’t save yet. Run <b>firebase deploy --only firestore:rules</b> once, then reload.</div></div>` : '') + starter + add + filters +
+    `<div class="adlayout"><div class="seg adtabs">${AD_STATUS.map(([k, l]) => `<button class="${U.col === k ? 'on' : ''}" data-act="adCol" data-v="${k}">${l} <span class="mono">${tasks.filter(t => (t.status || 'todo') === k).length}</span></button>`).join('')}</div><div class="adboard">${AD_STATUS.map(col).join('')}</div><div class="adside">${dates}${log}</div></div>`;
+}
+async function adSave(code, patch, label) { await write(() => ref('admin/' + code).update({ ...patch, updatedAt: nowISO() }), label || code); }
+async function adCreate(doc) {
+  const code = 'AD-' + Date.now().toString(36).toUpperCase() + uidShort().slice(0, 3).toUpperCase();
+  const full = { code, kind: 'task', status: 'todo', area: 'Other', title: '', due: '', who: '', notes: '', by: ownerName(S.owner), createdAt: nowISO(), updatedAt: nowISO(), ...doc };
+  await write(() => ref('admin/' + code).set(full), code);
+  return full;
+}
+
 function pBooks() {
   const U = S.ui.books; const all = Object.values(S.txs).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.code || '').localeCompare(a.code || ''));
   const months = [...new Set(all.map(t => (t.date || '').slice(0, 7)).filter(Boolean).concat([localISO().slice(0, 7)]))].sort().reverse();
@@ -2799,7 +2917,7 @@ function loadZip() { if (zipLib) return zipLib; zipLib = new Promise((res, rej) 
 // ── backup / restore / CSV ────────────────────────────────────────
 async function backup() {
   const counters = {}; for (const k of Object.keys(PADS)) { try { const s = await ref('counters/' + k).get(); counters[k] = s.exists ? s.data().n || 0 : 0; } catch (e) {} }
-  const data = { app: 'obsidian-vault', version: 2, exportedAt: nowISO(), settings: S.settings, counters, items: S.items, customers: S.customers, purchases: S.purchases, sales: S.sales, txs: S.txs, activity: S.activity };
+  const data = { app: 'obsidian-vault', version: 2, exportedAt: nowISO(), settings: S.settings, counters, items: S.items, customers: S.customers, purchases: S.purchases, sales: S.sales, txs: S.txs, activity: S.activity, admin: S.admin };
   if (await saveFile(`obsidian-vault-backup-${localISO()}.json`, JSON.stringify(data, null, 1))) { toast('Backup downloaded.'); logAct('SYS', 'downloaded a backup', 'BACKUP', '', `${Object.keys(S.items).length} items · ${Object.keys(S.txs).length} transactions`); }
 }
 async function restore(file) {
@@ -2813,7 +2931,7 @@ async function restore(file) {
   try {
     if (legacy) await importLegacy(data.items);
     else {
-      const cols = ['items', 'customers', 'purchases', 'sales', 'txs', 'activity'];
+      const cols = ['items', 'customers', 'purchases', 'sales', 'txs', 'activity', 'admin'];
       for (const c of cols) for (const [id, doc] of Object.entries(data[c] || {})) await write(() => ref(c + '/' + id).set(doc), id);
       if (data.settings) await write(() => ref('meta/settings').set(data.settings));
       for (const [k, v] of Object.entries(data.counters || {})) { const s = await ref('counters/' + k).get(); const cur = s.exists ? s.data().n || 0 : 0; if (v > cur) await write(() => ref('counters/' + k).set({ n: v })); }
@@ -2996,6 +3114,36 @@ const ACT = {
     else { const nx = new Date(c.next + 'T12:00:00'); if (c.every === 'year') nx.setFullYear(nx.getFullYear() + 1); else nx.setMonth(nx.getMonth() + 1);
       saveMoney({ recurring: m.recurring.map(x => x.id === c.id ? { ...x, next: localISO(nx) } : x) }); }
     logAct('TX', c.every === 'once' ? 'paid one-time cost' : 'logged running cost', tx, c.name, money(-amt)); toast(`${c.name} logged.`); },
+  adKind: el => { S.ui.admin.new.kind = el.dataset.v; if (el.dataset.v === 'note' && !S.ui.admin.new.due) S.ui.admin.new.due = localISO(); render(); },
+  adCol: el => { S.ui.admin.col = el.dataset.v; render(); },
+  adArea: el => { S.ui.admin.area = el.dataset.v; render(); },
+  adOpen: el => { S.ui.admin.open = S.ui.admin.open === el.dataset.id ? '' : el.dataset.id; render(); },
+  adAllDone: () => { S.ui.admin.allDone = true; render(); },
+  adAllNotes: () => { S.ui.admin.allNotes = true; render(); },
+  adAdd: async () => {
+    const N = S.ui.admin.new; const title = String(N.title || '').trim();
+    if (!title) { toast(N.kind === 'note' ? 'Write what happened first.' : 'Write the task first.', 'err'); document.getElementById('ad-t')?.focus(); return; }
+    const doc = N.kind === 'note' ? { kind: 'note', status: 'note', title, area: N.area, date: N.due || localISO() } : { title, area: N.area, due: N.due || '', who: N.who || '' };
+    try { const t = await adCreate(doc); logAct('SYS', N.kind === 'note' ? 'logged an admin note' : 'added an admin task', t.code, title); S.ui.admin.new = { ...N, title: '', due: N.kind === 'note' ? localISO() : '' }; toast(N.kind === 'note' ? 'Note logged.' : 'Task added.'); render(); } catch (e) {}
+  },
+  adMove: async el => {
+    const t = S.admin[el.dataset.id]; if (!t) return; const to = el.dataset.to;
+    await adSave(t.code, { status: to, doneAt: to === 'done' ? nowISO() : '' }).catch(() => {});
+    logAct('SYS', to === 'done' ? 'finished admin task' : 'moved admin task to ' + to, t.code, t.title);
+  },
+  adDel: async el => {
+    const t = S.admin[el.dataset.id]; if (!t) return;
+    if (!await confirmBox({ title: 'Delete this?', body: `“${esc(t.title)}” will be removed from the admin board.`, ok: 'Delete', danger: true })) return;
+    await write(() => ref('admin/' + t.code).delete(), t.code).catch(() => {}); S.ui.admin.open = ''; logAct('SYS', 'deleted admin record', t.code, t.title);
+  },
+  adSeed: async () => {
+    const have = new Set(adList().map(t => t.seed)); let n = 0;
+    for (const [key, area, title, notes, days] of AD_STARTER) {
+      if (have.has(key)) continue;
+      try { await adCreate({ seed: key, area, title, notes, due: days ? localISO(new Date(Date.now() + days * 864e5)) : '' }); n++; } catch (e) { break; }
+    }
+    if (n) { toast(`Added ${n} tasks.`); logAct('SYS', 'added the admin starter checklist', 'ADMIN', '', n + ' tasks'); }
+  },
   moneyDone: el => { const m = moneyCfg(); saveMoney({ done: { ...(m.done || {}), [el.dataset.key]: localISO() } }); logAct('SYS', 'marked deadline done', '', el.dataset.key); },
   moneyReinvest: async () => { const st = moneyState(); if (st.locked || st.withdrawable <= 0) return; const amt = +st.withdrawable.toFixed(2);
     if (!await confirmBox({ title: `Reinvest ${money(amt)}?`, body: 'It moves into the next-buy budget. Nothing leaves the business.', ok: 'Reinvest' })) return;
@@ -3458,6 +3606,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.ifield) commitItemField(el.dataset.code, el.dataset.ifield, el.value);
   if (el.dataset.genedit) commitGenEdit(el.dataset.code, el.dataset.genedit, el.value);
   if (el.dataset.cfield) { const c = S.customers[el.dataset.code]; const f = el.dataset.cfield; const v = el.value.trim(); if (c && String(c[f] || '') !== v) write(() => ref('customers/' + c.code).update({ [f]: v, updatedAt: nowISO() })).then(() => logAct('CU', 'edited ' + f + ' of', c.code, c.name, '', [], f === 'notes' ? '' : String(c[f] || '—'), f === 'notes' ? '' : v)).catch(() => {}); }
+  if (el.dataset.afield) { const t = S.admin[el.dataset.id]; const f = el.dataset.afield; const v = f === 'notes' ? el.value : el.value.trim(); if (t && String(t[f] || '') !== v && !(f === 'title' && !v)) adSave(t.code, { [f]: v }).catch(() => {}); }
   if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
   if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock', 'offerLow', 'offerFair', 'offerTop'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
   if (el.dataset.pkqty) { setListingQty(S.items[el.dataset.pkqty], el.value); return; }
