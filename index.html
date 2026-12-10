@@ -1094,14 +1094,49 @@ function dashMoneyStrip() {
     <div class="sm mut2">${st.locked ? (short ? (short.need ? `${esc(short.l)} jar ${money0(short.have)} of ${money0(short.need)}` : `Set the ${esc(short.l.toLowerCase())} budget on the Money page`) : '') : `${money0(st.withdrawable / moneyPeople().length)} each if paid out`}</div></a>`;
 }
 
+/* Unsold profit, counted the way the stock really is:
+   - A live eBay listing counts its real eBay quantity × its eBay price (not one row per unit in the Vault).
+     Cost per unit = the average buy price of the units in that listing that have one, so $0 copies added
+     through listing quantity don't make it look free.
+   - A live Shopify listing counts its Shopify quantity × its price.
+   - Everything else in stock that isn't part of a live listing counts once per unit at its estimated price.
+   - Anything with no buy price at all is left out (it would count its whole price as profit) and reported. */
+/* No buy price, and not a listing-quantity copy of a unit that has one. */
+const noCostItem = i => !(num(i.cost) > 0) && !(i.addedFor && S.items[i.addedFor] && num(S.items[i.addedFor].cost) > 0);
+function unsoldBook() {
+  const stock = itemsArr().filter(i => STOCK.includes(i.status)); const seen = new Set();
+  const fees = price => econ({ resale: price, cost: 0 }).margin; // price after fees & risk
+  const out = { listed: { profit: 0, value: 0, units: 0, listings: 0 }, notListed: { profit: 0, value: 0, units: 0 }, noCost: [] };
+  for (const it of stock) {
+    const pk = it.packet || {}; const eb = ebayLiveHere(pk) ? pk.ebay : null; const shop = !eb && pk.shopifyStatus === 'ACTIVE';
+    if (!eb && !shop) continue;
+    const units = listingUnitsOf(it).filter(c => S.items[c] && STOCK.includes(S.items[c].status)); units.forEach(c => seen.add(c));
+    const qty = eb ? Math.max(0, Math.round(num(eb.quantity))) : Math.max(0, Math.round(num(pk.shopifyQty) || units.length));
+    const price = eb ? num(eb.price) : num(pk.price || it.resale); if (!qty) continue;
+    const costs = units.map(c => num(S.items[c].cost)).filter(x => x > 0);
+    out.listed.listings++; out.listed.units += qty; out.listed.value += qty * price;
+    if (!costs.length) { out.noCost.push(it.code); continue; }
+    const unitCost = costs.reduce((a, x) => a + x, 0) / costs.length;
+    out.listed.profit += qty * (fees(price) - unitCost);
+  }
+  for (const it of stock) {
+    if (seen.has(it.code)) continue;
+    let cost = num(it.cost); const par = S.items[it.addedFor || tuckOf(it)];
+    if (!(cost > 0) && it.addedFor && par && num(par.cost) > 0) cost = num(par.cost); // copy made by listing quantity: same cost as its main unit
+    out.notListed.units++; out.notListed.value += num(it.resale);
+    if (!(cost > 0)) { out.noCost.push(it.code); continue; }
+    out.notListed.profit += econ({ ...it, cost }).margin;
+  }
+  out.profit = out.listed.profit + out.notListed.profit;
+  return out;
+}
+
 // ── DASHBOARD ─────────────────────────────────────────────────────
 // To-do first: what needs doing today, then compact numbers, pipeline and recent intakes.
 function pDashboard() {
   const all = itemsArr(); const stock = all.filter(i => STOCK.includes(i.status)); const top = stock.filter(i => !groupParent(i));
   const cnt = s => all.filter(i => i.status === s).length;
-  const hasCost = i => num(i.cost) > 0;
-  const unsold = stock.filter(hasCost).reduce((a, i) => a + econ(i).margin, 0); // items with no buy price would count their whole price as profit, so they're left out
-  const noCost = stock.filter(i => !hasCost(i)).length;
+  const UB = unsoldBook(); const unsold = UB.profit; const noCost = stock.filter(noCostItem).length;
   const stale = top.filter(i => daysSince(i.acquired) >= 45).length;
   const month = localISO().slice(0, 7); const txs = Object.values(S.txs).filter(t => (t.date || '').startsWith(month));
   const out = txs.filter(t => num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
@@ -1135,7 +1170,7 @@ function pDashboard() {
       <section class="col-side dstats">
         ${stat('In stock', stock.length, `${cnt('list')} listed`)}
         ${stat('Net this month', money0(inn + out), `${money0(inn)} in · ${money0(-out)} out`, '', '')}
-        ${stat('Unsold profit', unsold >= 10000 ? '$' + (unsold / 1000).toFixed(1) + 'k' : money0(unsold), noCost ? `<a href="#/inventory" data-act="invTab" data-tab="nocost" style="color:#F2C063">${noCost} without a cost not counted</a>` : 'after fees & risk', '')}
+        ${stat('Unsold profit', (Math.abs(unsold) >= 10000 ? '$' + (unsold / 1000).toFixed(1) + 'k' : money0(unsold)), `listed ${(Math.abs(UB.listed.profit) >= 10000 ? '$' + (UB.listed.profit / 1000).toFixed(1) + 'k' : money0(UB.listed.profit))} · not listed ${(Math.abs(UB.notListed.profit) >= 10000 ? '$' + (UB.notListed.profit / 1000).toFixed(1) + 'k' : money0(UB.notListed.profit))}${noCost ? `<br><a href="#/inventory" data-act="invTab" data-tab="nocost" style="color:#F2C063">${noCost} without a cost not counted</a>` : ''}`, '')}
         ${stat('Sold this week', money0(week), 'last 7 days', '', spark)}
       </section></div>
     <div class="cols">
@@ -1163,9 +1198,9 @@ const groupSize = it => 1 + groupMembers(it.code).length;
 const isLiveListing = it => !!((it.packet || {}).shopifyId) || ebayLiveHere(it.packet || {});
 function pInventory() {
   const U = S.ui.inv; const stock = itemsArr().filter(i => STOCK.includes(i.status)); const G = U.grp;
-  const noCostN = stock.filter(i => !(num(i.cost) > 0)).length;
+  const noCostN = stock.filter(noCostItem).length;
   const tabs = [['all', 'All'], ['new', 'New'], ['proc', 'Processing'], ['prep', 'Prepared'], ['list', 'Listed'], ...(noCostN || U.tab === 'nocost' ? [['nocost', 'No cost']] : [])];
-  const inTab = i => U.tab === 'all' || (U.tab === 'nocost' ? !(num(i.cost) > 0) : i.status === U.tab);
+  const inTab = i => U.tab === 'all' || (U.tab === 'nocost' ? noCostItem(i) : i.status === U.tab);
   const hiddenCount = stock.filter(i => groupParent(i)).length;
   const view = stock.filter(i => inTab(i) && itemMatch(i, U.q) && (U.tab === 'nocost' || U.showGrouped || G || !groupParent(i) || (U.q && !itemMatch(S.items[groupParent(i)], U.q)))).sort(byNewest);
   const sum = stock.filter(i => inTab(i) && itemMatch(i, U.q)).reduce((a, i) => a + econ(i).margin, 0); // every unit, grouped or not
