@@ -171,6 +171,24 @@ tr.click{cursor:pointer}
 .fchip b{font:500 11px 'JetBrains Mono',monospace}
 .key{height:56px;border-radius:14px;border:1px solid #222C28;background:linear-gradient(180deg,#151C1A,#111715);box-shadow:inset 0 1px 0 #ffffff0d,0 2px 0 #00000055;color:var(--tx);font:500 20px 'JetBrains Mono',monospace;cursor:pointer}
 .key:hover{background:#18201D}.key:active{transform:translateY(1px)}.key.g{font:500 13px 'Inter Tight',sans-serif;color:var(--mut)}
+.lk{min-height:100vh;display:flex}.lk-left{flex:1 1 46%;min-width:0;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;border-right:1px solid #1A2320;background:#0D1110;position:relative;overflow:hidden}
+.lk-art{position:absolute;right:-90px;bottom:-110px;width:420px;height:auto;opacity:.75;pointer-events:none}.lk-left .brand{position:relative}
+.lk-hero{position:relative;max-width:440px}.lk-hero h2{margin:0;font-size:52px;line-height:1.04;font-weight:600;letter-spacing:-1.8px}.lk-hero p{margin:16px 0 0;font-size:16px;line-height:1.6;color:var(--mut)}
+.lk-right{flex:1 1 54%;min-width:0;padding:40px 16px;display:flex;align-items:center;justify-content:center}
+.lk-card{width:100%;max-width:400px;display:flex;flex-direction:column;gap:22px}.lk-mbrand{display:none}
+.lk-top h1{margin:6px 0 0;font-size:30px;letter-spacing:-.8px}
+.lk-who{display:flex;gap:10px;flex-wrap:wrap}.lk-p{flex:1 1 0;min-width:110px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 12px;border-radius:16px;background:var(--card2);border:1px solid var(--line);color:var(--tx2);font:inherit;cursor:pointer}
+.lk-p .av{width:44px;height:44px;font-size:17px}.lk-p b{font-weight:600;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk-p span:last-child{font-size:11px;color:var(--mut2)}
+.lk-p:hover{border-color:#2E3C36}.lk-p.on{border-color:var(--em);background:#0F1F18;box-shadow:0 0 0 3px #3DDC9722}
+.lk-pin{display:flex;flex-direction:column;align-items:center;gap:10px}.lk-dots{display:flex;gap:14px;height:16px;align-items:center}
+.lk-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid #3A4A43;transition:all .12s}.lk-dots i.on{background:#3DDC97;border-color:#3DDC97;box-shadow:0 0 10px #3DDC9788}
+.lk-msg{font-size:13px;color:var(--mut2)}.lk-pin.bad .lk-msg{color:var(--cor)}.lk-pin.bad .lk-dots{animation:lkshake .35s}
+@keyframes lkshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lk-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;justify-items:center}
+.lk-key{width:72px;height:72px;border-radius:50%;border:1px solid #222C28;background:linear-gradient(180deg,#151C1A,#111715);box-shadow:inset 0 1px 0 #ffffff0d;color:var(--tx);font:500 24px 'JetBrains Mono',monospace;cursor:pointer;display:grid;place-items:center}
+.lk-key:hover{background:#18201D}.lk-key:active{background:#1F2A26;transform:scale(.96)}.lk-key.g{border-color:transparent;background:none;box-shadow:none;font:500 13px 'Inter Tight',sans-serif;color:var(--mut)}.lk-key:disabled{opacity:.4}
+.lk-foot{margin:0;text-align:center}
+@media (max-width:860px){.lk-left{display:none}.lk-right{padding:24px 20px calc(24px + env(safe-area-inset-bottom));align-items:flex-start}.lk-card{gap:20px;padding-top:max(8px,env(safe-area-inset-top))}.lk-mbrand{display:block}.lk-top{text-align:center}.lk-top h1{font-size:26px}.lk-foot{display:none}.lk-key{width:76px;height:76px}}
 .pickrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);width:100%;text-align:left;cursor:pointer;color:var(--tx2);font:inherit}
 .pickrow:hover{border-color:#2E3C36}.pickrow.on{border-color:var(--em);background:#0F1F18}
 /* new purchase steps */
@@ -392,7 +410,7 @@ const S = {
   items: {}, customers: {}, purchases: {}, sales: {}, txs: {}, activity: {}, admin: {}, members: {}, market: {}, marketMeta: {}, photoCleanup: null, photoPreview: null, settings: { ...DEFAULT_SETTINGS }, loaded: {},
   pending: 0, syncErr: null, uploads: {},
   owner: null, pins: null, pinsLoaded: false,
-  lock: { who: 'o1', pin: '', err: '', fails: 0, until: 0, setup: { p1: '', c1: '', p2: '', c2: '' } },
+  lock: { who: LS.get('ov.lastWho') || 'o1', pin: '', err: '', fails: 0, until: 0, setup: { p1: '', c1: '', p2: '', c2: '' } },
   route: { page: 'dashboard', arg: '' },
   ui: {
     inv: { tab: 'all', q: '', grp: null, showGrouped: false }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
@@ -832,10 +850,12 @@ function paintToasts() { $('#toasts').innerHTML = S.toasts.map(t => `<div class=
 function lockScreen() {
   if (!S.pinsLoaded || !S.loaded.settings) return '<div class="skel">Opening the vault…</div>';
   const L = S.lock; const first = !(S.pins && S.pins.o1 && S.pins.o2);
-  const art = `<svg aria-hidden="true" viewBox="0 0 400 460" style="position:absolute;right:-70px;bottom:-60px;width:520px;height:auto;pointer-events:none"><polygon points="200,10 330,120 200,450" fill="#12271F"/><polygon points="200,10 70,120 200,450" fill="#0E1D18"/><polygon points="70,120 330,120 200,450" fill="#163327" fill-opacity=".55"/><polygon points="200,10 150,120 200,450 250,120" fill="#1B3D2F" fill-opacity=".5"/><polygon points="200,10 250,120 330,120" fill="#24563F" fill-opacity=".55"/><polyline points="70,120 200,10 330,120 200,450 70,120 330,120" fill="none" stroke="#3DDC97" stroke-opacity=".35" stroke-width="1.2"/><circle cx="250" cy="120" r="3" fill="#8BF0C4"/></svg>`;
-  const left = `<section style="flex:1 1 440px;min-width:0;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;border-right:1px solid #1A2320;background:#0D1110;position:relative;overflow:hidden">${art}
-    <div class="brand" style="padding:0;position:relative"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span><div><div>Obsidian Gadget</div><div class="sm mut2" style="font-weight:400">Gadget Flippers workspace</div></div></div>
-    <div style="position:relative;max-width:520px"><h2 style="margin:0;font-size:52px;line-height:1.04;font-weight:600;letter-spacing:-1.8px">The Vault.</h2><p class="mut" style="margin:18px 0 0;font-size:16px;line-height:1.6">Intake, inventory, listing packets and the books — shared between both owners and synced live across devices.</p></div><div></div></section>`;
+  const h = new Date().getHours(); const greet = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const art = `<svg aria-hidden="true" class="lk-art" viewBox="0 0 400 460"><polygon points="200,10 330,120 200,450" fill="#12271F"/><polygon points="200,10 70,120 200,450" fill="#0E1D18"/><polygon points="70,120 330,120 200,450" fill="#163327" fill-opacity=".55"/><polygon points="200,10 150,120 200,450 250,120" fill="#1B3D2F" fill-opacity=".5"/><polygon points="200,10 250,120 330,120" fill="#24563F" fill-opacity=".55"/><polyline points="70,120 200,10 330,120 200,450 70,120 330,120" fill="none" stroke="#3DDC97" stroke-opacity=".35" stroke-width="1.2"/><circle cx="250" cy="120" r="3" fill="#8BF0C4"/></svg>`;
+  const brand = `<div class="brand" style="padding:0"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span>Obsidian Gadget</div>`;
+  const left = `<section class="lk-left">${art}${brand}
+    <div class="lk-hero"><h2>The Vault.</h2><p>Buying, stock, listings and the books for Obsidian Gadget, in one place and live on every device.</p></div>
+    <div class="sm mut2" style="position:relative">${S.mode === 'firebase' ? 'Synced live' : 'Saved on this device'}</div></section>`;
   let card;
   if (first) {
     const f = (o, n) => `<fieldset class="card pad" style="margin:0;display:flex;flex-direction:column;gap:14px;background:#0E1211"><legend style="display:flex;align-items:center;gap:10px;padding:0 6px;font-weight:600"><span class="av" style="width:28px;height:28px;font-size:13px;background:${OWNER_COLORS[o][0]};color:${OWNER_COLORS[o][1]}">${n}</span>${esc(ownerName(o))}</legend>
@@ -849,19 +869,20 @@ function lockScreen() {
       <p class="sm mut2" style="margin:0;line-height:1.6">${S.mode === 'firebase' ? 'PINs are hashed and stored in the vault, so they work on every signed-in device.' : S.mode === 'claude' ? 'PINs are hashed and saved privately to your signed-in account, so they work on every device you sign in on.' : 'PINs are hashed and saved in this browser.'}</p></div>`;
   } else {
     const wait = L.until > Date.now() ? Math.ceil((L.until - Date.now()) / 1000) : 0;
-    const dots = Array.from({ length: 8 }, (_, i) => `<span style="width:12px;height:12px;border-radius:50%;${i < L.pin.length ? 'background:#3DDC97;box-shadow:0 0 10px #3DDC97' : i < 4 ? 'border:1.5px solid #3A4A43' : 'border:1.5px dashed #26312C'}"></span>`).join('');
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(k => `<button type="button" class="key ${/\d/.test(k) ? '' : 'g'}" data-act="key" data-k="${k}" aria-label="${k === 'C' ? 'Clear' : k === '⌫' ? 'Delete' : k}">${k === 'C' ? 'Clear' : k}</button>`).join('');
-    card = `<div class="card" style="width:100%;max-width:460px;padding:34px;display:flex;flex-direction:column;gap:24px">
-      <div><div class="eyebrow">WELCOME BACK</div><h1 style="margin:8px 0 0;font-size:28px;letter-spacing:-.8px">Unlock your workspace</h1><p class="mut2" style="margin:8px 0 0;font-size:14px">Choose your profile and enter your PIN.</p></div>
-      <div class="grid g2">${['o1', 'o2'].map((o, i) => `<button type="button" class="pickrow ${L.who === o ? 'on' : ''}" data-act="pickWho" data-o="${o}"><span class="av" style="width:40px;height:40px;background:${OWNER_COLORS[o][0]};color:${OWNER_COLORS[o][1]}">${i + 1}</span><span><span style="display:block;font-weight:600">${esc(ownerName(o))}</span><span class="sm mut2">Owner</span></span></button>`).join('')}${memberProfiles().map(m => `<button type="button" class="pickrow ${L.who === m.id ? 'on' : ''}" data-act="pickWho" data-o="${esc(m.id)}"><span class="av" style="width:40px;height:40px;background:#13243A;color:#8EC3FF">${esc(m.name[0].toUpperCase())}</span><span><span style="display:block;font-weight:600">${esc(m.name)}</span><span class="sm mut2">Member</span></span></button>`).join('')}</div>
-      <div style="display:flex;flex-direction:column;gap:10px"><div class="sm mut" style="display:flex;justify-content:space-between"><span>PIN for ${esc(ownerName(L.who))}</span><span class="mut2">4–8 digits · or type</span></div>
-      <div style="display:flex;gap:10px;height:52px;align-items:center;justify-content:center;border:1px solid #222C28;border-radius:14px;background:#0F1413">${dots}</div></div>
-      <div class="grid g3" style="gap:10px">${keys}</div>
-      ${wait ? `<div class="notice bad">Too many attempts. Try again in ${wait}s.</div>` : L.err ? `<div class="notice bad">${esc(L.err)}</div>` : ''}
-      <button class="btn pri lg" data-act="unlock" ${L.pin.length >= 4 && !wait ? '' : 'disabled'}>${ic('lock', 18)}Log in as ${esc(ownerName(L.who))}</button>
-      <p class="sm mut2" style="margin:0;text-align:center">PINs lock this workspace. Inventory is shared between both owners.</p></div>`;
+    const people = [['o1', OWNER_COLORS.o1[0], OWNER_COLORS.o1[1], 'Owner'], ['o2', OWNER_COLORS.o2[0], OWNER_COLORS.o2[1], 'Owner'], ...memberProfiles().map(m => [m.id, '#13243A', '#8EC3FF', 'Member'])];
+    const dots = Array.from({ length: Math.max(4, L.pin.length) }, (_, i) => `<i class="${i < L.pin.length ? 'on' : ''}"></i>`).join('');
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(k => `<button type="button" class="lk-key ${/\d/.test(k) ? '' : 'g'}" data-act="key" data-k="${k}" aria-label="${k === 'C' ? 'Clear' : k === '⌫' ? 'Delete' : k}" ${wait ? 'disabled' : ''}>${k === 'C' ? 'Clear' : k === '⌫' ? ic('left', 20) : k}</button>`).join('');
+    card = `<div class="lk-card">
+      <div class="lk-mbrand">${brand}</div>
+      <div class="lk-top"><div class="eyebrow">${greet.toUpperCase()}</div><h1>Who’s working?</h1></div>
+      <div class="lk-who" role="radiogroup" aria-label="Profile">${people.map(([o, bg, fg, role]) => { const nm = ownerName(o); return `<button type="button" role="radio" aria-checked="${L.who === o}" class="lk-p ${L.who === o ? 'on' : ''}" data-act="pickWho" data-o="${esc(o)}"><span class="av" style="background:${bg};color:${fg}">${esc((nm[0] || '?').toUpperCase())}</span><b>${esc(nm)}</b><span>${role}</span></button>`; }).join('')}</div>
+      <div class="lk-pin ${L.err ? 'bad' : ''}" aria-live="polite"><div class="lk-dots" aria-label="${L.pin.length} digits entered">${dots}</div>
+        <div class="lk-msg">${wait ? `Too many tries. Wait ${wait}s.` : L.err ? esc(L.err) : `PIN for ${esc(ownerName(L.who))}`}</div></div>
+      <div class="lk-pad">${keys}</div>
+      <button class="btn pri lg" data-act="unlock" ${L.pin.length >= 4 && !wait ? '' : 'disabled'}>${ic('lock', 18)}Unlock</button>
+      <p class="sm mut2 lk-foot">You can also type your PIN and press Enter.</p></div>`;
   }
-  return `<div style="min-height:100vh;display:flex;flex-wrap:wrap">${left}<section style="flex:1 1 480px;min-width:0;padding:40px 16px;display:flex;align-items:center;justify-content:center">${card}</section></div>`;
+  return `<div class="lk">${first ? '' : left}<section class="lk-right">${card}</section></div>`;
 }
 
 // ── shell ─────────────────────────────────────────────────────────
@@ -3109,7 +3130,7 @@ const ACT = {
     const L = S.lock; if (L.until > Date.now() || L.pin.length < 4) return; const rec = S.pins && S.pins[L.who];
     if (!rec) { L.err = 'No PIN set for this owner.'; return render(); }
     const h = await hashPin(L.pin, rec.salt);
-    if (h.hash === rec.hash) { L.fails = 0; L.pin = ''; L.err = ''; setOwner(L.who); S.lastAct = Date.now(); if (!isOwnerProfile(L.who) && S.route.page === 'settings') return go('#/dashboard'); render(); logAct('SYS', 'unlocked the workspace', 'LOGIN'); }
+    if (h.hash === rec.hash) { LS.set('ov.lastWho', L.who); L.fails = 0; L.pin = ''; L.err = ''; setOwner(L.who); S.lastAct = Date.now(); if (!isOwnerProfile(L.who) && S.route.page === 'settings') return go('#/dashboard'); render(); logAct('SYS', 'unlocked the workspace', 'LOGIN'); }
     else { L.fails++; L.pin = ''; L.err = `Incorrect PIN for ${ownerName(L.who)}.`; if (L.fails >= 5) { L.until = Date.now() + 60000; L.fails = 0; const t = setInterval(() => { render(); if (L.until <= Date.now()) clearInterval(t); }, 1000); } render(); }
   },
   setPins: async () => {
