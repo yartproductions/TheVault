@@ -1099,8 +1099,9 @@ function dashMoneyStrip() {
 function pDashboard() {
   const all = itemsArr(); const stock = all.filter(i => STOCK.includes(i.status)); const top = stock.filter(i => !groupParent(i));
   const cnt = s => all.filter(i => i.status === s).length;
-  const unsold = stock.reduce((a, i) => a + econ(i).margin, 0);
-  const noCost = stock.filter(i => !(num(i.cost) > 0)).length;
+  const hasCost = i => num(i.cost) > 0;
+  const unsold = stock.filter(hasCost).reduce((a, i) => a + econ(i).margin, 0); // items with no buy price would count their whole price as profit, so they're left out
+  const noCost = stock.filter(i => !hasCost(i)).length;
   const stale = top.filter(i => daysSince(i.acquired) >= 45).length;
   const month = localISO().slice(0, 7); const txs = Object.values(S.txs).filter(t => (t.date || '').startsWith(month));
   const out = txs.filter(t => num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
@@ -1115,7 +1116,7 @@ function pDashboard() {
     cnt('proc') && ['#/inventory', 'proc', 'Finish processing', 'Started but not prepared', cnt('proc'), '#F2C063', '#2B2312', 'edit'],
     cnt('prep') && ['#/inventory', 'prep', 'Ready to list', 'Prepared, waiting for a listing', cnt('prep'), '#5FE6AC', '#0F2A1F', 'tag'],
     stale && ['#/market', '', 'In stock 45+ days', 'Check the price on the Market page', stale, '#F2C063', '#2B2312', 'trend'],
-    noCost && ['#/inventory', '', 'Missing buy prices', 'Profit looks higher than it is', noCost, '#F2A08A', '#2A1C14', 'warn'],
+    noCost && ['#/inventory', 'nocost', 'Missing buy prices', 'Profit looks higher than it is', noCost, '#F2A08A', '#2A1C14', 'warn'],
     ad.open.length && ['#/admin', '', ad.late ? `Admin: ${ad.late} late` : 'Admin board', ad.next ? `${esc(ad.next.title)}${ad.next.due ? ' · ' + fmtShort(ad.next.due) : ''}` : '', ad.open.length, ad.late ? '#F2A08A' : '#CDB4F5', ad.late ? '#2A1C14' : '#231A2E', 'brief'],
     dl && ['#/money', '', dl.title, `${fmtShort(dl.date)} · ${esc(dl.what.split('.')[0])}`, `${daysTo(dl.date)} days`, '#CDB4F5', '#231A2E', 'book']
   ].filter(Boolean);
@@ -1134,7 +1135,7 @@ function pDashboard() {
       <section class="col-side dstats">
         ${stat('In stock', stock.length, `${cnt('list')} listed`)}
         ${stat('Net this month', money0(inn + out), `${money0(inn)} in · ${money0(-out)} out`, '', '')}
-        ${stat('Unsold profit', unsold >= 10000 ? '$' + (unsold / 1000).toFixed(1) + 'k' : money0(unsold), noCost ? `${noCost} have no cost` : 'after fees & risk', noCost ? '#F2C063' : '')}
+        ${stat('Unsold profit', unsold >= 10000 ? '$' + (unsold / 1000).toFixed(1) + 'k' : money0(unsold), noCost ? `<a href="#/inventory" data-act="invTab" data-tab="nocost" style="color:#F2C063">${noCost} without a cost not counted</a>` : 'after fees & risk', '')}
         ${stat('Sold this week', money0(week), 'last 7 days', '', spark)}
       </section></div>
     <div class="cols">
@@ -1162,10 +1163,12 @@ const groupSize = it => 1 + groupMembers(it.code).length;
 const isLiveListing = it => !!((it.packet || {}).shopifyId) || ebayLiveHere(it.packet || {});
 function pInventory() {
   const U = S.ui.inv; const stock = itemsArr().filter(i => STOCK.includes(i.status)); const G = U.grp;
-  const tabs = [['all', 'All'], ['new', 'New'], ['proc', 'Processing'], ['prep', 'Prepared'], ['list', 'Listed']];
+  const noCostN = stock.filter(i => !(num(i.cost) > 0)).length;
+  const tabs = [['all', 'All'], ['new', 'New'], ['proc', 'Processing'], ['prep', 'Prepared'], ['list', 'Listed'], ...(noCostN || U.tab === 'nocost' ? [['nocost', 'No cost']] : [])];
+  const inTab = i => U.tab === 'all' || (U.tab === 'nocost' ? !(num(i.cost) > 0) : i.status === U.tab);
   const hiddenCount = stock.filter(i => groupParent(i)).length;
-  const view = stock.filter(i => (U.tab === 'all' || i.status === U.tab) && itemMatch(i, U.q) && (U.showGrouped || G || !groupParent(i) || (U.q && !itemMatch(S.items[groupParent(i)], U.q)))).sort(byNewest);
-  const sum = stock.filter(i => (U.tab === 'all' || i.status === U.tab) && itemMatch(i, U.q)).reduce((a, i) => a + econ(i).margin, 0); // every unit, grouped or not
+  const view = stock.filter(i => inTab(i) && itemMatch(i, U.q) && (U.tab === 'nocost' || U.showGrouped || G || !groupParent(i) || (U.q && !itemMatch(S.items[groupParent(i)], U.q)))).sort(byNewest);
+  const sum = stock.filter(i => inTab(i) && itemMatch(i, U.q)).reduce((a, i) => a + econ(i).margin, 0); // every unit, grouped or not
   const row = i => {
     const d = daysSince(i.acquired); const e = econ(i); const n = groupSize(i); const parent = groupParent(i);
     const main = G && G.main === i.code; const picked = G && G.sel[i.code];
@@ -1173,7 +1176,7 @@ function pInventory() {
     return `<tr class="click" data-act="invRow" data-code="${esc(i.code)}" ${main ? 'style="background:#2B2312"' : picked ? 'style="background:#0F1F18"' : ''} title="${G ? 'Click to select · Make main from the panel' : 'Double-click to group units'}"><td><div class="cell-item">${mark}${catTile(i.category)}<div><div style="font-weight:500">${esc(i.title)}${n > 1 ? ` <span class="tag" style="height:20px;margin-left:6px;color:#5FE6AC;border-color:#1D4A35;background:#0F2A1F">×${n} grouped</span>` : ''}${parent ? ` <span class="tag" style="height:20px;margin-left:6px">in ${esc(parent)}</span>` : ''}</div><div class="sm mut2" style="margin-top:3px"><span class="mono">${esc(i.code)}</span> · ${esc(custName(i.customerId))}${i.purchaseId ? ` · <span class="mono">${esc(i.purchaseId)}</span>` : ''}</div></div></div></td><td class="mut">${esc(i.source || '—')}</td><td><div class="mono" style="font-size:13px">${fmtDate(i.acquired)}</div><div class="sm" style="margin-top:3px;color:${d > 14 ? '#F2C063' : '#8C9C95'}">${d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days') + ' in stock'}</div></td><td class="mono r">${money0(e.resale)}</td><td class="mono r ${e.margin >= 0 ? 'em' : 'cor'}">${money0(e.margin)}</td><td>${i.bin ? `<span class="bin">${esc(i.bin)}</span>` : '<span class="mut2">—</span>'}</td><td>${chip(i.status)}</td></tr>`;
   };
   return head('Every unit you own, from intake to listing', 'Inventory Vault', `${G ? '' : `<button class="btn" data-act="grpStart" title="Select units to group into one listing">${ic('layers', 16)}Group units</button>`}<button class="btn" data-act="csvItems">${ic('down', 16)}Export CSV</button><a class="btn pri" href="#/intake">${ic('plus', 16, 2.2)}New Intake</a>`) +
-    `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="invTab" data-tab="${k}">${l}<b>${k === 'all' ? stock.length : stock.filter(i => i.status === k).length}</b></button>`).join('')}</div>
+    `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="invTab" data-tab="${k}">${l}<b>${k === 'all' ? stock.length : k === 'nocost' ? noCostN : stock.filter(i => i.status === k).length}</b></button>`).join('')}</div>
     <label class="search">${ic('search', 16)}<input id="inv-q" type="search" placeholder="Model, customer, serial or VR code" data-bind="ui.inv.q" value="${esc(U.q)}" aria-label="Search inventory"></label></div>
     ${G ? groupPanel(G) : ''}
     <section class="card" style="overflow:hidden">${view.length ? `<div class="tblwrap"><table><thead><tr><th>Item / Customer</th><th>Source</th><th>Acquired</th><th class="r">Est. resale</th><th class="r">Est. profit</th><th>Location</th><th>Status</th></tr></thead><tbody>${view.map(row).join('')}</tbody></table></div>
