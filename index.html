@@ -171,24 +171,35 @@ tr.click{cursor:pointer}
 .fchip b{font:500 11px 'JetBrains Mono',monospace}
 .key{height:56px;border-radius:14px;border:1px solid #222C28;background:linear-gradient(180deg,#151C1A,#111715);box-shadow:inset 0 1px 0 #ffffff0d,0 2px 0 #00000055;color:var(--tx);font:500 20px 'JetBrains Mono',monospace;cursor:pointer}
 .key:hover{background:#18201D}.key:active{transform:translateY(1px)}.key.g{font:500 13px 'Inter Tight',sans-serif;color:var(--mut)}
-.lk{min-height:100vh;display:flex}.lk-left{flex:1 1 46%;min-width:0;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;border-right:1px solid #1A2320;background:#0D1110;position:relative;overflow:hidden}
-.lk-art{position:absolute;right:-90px;bottom:-110px;width:420px;height:auto;opacity:.75;pointer-events:none}.lk-left .brand{position:relative}
-.lk-hero{position:relative;max-width:440px}.lk-hero h2{margin:0;font-size:52px;line-height:1.04;font-weight:600;letter-spacing:-1.8px}.lk-hero p{margin:16px 0 0;font-size:16px;line-height:1.6;color:var(--mut)}
-.lk-right{flex:1 1 54%;min-width:0;padding:40px 16px;display:flex;align-items:center;justify-content:center}
-.lk-card{width:100%;max-width:400px;display:flex;flex-direction:column;gap:22px}.lk-mbrand{display:none}
-.lk-top h1{margin:6px 0 0;font-size:30px;letter-spacing:-.8px}
-.lk-who{display:flex;gap:10px;flex-wrap:wrap}.lk-p{flex:1 1 0;min-width:110px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px 12px;border-radius:16px;background:var(--card2);border:1px solid var(--line);color:var(--tx2);font:inherit;cursor:pointer}
-.lk-p .av{width:44px;height:44px;font-size:17px}.lk-p b{font-weight:600;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk-p span:last-child{font-size:11px;color:var(--mut2)}
-.lk-p:hover{border-color:#2E3C36}.lk-p.on{border-color:var(--em);background:#0F1F18;box-shadow:0 0 0 3px #3DDC9722}
-.lk-pin{display:flex;flex-direction:column;align-items:center;gap:10px}.lk-dots{display:flex;gap:14px;height:16px;align-items:center}
-.lk-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid #3A4A43;transition:all .12s}.lk-dots i.on{background:#3DDC97;border-color:#3DDC97;box-shadow:0 0 10px #3DDC9788}
+.lk{min-height:100vh;display:flex;position:relative;background:radial-gradient(60% 55% at 50% 38%,#10241C 0%,#0B0F0E 70%)}.lk-theme{position:absolute;top:16px;right:16px;z-index:2}
+.lk-right{flex:1;min-width:0;padding:40px 16px;display:flex;align-items:center;justify-content:center}
+.lk-card{width:100%;max-width:400px;display:flex;flex-direction:column;gap:22px}
+.lk-b{width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center}
+.lk-brand{margin-bottom:8px}.lk-eyebrow{margin-bottom:-14px}
+.lk-hi{margin:0;font-weight:600;letter-spacing:-1.1px;display:flex;justify-content:center;perspective:700px;min-height:1.25em}
+.lk-hi span{display:inline-block;transform-origin:50% 0}.lk-hi.go span{animation:lkflip .6s cubic-bezier(.2,.75,.3,1.25) both}
+@keyframes lkflip{0%{transform:rotateX(-95deg);opacity:0}55%{transform:rotateX(14deg);opacity:1}100%{transform:rotateX(0)}}
+.lk-av{border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none}
+.lk-people{display:flex;gap:32px;justify-content:center;flex-wrap:wrap}
+.lk-pp{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;color:var(--tx);font:inherit;cursor:pointer;width:112px}
+.lk-pp .lk-av{opacity:.5;transition:opacity .15s}.lk-pp:hover .lk-av{opacity:.8}.lk-pp.on .lk-av{opacity:1;box-shadow:0 0 0 5px var(--bg),0 0 0 7px #3DDC97,0 0 40px #3DDC9744}
+.lk-pp b{font-size:16px;font-weight:600}.lk-pp span:last-child{font-size:12px;color:var(--mut2)}
+.lk-pin{width:360px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+.lk-field{display:flex;gap:8px}.lk-field .lk-dots{flex:1;height:52px;border-radius:14px;border:1px solid #2E6B50;background:#0F1513;box-shadow:0 0 0 3px #3DDC9722;justify-content:center}
+.lk-go{width:52px;height:52px;border-radius:14px;border:0;background:#3DDC97;color:#06120D;display:grid;place-items:center;cursor:pointer}.lk-go:disabled{opacity:.4;cursor:default}
+.lk-dots{display:flex;gap:14px;align-items:center}
+.lk-dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid #3A4A43;transition:all .12s}.lk-dots i.on{background:#3DDC97;border-color:#3DDC97;box-shadow:0 0 10px #3DDC9788}
 .lk-msg{font-size:13px;color:var(--mut2)}.lk-pin.bad .lk-msg{color:var(--cor)}.lk-pin.bad .lk-dots{animation:lkshake .35s}
 @keyframes lkshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-.lk-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;justify-items:center}
-.lk-key{width:72px;height:72px;border-radius:50%;border:1px solid #222C28;background:linear-gradient(180deg,#151C1A,#111715);box-shadow:inset 0 1px 0 #ffffff0d;color:var(--tx);font:500 24px 'JetBrains Mono',monospace;cursor:pointer;display:grid;place-items:center}
-.lk-key:hover{background:#18201D}.lk-key:active{background:#1F2A26;transform:scale(.96)}.lk-key.g{border-color:transparent;background:none;box-shadow:none;font:500 13px 'Inter Tight',sans-serif;color:var(--mut)}.lk-key:disabled{opacity:.4}
-.lk-foot{margin:0;text-align:center}
-@media (max-width:860px){.lk-left{display:none}.lk-right{padding:24px 20px calc(24px + env(safe-area-inset-bottom));align-items:flex-start}.lk-card{gap:20px;padding-top:max(8px,env(safe-area-inset-top))}.lk-mbrand{display:block}.lk-top{text-align:center}.lk-top h1{font-size:26px}.lk-foot{display:none}.lk-key{width:76px;height:76px}}
+.lk-pad,.lk-m-av,.lk-switch{display:none}.lk-foot{margin:0;font-size:12px;color:var(--mut2)}
+.lk-key{width:76px;height:76px;border-radius:50%;border:0;background:#FFFFFF12;color:var(--tx);font:400 30px 'Inter Tight',sans-serif;cursor:pointer;display:grid;place-items:center}
+.lk-key:active{background:#FFFFFF24;transform:scale(.96)}.lk-key.g{background:none;font-size:15px;font-weight:600;color:var(--mut)}.lk-key:disabled{opacity:.4}
+.lk-switch{align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--card2);border:1px solid var(--line);flex-wrap:wrap;justify-content:center}.lk-switch>span{font-size:14px;color:var(--mut)}
+.lk-switch button{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:500 13px 'Inter Tight',sans-serif;cursor:pointer}
+@media (max-width:860px){.lk-right{padding:max(40px,env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));align-items:stretch}.lk-b{gap:12px;min-height:calc(100vh - 70px)}
+  .lk-brand,.lk-eyebrow,.lk-people,.lk-foot,.lk-go{display:none}.lk-m-av{display:block;margin-top:8px}.lk-m-av .lk-av{box-shadow:0 0 0 6px var(--bg),0 0 0 7px #2E6B50,0 0 36px #3DDC9733}
+  .lk-pin{width:auto;align-items:center}.lk-field .lk-dots{height:24px;border:0;background:none;box-shadow:none}.lk-dots i.on{background:var(--tx);border-color:var(--tx);box-shadow:none}
+  .lk-pad{display:grid;width:100%;max-width:300px;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px;justify-items:center;margin-top:2px}.lk-key{width:70px;height:70px;font-size:28px}.lk-switch{display:flex;margin-top:auto}.lk-hi{font-size:30px!important}}
 .pickrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);width:100%;text-align:left;cursor:pointer;color:var(--tx2);font:inherit}
 .pickrow:hover{border-color:#2E3C36}.pickrow.on{border-color:var(--em);background:#0F1F18}
 /* new purchase steps */
@@ -342,6 +353,7 @@ const I = {
   db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   book: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   sliders: '<path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -418,7 +430,7 @@ const S = {
   items: {}, customers: {}, purchases: {}, sales: {}, txs: {}, activity: {}, admin: {}, members: {}, market: {}, marketMeta: {}, photoCleanup: null, photoPreview: null, settings: { ...DEFAULT_SETTINGS }, loaded: {},
   pending: 0, syncErr: null, uploads: {},
   owner: null, pins: null, pinsLoaded: false,
-  lock: { who: LS.get('ov.lastWho') || 'o1', pin: '', err: '', fails: 0, until: 0, setup: { p1: '', c1: '', p2: '', c2: '' } },
+  lock: { flipAt: Date.now(), who: LS.get('ov.lastWho') || 'o1', pin: '', err: '', fails: 0, until: 0, setup: { p1: '', c1: '', p2: '', c2: '' } },
   route: { page: 'dashboard', arg: '' },
   ui: {
     inv: { tab: 'all', q: '', grp: null, showGrouped: false }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
@@ -727,7 +739,7 @@ async function hashPin(pin, saltB64) {
   const salt = saltB64 ? unb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, key, 256);
-  return { salt: b64(salt), hash: b64(bits) };
+  return saltB64 ? { salt: b64(salt), hash: b64(bits) } : { salt: b64(salt), hash: b64(bits), len: pin.length };
 }
 // Firebase: shared by both owners' devices (Firestore rules limit it to vault accounts). claude.ai: private per signed-in viewer.
 const pinRef = () => S.mode === 'firebase' ? ref('meta/security') : (S.mode === 'claude' && S.uid) ? ref('data/users/' + S.uid + '/security') : null;
@@ -755,11 +767,53 @@ const go = h => { if (location.hash === h) onRoute(); else location.hash = h; };
 // ── render with focus preservation ────────────────────────────────
 let rq = 0;
 function renderSoon() { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; render(); }); }
+// ── theme: dark (default) or light, chosen per device ────────────
+/* The app is written in dark colors. Light mode maps every color in the stylesheet and in the drawn page
+   (style/fill/stroke attributes only) to a light equivalent: dark surfaces become light, light text becomes
+   dark, and bright accents get deeper so they stay readable on white. Core colors are mapped by hand. */
+const THEME_KEY = 'ov.theme';
+const themePref = () => LS.get(THEME_KEY) || 'dark';
+const isLight = () => { const p = themePref(); return p === 'light' || (p === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); };
+const LIGHT_FIX = { '#0B0E0D': '#F3F5F4', '#0B0F0E': '#F3F5F4', '#0B0F0D': '#F3F5F4', '#0C100F': '#FFFFFF', '#111615': '#FFFFFF', '#0F1413': '#F7F9F8', '#18201D': '#EEF2F0', '#1F2925': '#DDE4E0', '#26312C': '#CBD5D0',
+  '#121816': '#FFFFFF', '#151C1A': '#F7F9F8', '#131A18': '#FFFFFF', '#0D1110': '#EEF2F0', '#0F1513': '#FFFFFF', '#111715': '#FFFFFF', '#0E1211': '#F7F9F8',
+  '#E8EEEA': '#0F1513', '#E8EFEC': '#0F1513', '#DCE5E0': '#1B2420', '#9AA9A2': '#4B5852', '#9AA8A2': '#4B5852', '#8C9C95': '#5C6963', '#8E9C96': '#5C6963', '#7E8C86': '#5F6C66',
+  '#3DDC97': '#127F52', '#5FE6AC': '#11744C', '#06120D': '#FFFFFF', '#8EC3FF': '#2566B0', '#F2C063': '#8F6200', '#CDB4F5': '#7650B8', '#F2A08A': '#B4472E', '#7FD6E8': '#0E6E80', '#C9CCD6': '#4A4F5C', '#8BF0C4': '#11744C', '#9EE7BC': '#11744C' };
+const lhCache = new Map();
+function lightHex(h) {
+  if (lhCache.has(h)) return lhCache.get(h);
+  let x = h.slice(1); if (x.length === 3 || x.length === 4) x = [...x].map(c => c + c).join('');
+  if (x.length !== 6 && x.length !== 8) return h;
+  const a = x.slice(6); const key = '#' + x.slice(0, 6).toUpperCase();
+  const done = v => { lhCache.set(h, v); return v; };
+  if (LIGHT_FIX[key]) return done(LIGHT_FIX[key] + a);
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16) / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const hue = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  if (a && l < 0.12) return done(x.slice(0, 6) === '000000' || l < 0.06 ? '#0F1513' + Math.round(parseInt(a, 16) * 0.3).toString(16).padStart(2, '0') : h); // shadows: same shape, much softer
+  if (a && l > 0.9) return done('#0F1513' + a);      // white highlights become a faint dark tint
+  const L2 = l < 0.22 ? 0.97 - (l - 0.04) * 0.75 : l < 0.4 ? 1 - l * 0.85 : l <= 0.78 ? Math.max(0.2, 0.62 - l * 0.55) : Math.max(0.06, 1 - l);
+  const S2 = l < 0.22 ? Math.min(sat, 0.55) : sat;
+  const C = (1 - Math.abs(2 * L2 - 1)) * S2, X = C * (1 - Math.abs(hue % 2 - 1)), m = L2 - C / 2;
+  const [r2, g2, b2] = hue < 1 ? [C, X, 0] : hue < 2 ? [X, C, 0] : hue < 3 ? [0, C, X] : hue < 4 ? [0, X, C] : hue < 5 ? [X, 0, C] : [C, 0, X];
+  return done('#' + [r2, g2, b2].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase() + a);
+}
+const lightCss = t => t.replace(/#[0-9a-fA-F]{3,8}\b/g, lightHex);
+const themeHtml = html => isLight() ? html.replace(/(style|fill|stroke|stop-color)="[^"]*"/g, at => at.replace(/#[0-9a-fA-F]{3,8}\b/g, lightHex)) : html;
+let BASE_CSS = null;
+function applyTheme() {
+  const st = document.querySelector('style'); if (!st) return; if (BASE_CSS === null) BASE_CSS = st.textContent;
+  const light = isLight(); st.textContent = light ? lightCss(BASE_CSS) : BASE_CSS;
+  document.documentElement.dataset.theme = light ? 'light' : 'dark'; document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#F3F5F4' : '#0B0F0E';
+}
+function setTheme(v) { LS.set(THEME_KEY, v); applyTheme(); render(); }
+if (window.matchMedia) try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themePref() === 'auto') { applyTheme(); render(); } }); } catch (e) {}
 function render() {
   const app = $('#app'); const a = document.activeElement; let keep = null;
   if (a && a.id && (app.contains(a) || $('#modal').contains(a))) keep = { id: a.id, s: a.selectionStart, e: a.selectionEnd };
-  app.innerHTML = S.needLogin ? signInScreen() : S.owner ? shell() : lockScreen();
-  $('#modal').innerHTML = S.modal ? modalHtml() : '';
+  app.innerHTML = themeHtml(S.needLogin ? signInScreen() : S.owner ? shell() : lockScreen());
+  $('#modal').innerHTML = S.modal ? themeHtml(modalHtml()) : '';
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus({ preventScroll: true }); try { if (keep.s != null) el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
   paintSync(); paintToasts();
   if (!catchUpStatuses.ran && S.owner && itemsArr().length) { catchUpStatuses.ran = true; setTimeout(catchUpStatuses, 800); }
@@ -852,18 +906,32 @@ function sysSection() {
 }
 function toast(msg, kind = '') {
   if (kind === 'err') sysLog('warn', 'ui', (location.hash || '#/').split('/')[1] || 'app', msg, ''); const id = uidShort(); S.toasts.push({ id, msg, kind }); paintToasts(); setTimeout(() => { S.toasts = S.toasts.filter(t => t.id !== id); paintToasts(); }, kind === 'err' ? 7000 : 3500); }
-function paintToasts() { $('#toasts').innerHTML = S.toasts.map(t => `<div class="toast ${t.kind}">${t.kind === 'err' ? `<span class="cor">${ic('warn', 16)}</span>` : `<span class="em">${ic('check', 16, 2.2)}</span>`}<span>${esc(t.msg)}</span></div>`).join(''); }
+function paintToasts() { $('#toasts').innerHTML = themeHtml(S.toasts.map(t => `<div class="toast ${t.kind}">${t.kind === 'err' ? `<span class="cor">${ic('warn', 16)}</span>` : `<span class="em">${ic('check', 16, 2.2)}</span>`}<span>${esc(t.msg)}</span></div>`).join('')); }
 
 // ── lock screen ───────────────────────────────────────────────────
+/* Opens by itself once the PIN is right. With a known PIN length, a full wrong PIN counts as a try;
+   older PINs (length not saved) are checked quietly from 4 digits, and only 8 wrong digits or Enter count as a try. */
+async function autoUnlock() {
+  const L = S.lock; const pin = L.pin, who = L.who; const rec = S.pins && S.pins[who]; if (!rec || L.until > Date.now()) return;
+  if (rec.len && pin.length !== rec.len) return;
+  const h = await hashPin(pin, rec.salt);
+  if (L.pin !== pin || L.who !== who) return; // typed on meanwhile
+  if (h.hash === rec.hash || rec.len || pin.length === 8) ACT.unlock();
+}
+/* People who can unlock: the two owners, then members (e.g. Ibrahim). */
+const MEMBER_COLORS = ['#CDB4F5', '#231A2E'];
+function lockPeople() { return [['o1', ...OWNER_COLORS.o1, 'Owner'], ['o2', ...OWNER_COLORS.o2, 'Owner'], ...memberProfiles().map(m => [m.id, ...MEMBER_COLORS, 'Member'])].map(([id, bg, fg, role]) => { const name = ownerName(id); return { id, bg, fg, role, name, init: (name[0] || '?').toUpperCase() }; }); }
+/* "Hey Juan!" — each letter flips down from the top when the person changes (only then, not on every key). */
+function flipName(name, size) {
+  const t = `Hey ${name}!`; const anim = Date.now() - (S.lock.flipAt || 0) < 900;
+  return `<h1 class="lk-hi ${anim ? 'go' : ''}" style="font-size:${size}px" aria-label="${esc(t)}">${[...t].map((c, i) => `<span aria-hidden="true" style="animation-delay:${i * 40}ms">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</h1>`;
+}
 function lockScreen() {
   if (!S.pinsLoaded || !S.loaded.settings) return '<div class="skel">Opening the vault…</div>';
   const L = S.lock; const first = !(S.pins && S.pins.o1 && S.pins.o2);
   const h = new Date().getHours(); const greet = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const art = `<svg aria-hidden="true" class="lk-art" viewBox="0 0 400 460"><polygon points="200,10 330,120 200,450" fill="#12271F"/><polygon points="200,10 70,120 200,450" fill="#0E1D18"/><polygon points="70,120 330,120 200,450" fill="#163327" fill-opacity=".55"/><polygon points="200,10 150,120 200,450 250,120" fill="#1B3D2F" fill-opacity=".5"/><polygon points="200,10 250,120 330,120" fill="#24563F" fill-opacity=".55"/><polyline points="70,120 200,10 330,120 200,450 70,120 330,120" fill="none" stroke="#3DDC97" stroke-opacity=".35" stroke-width="1.2"/><circle cx="250" cy="120" r="3" fill="#8BF0C4"/></svg>`;
   const brand = `<div class="brand" style="padding:0"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span>Obsidian Gadget</div>`;
-  const left = `<section class="lk-left">${art}${brand}
-    <div class="lk-hero"><h2>The Vault.</h2><p>Buying, stock, listings and the books for Obsidian Gadget, in one place and live on every device.</p></div>
-    <div class="sm mut2" style="position:relative">${S.mode === 'firebase' ? 'Synced live' : 'Saved on this device'}</div></section>`;
+  const themeBtn = `<button type="button" class="btn ic lk-theme" data-act="themeToggle" aria-label="${isLight() ? 'Switch to dark mode' : 'Switch to light mode'}">${ic(isLight() ? 'moon' : 'sun', 18)}</button>`;
   let card;
   if (first) {
     const f = (o, n) => `<fieldset class="card pad" style="margin:0;display:flex;flex-direction:column;gap:14px;background:#0E1211"><legend style="display:flex;align-items:center;gap:10px;padding:0 6px;font-weight:600"><span class="av" style="width:28px;height:28px;font-size:13px;background:${OWNER_COLORS[o][0]};color:${OWNER_COLORS[o][1]}">${n}</span>${esc(ownerName(o))}</legend>
@@ -877,20 +945,29 @@ function lockScreen() {
       <p class="sm mut2" style="margin:0;line-height:1.6">${S.mode === 'firebase' ? 'PINs are hashed and stored in the vault, so they work on every signed-in device.' : S.mode === 'claude' ? 'PINs are hashed and saved privately to your signed-in account, so they work on every device you sign in on.' : 'PINs are hashed and saved in this browser.'}</p></div>`;
   } else {
     const wait = L.until > Date.now() ? Math.ceil((L.until - Date.now()) / 1000) : 0;
-    const people = [['o1', OWNER_COLORS.o1[0], OWNER_COLORS.o1[1], 'Owner'], ['o2', OWNER_COLORS.o2[0], OWNER_COLORS.o2[1], 'Owner'], ...memberProfiles().map(m => [m.id, '#13243A', '#8EC3FF', 'Member'])];
-    const dots = Array.from({ length: Math.max(4, L.pin.length) }, (_, i) => `<i class="${i < L.pin.length ? 'on' : ''}"></i>`).join('');
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(k => `<button type="button" class="lk-key ${/\d/.test(k) ? '' : 'g'}" data-act="key" data-k="${k}" aria-label="${k === 'C' ? 'Clear' : k === '⌫' ? 'Delete' : k}" ${wait ? 'disabled' : ''}>${k === 'C' ? 'Clear' : k === '⌫' ? ic('left', 20) : k}</button>`).join('');
-    card = `<div class="lk-card">
-      <div class="lk-mbrand">${brand}</div>
-      <div class="lk-top"><div class="eyebrow">${greet.toUpperCase()}</div><h1>Who’s working?</h1></div>
-      <div class="lk-who" role="radiogroup" aria-label="Profile">${people.map(([o, bg, fg, role]) => { const nm = ownerName(o); return `<button type="button" role="radio" aria-checked="${L.who === o}" class="lk-p ${L.who === o ? 'on' : ''}" data-act="pickWho" data-o="${esc(o)}"><span class="av" style="background:${bg};color:${fg}">${esc((nm[0] || '?').toUpperCase())}</span><b>${esc(nm)}</b><span>${role}</span></button>`; }).join('')}</div>
-      <div class="lk-pin ${L.err ? 'bad' : ''}" aria-live="polite"><div class="lk-dots" aria-label="${L.pin.length} digits entered">${dots}</div>
-        <div class="lk-msg">${wait ? `Too many tries. Wait ${wait}s.` : L.err ? esc(L.err) : `PIN for ${esc(ownerName(L.who))}`}</div></div>
+    const people = lockPeople(); const me = people.find(p => p.id === L.who) || people[0];
+    const rec = (S.pins || {})[me.id]; const len = rec && rec.len;
+    const nDots = len || Math.max(4, L.pin.length);
+    const dots = Array.from({ length: nDots }, (_, i) => `<i class="${i < L.pin.length ? 'on' : ''}"></i>`).join('');
+    const msg = wait ? `Too many tries. Wait ${wait}s.` : L.err ? esc(L.err) : L.checking ? 'Checking…' : 'Enter your PIN';
+    const av = (p, size, on) => `<span class="av lk-av ${on ? 'on' : ''}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .38)}px;background:${p.bg};color:${p.fg}">${esc(p.init)}</span>`;
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', len ? '' : 'OK', '0', '⌫'].map(k => k === '' ? '<span></span>' : `<button type="button" class="lk-key ${/\d/.test(k) ? '' : 'g'}" data-act="${k === 'OK' ? 'unlock' : 'key'}" data-k="${k}" aria-label="${k === '⌫' ? 'Delete' : k === 'OK' ? 'Unlock' : k}" ${wait ? 'disabled' : ''}>${k === '⌫' ? ic('left', 22) : k}</button>`).join('');
+    const others = people.filter(p => p.id !== me.id);
+    card = `<div class="lk-b">
+      <div class="lk-brand">${brand}</div>
+      <div class="lk-eyebrow eyebrow">${greet.toUpperCase()}</div>
+      <div class="lk-m-av">${av(me, 88, true)}</div>
+      ${flipName(me.name, 34)}
+      <div class="lk-people" role="radiogroup" aria-label="Who’s unlocking">${people.map(p => `<button type="button" role="radio" aria-checked="${p.id === me.id}" class="lk-pp ${p.id === me.id ? 'on' : ''}" data-act="pickWho" data-o="${esc(p.id)}">${av(p, 96, p.id === me.id)}<b>${esc(p.name)}</b><span>${p.role}</span></button>`).join('')}</div>
+      <div class="lk-pin ${L.err ? 'bad' : ''}" aria-live="polite">
+        <div class="lk-field"><div class="lk-dots" aria-label="${L.pin.length} digits entered">${dots}</div><button type="button" class="lk-go" data-act="unlock" aria-label="Unlock" ${L.pin.length >= 4 && !wait ? '' : 'disabled'}>${ic('arrow', 20, 2)}</button></div>
+        <div class="lk-msg">${msg}</div></div>
       <div class="lk-pad">${keys}</div>
-      <button class="btn pri lg" data-act="unlock" ${L.pin.length >= 4 && !wait ? '' : 'disabled'}>${ic('lock', 18)}Unlock</button>
-      <p class="sm mut2 lk-foot">You can also type your PIN and press Enter.</p></div>`;
+      <div class="lk-switch">${others.length ? `<span>Not ${esc(me.name)}?</span>${others.map(p => `<button type="button" data-act="pickWho" data-o="${esc(p.id)}">${av(p, 26, false)}${esc(p.name)}</button>`).join('')}` : ''}</div>
+      <p class="lk-foot">Type your PIN and press Enter · Tab switches person</p>
+    </div>`;
   }
-  return `<div class="lk">${first ? '' : left}<section class="lk-right">${card}</section></div>`;
+  return `<div class="lk ${first ? 'lk-setup' : ''}">${themeBtn}<section class="lk-right">${card}</section></div>`;
 }
 
 // ── shell ─────────────────────────────────────────────────────────
@@ -901,6 +978,7 @@ function pMore(member) {
   const rest = NAV.filter(([k]) => !['dashboard', 'inventory', 'money'].includes(k) && (k !== 'settings' || !member));
   return head('Everything else in the vault.', 'More') + `<section class="card" style="overflow:hidden">${rest.map(([k, l, i]) => `<a class="morerow" href="#/${k}">${ic(i)}<span>${l}</span><span class="mut2">›</span></a>`).join('')}</section>
     ${notifCard()}
+    <section class="card pad" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><span>Appearance</span><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match phone']].map(([k, l]) => `<button class="${themePref() === k ? 'on' : ''}" data-act="themeSet" data-v="${k}">${l}</button>`).join('')}</div></section>
     <section class="card pad" style="display:flex;justify-content:space-between;align-items:center"><span>${esc(ownerName(S.owner))}</span><button class="btn" data-act="lock">${ic('lock', 15)}Lock</button></section>`;
 }
 function shell() {
@@ -909,7 +987,7 @@ function shell() {
     <div class="brand"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span>Obsidian Gadget</div>
     <a class="btn pri" href="#/intake" style="height:42px">${ic('plus', 16, 2.2)}New Intake</a>
     <nav class="nav">${NAV.filter(([k]) => k !== 'settings' || !member).map(([k, l, i]) => `<a href="#/${k}" class="${on === k ? 'on' : ''}">${ic(i)}${l}</a>`).join('')}</nav>
-    <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? '#13243A' : OWNER_COLORS[o][0]};color:${member ? '#8EC3FF' : OWNER_COLORS[o][1]}">${member ? esc(ownerName(o)[0].toUpperCase()) : o === 'o1' ? 1 : 2}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
+    <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? MEMBER_COLORS[0] : OWNER_COLORS[o][0]};color:${member ? MEMBER_COLORS[1] : OWNER_COLORS[o][1]}">${esc((ownerName(o)[0] || '?').toUpperCase())}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}" title="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 16)}</button><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
   const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
@@ -918,7 +996,7 @@ function shell() {
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
   const tabs = [['dashboard', 'Home', 'dash'], ['inventory', 'Inventory', 'box'], ['intake', 'Intake', 'plus'], ['money', 'Money', 'wallet'], ['more', 'More', 'sliders']];
   const tabOn = k => k === 'intake' ? p === 'intake' : k === 'inventory' ? on === 'inventory' && p !== 'intake' : k === 'more' ? !['dashboard', 'inventory', 'money', 'intake', 'item', 'sell'].includes(p) : on === k;
-  const phone = `<header class="ptop"><span class="gem" style="color:#3DDC97">${ic('gem', 18, 1.6)}</span><span style="font-weight:600">Obsidian Gadget</span><span class="ptop-r"><span class="sync" id="syncline-p"></span><button class="btn sm" data-act="lock" aria-label="Lock">${ic('lock', 15)}</button></span></header>
+  const phone = `<header class="ptop"><span class="gem" style="color:#3DDC97">${ic('gem', 18, 1.6)}</span><span style="font-weight:600">Obsidian Gadget</span><span class="ptop-r"><span class="sync" id="syncline-p"></span><button class="btn sm" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 15)}</button><button class="btn sm" data-act="lock" aria-label="Lock">${ic('lock', 15)}</button></span></header>
     <nav class="tabbar">${tabs.map(([k, l, i]) => `<a href="#/${k}" class="${k === 'intake' ? 'tb-pri ' : ''}${tabOn(k) ? 'on' : ''}" aria-label="${l}">${ic(i, k === 'intake' ? 22 : 20, k === 'intake' ? 2.2 : 1.8)}<span>${l}</span></a>`).join('')}</nav>`;
   const page = p === 'more' ? pMore(member) : (PAGES[p] || pDashboard)();
   return `<div class="shell">${side}${phone}<main class="main">${notLive}${loading || page}</main></div>`;
@@ -3216,10 +3294,12 @@ const ACT = {
   },
 
   lock: () => lockNow(),
-  pickWho: el => { S.lock.who = el.dataset.o; S.lock.pin = ''; S.lock.err = ''; render(); },
-  key: el => { const k = el.dataset.k, L = S.lock; if (L.until > Date.now()) return; if (k === 'C') L.pin = ''; else if (k === '⌫') L.pin = L.pin.slice(0, -1); else if (L.pin.length < 8) L.pin += k; L.err = ''; render(); },
+  themeToggle: () => setTheme(isLight() ? 'dark' : 'light'),
+  themeSet: el => setTheme(el.dataset.v),
+  pickWho: el => { if (S.lock.who !== el.dataset.o) S.lock.flipAt = Date.now(); S.lock.who = el.dataset.o; S.lock.pin = ''; S.lock.err = ''; render(); },
+  key: el => { const k = el.dataset.k, L = S.lock; if (L.until > Date.now()) return; if (k === 'C') L.pin = ''; else if (k === '⌫') L.pin = L.pin.slice(0, -1); else if (L.pin.length < 8) L.pin += k; L.err = ''; render(); if (/\d/.test(k) && L.pin.length >= 4) autoUnlock(); },
   unlock: async () => {
-    const L = S.lock; if (L.until > Date.now() || L.pin.length < 4) return; const rec = S.pins && S.pins[L.who];
+    const L = S.lock; if (L.until > Date.now() || L.pin.length < 4) return; const rec = S.pins && S.pins[L.who]; L.checking = false;
     if (!rec) { L.err = 'No PIN set for this owner.'; return render(); }
     const h = await hashPin(L.pin, rec.salt);
     if (h.hash === rec.hash) { LS.set('ov.lastWho', L.who); L.fails = 0; L.pin = ''; L.err = ''; setOwner(L.who); S.lastAct = Date.now(); if (!isOwnerProfile(L.who) && S.route.page === 'settings') return go('#/dashboard'); render(); logAct('SYS', 'unlocked the workspace', 'LOGIN'); }
@@ -3768,7 +3848,7 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('keydown', ev => {
   S.lastAct = Date.now();
-  if (!S.owner && S.pins && S.pins.o1 && !(ev.target && ev.target.tagName === 'INPUT')) { if (/^\d$/.test(ev.key)) ACT.key({ dataset: { k: ev.key } }); else if (ev.key === 'Backspace') ACT.key({ dataset: { k: '⌫' } }); else if (ev.key === 'Enter') ACT.unlock(); }
+  if (!S.owner && S.pins && S.pins.o1 && !(ev.target && ev.target.tagName === 'INPUT')) { if (/^\d$/.test(ev.key)) ACT.key({ dataset: { k: ev.key } }); else if (ev.key === 'Backspace') ACT.key({ dataset: { k: '⌫' } }); else if (ev.key === 'Enter') ACT.unlock(); else if (ev.key === 'Tab' && (ev.target === document.body || !ev.target.tagName)) { ev.preventDefault(); const pp = lockPeople(); const i = pp.findIndex(p => p.id === S.lock.who); ACT.pickWho({ dataset: { o: pp[(i + (ev.shiftKey ? pp.length - 1 : 1)) % pp.length].id } }); } }
   if (ev.key === 'Escape' && S.modal) ACT.mClose({ dataset: {} }, ev);
   else if (ev.key === 'Escape' && S.ui.inv.grp && S.route.page === 'inventory') ACT.grpCancel();
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.ifield && ev.target.tagName === 'INPUT') ev.target.blur();
@@ -3788,6 +3868,7 @@ document.addEventListener('drop', ev => { const z = ev.target.closest && ev.targ
 // commit an inline item edit even if the page is closed mid-edit
 window.addEventListener('pagehide', () => { const a = document.activeElement; if (a && a.dataset && a.dataset.ifield) commitItemField(a.dataset.code, a.dataset.ifield, a.value); });
 
+applyTheme();
 boot().catch(e => { console.error(e); $('#app').innerHTML = '<div class="skel">The vault could not start. Reload the page.</div>'; });
 // Back from eBay's sign-in (…/TheVault/?ebay=connected#/settings): say how it went, then tidy the address bar.
 (() => { const q = new URLSearchParams(location.search).get('ebay'); if (!q) return;

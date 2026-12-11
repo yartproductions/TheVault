@@ -261,3 +261,9 @@ Sidebar → **eBay orders** (phone: More → eBay orders). Shows your eBay order
 - eBay rules: asking for feedback is fine. Never ask only for positive feedback and never offer anything for it.
 
 Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay** again so eBay grants the new messaging permission (`commerce.message`).
+
+## Lock screen and light mode
+
+- **Lock screen:** pick your face (owners and members, e.g. Ibrahim), and the greeting flips to "Hey <name>!". On a phone: big avatar, keypad, and it opens by itself once the PIN is right; "Not <name>?" switches person. On a computer: type the PIN and press Enter; Tab switches person.
+- PINs set from now on remember their length, so the phone opens the moment the last digit is right. Older PINs still work (press OK, or it checks as you type).
+- **Light mode:** the sun/moon button (sidebar, phone top bar, lock screen) switches; More → Appearance also has "Match phone". The choice is saved on each device.
