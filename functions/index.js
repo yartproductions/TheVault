@@ -1788,8 +1788,10 @@ exports.ebayListingTraffic = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 
   if (!(await ebaySettings()).connected) throw new HttpsError('failed-precondition', 'Connect eBay in Settings first.');
   const ids = [...new Set(((request.data || {}).listingIds || []).map(String).filter(x => /^\d{6,20}$/.test(x)))].slice(0, 200);
   if (!ids.length) return { traffic: {}, from: '', to: '' };
+  // eBay reads the dates in its own (Pacific) time, so "today" in UTC can already be tomorrow there:
+  // end at yesterday, which eBay has finished counting anyway.
   const day = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '');
-  const from = day(Date.now() - 30 * 864e5), to = day(Date.now());
+  const from = day(Date.now() - 31 * 864e5), to = day(Date.now() - 864e5);
   const metrics = ['TOTAL_IMPRESSION_TOTAL', 'LISTING_IMPRESSION_TOTAL', 'LISTING_VIEWS_TOTAL', 'CLICK_THROUGH_RATE', 'SALES_CONVERSION_RATE', 'TRANSACTION'];
   const filter = `marketplace_ids:{EBAY_US},date_range:[${from}..${to}],listing_ids:{${ids.join('|')}}`;
   let r;
