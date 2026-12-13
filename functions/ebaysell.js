@@ -102,7 +102,7 @@ function answerFor(aspectName, known, overrides) {
 // Selection-only aspects must use one of eBay's values, so the closest match is picked.
 function fillAspects(ebayAspects, gen, overrides) {
   const known = knownDetails(gen, overrides);
-  const aspects = {}; const missing = []; const filled = [];
+  const aspects = {}; const missing = []; const filled = []; const all = [];
   for (const a of ebayAspects || []) {
     const name = a.localizedAspectName;
     const c = a.aspectConstraint || {};
@@ -116,8 +116,11 @@ function fillAspects(ebayAspects, gen, overrides) {
     }
     if (value) { aspects[name] = [value.slice(0, 65)]; filled.push({ name, value, required }); }
     else if (required) missing.push({ name, options: c.aspectMode === 'SELECTION_ONLY' ? allowed.slice(0, 40) : [] });
+    // Every required and recommended detail, for the Vault's item details editor: eBay's suggested values
+    // (a pick list when eBay only accepts its own values), and what the Vault filled in.
+    all.push({ name, required, value: value || '', options: allowed.slice(0, 60), selectOnly: c.aspectMode === 'SELECTION_ONLY' });
   }
-  return { aspects, missing, filled };
+  return { aspects, missing, filled, all };
 }
 
 // The packed box from the item's Package fields ({lb, oz, l, w, h}; older {weightLb, lengthIn, …} too).

@@ -258,6 +258,10 @@ tr.click{cursor:pointer}
 .ftchip:first-child{padding-left:12px}.ftchip b{font:500 12px 'JetBrains Mono',monospace;color:var(--mut2)}.ftchip.on{border-color:#3DDC97;background:#0F1F18;color:var(--tx)}.ftchip.on b{color:#5FE6AC}
 .ftkinds{display:flex;gap:6px;flex-wrap:wrap}.ftkinds button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font:500 12px 'Inter Tight',sans-serif;cursor:pointer}.ftkinds button.on{background:#16302A;color:#9EE7BC;border-color:#2E6B50}.ftkinds .mono{opacity:.75}
 .ftsum{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--mut);padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}.ftsum b{color:var(--tx);font-weight:500}.ftsum .btn{margin-left:auto}
+.lprev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}.lprev-col{display:flex;flex-direction:column;gap:6px;min-width:0;container-type:inline-size}
+.ebprev-top{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:14px}.ebprev-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+@container (max-width:520px){.ebprev-top,.ebprev-specs{grid-template-columns:minmax(0,1fr)}.ebprev-pics{max-width:260px}}
+.idgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:start}.idgrid .field{display:flex;flex-direction:column;gap:6px}.idf-empty .in{border-style:dashed}.idbar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden}.idbar i{display:block;height:100%;background:#3DDC97;border-radius:999px}
 .dtodo{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .dtodo:nth-child(even){border-left:1px solid var(--line)}.dtodo:hover{background:#121A17}
 .dt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dt-t b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-t span{font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -308,6 +312,7 @@ tr.click{cursor:pointer}
   .head h1{font-size:26px}
 }
 @media (max-width:480px){.g2,.g3,.g4{grid-template-columns:1fr}.span2,.span3{grid-column:auto}}
+/*keep*/
 .genedit{display:block;width:100%;box-sizing:border-box;border:1px dashed transparent;border-radius:4px;background:transparent;font:inherit;color:inherit;resize:none;padding:2px 4px;margin:-3px -5px;field-sizing:content;overflow:hidden;line-height:1.4}
 .genedit:hover{border-color:#9DB4CC;cursor:text}.genedit:focus{outline:none;border-color:#1F4E79;background:#FFFBE6}
 .genedit.dark:focus{background:#0F1A16;border-color:#3DDC97}.genedit.dark:hover{border-color:#2E3F38}
@@ -315,6 +320,7 @@ tr.click{cursor:pointer}
 .genprev th{color:#ffffff;font-weight:bold}.genprev tbody tr:hover td{background:transparent}
 .genrow-x{position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;border:1px solid #ddd;background:#fff;color:#999;cursor:pointer;opacity:0;font-size:13px;line-height:1}
 tr:hover .genrow-x{opacity:1}.genrow-x:hover{color:#C0392B;border-color:#C0392B}
+/*/keep*/
 </style>
 </head>
 <body>
@@ -804,8 +810,8 @@ function lightHex(h) {
   const [r2, g2, b2] = hue < 1 ? [C, X, 0] : hue < 2 ? [X, C, 0] : hue < 3 ? [0, C, X] : hue < 4 ? [0, X, C] : hue < 5 ? [X, 0, C] : [C, 0, X];
   return done('#' + [r2, g2, b2].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase() + a);
 }
-const lightCss = t => t.replace(/#[0-9a-fA-F]{3,8}\b/g, lightHex);
-const themeHtml = html => isLight() ? html.replace(/(style|fill|stroke|stop-color)="[^"]*"/g, at => at.replace(/#[0-9a-fA-F]{3,8}\b/g, lightHex)) : html;
+const lightCss = t => t.split(/(\/\*keep\*\/[\s\S]*?\/\*\/keep\*\/)/).map(part => part.startsWith('/*keep*/') ? part : part.replace(/#[0-9a-fA-F]{3,8}\b/g, lightHex)).join('');
+const themeHtml = html => isLight() ? html.split(/(<!--keep-->[\s\S]*?<!--\/keep-->)/).map(part => part.startsWith('<!--keep-->') ? part : part.replace(/(style|fill|stroke|stop-color)="[^"]*"/g, at => at.replace(/#[0-9a-fA-F]{3,8}\b/g, lightHex))).join('') : html; // listing previews keep their real (white) colors
 let BASE_CSS = null;
 function applyTheme() {
   const st = document.querySelector('style'); if (!st) return; if (BASE_CSS === null) BASE_CSS = st.textContent;
@@ -1552,6 +1558,39 @@ async function commitGenEdit(code, k, raw) {
     await saveGen(code, { rows, metafields }, `${r.label || 'detail'}`);
   }
 }
+/* What the listing will look like on eBay: photos, title, price, condition, shipping/returns and the
+   item specifics as eBay shows them. Built from the same data the publish sends. */
+function ebayAspectRows(it, pk, g) {
+  const chk = pk.ebayCheck || {}; const over = pk.ebayAspects || {};
+  if (Array.isArray(chk.all) && chk.all.length) return chk.all.map(a => [a.name, String(over[a.name] ?? a.value ?? '').trim(), a.required]);
+  return Object.entries(g.metafields || {}).filter(([, v]) => v).map(([k, v]) => [k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), String(v), false]);
+}
+function ebayPagePreview(it, pk, g) {
+  const photos = (pk.photos || []).slice(0, 8); const title = String(genDraftOf(it.code).title ?? g.title ?? it.title);
+  const price = packetOf(it).price; const cond = ebayCondName(it.ebayCondition) || (g.grade || '').replace('Used – ', 'Used · ');
+  const rows = ebayAspectRows(it, pk, g); const shown = rows.filter(r => r[1]); const empty = rows.filter(r => !r[1]);
+  const half = Math.ceil(shown.length / 2); const seller = (S.settings.ebay || {}).seller || 'your eBay account';
+  const spec = r => `<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #f0f0f0"><span style="flex:0 0 42%;color:#707070">${esc(r[0])}</span><span style="color:#191919;overflow-wrap:anywhere">${esc(r[1])}</span></div>`;
+  return `<div class="ebprev" style="background:#ffffff;color:#191919;border:1px solid #e5e5e5;border-radius:10px;padding:14px;font-family:Arial,Helvetica,sans-serif">
+    <div class="ebprev-top">
+      <div class="ebprev-pics">${photos.length ? `<div style="aspect-ratio:1;border-radius:8px;background:#f7f7f7;display:grid;place-items:center;overflow:hidden"><img src="${esc(photoUrl(photos[0]))}" alt="Main photo" style="max-width:100%;max-height:100%;object-fit:contain"></div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${photos.slice(1, 7).map(p => `<img src="${esc(photoUrl(p))}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid #e5e5e5">`).join('')}</div>` : `<div style="aspect-ratio:1;border-radius:8px;background:#f7f7f7;display:grid;place-items:center;color:#707070;font-size:13px">No photos yet</div>`}</div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <div style="font-size:18px;font-weight:700;line-height:1.3">${esc(title)}</div>
+        <div style="font-size:12px;color:#707070">${esc(seller)} · 100% positive</div>
+        <div style="font-size:24px;font-weight:700;margin-top:4px">${price ? 'US ' + money(price) : '<span style="color:#c45500;font-size:15px">Set a price</span>'}</div>
+        <div style="font-size:13px"><span style="color:#707070">Condition:</span> <b>${esc(cond || '—')}</b></div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px"><span style="background:#3665f3;color:#ffffff;border-radius:999px;padding:9px;text-align:center;font-weight:700;font-size:14px">Buy It Now</span><span style="border:1px solid #3665f3;color:#3665f3;border-radius:999px;padding:8px;text-align:center;font-weight:700;font-size:14px">Add to cart</span></div>
+        <div style="font-size:12px;color:#191919;line-height:1.6;margin-top:4px"><span style="color:#707070">Shipping:</span> ${esc(GEN_SHIP)}<br><span style="color:#707070">Returns:</span> ${esc(g.returnPolicy || '—')}</div>
+      </div>
+    </div>
+    <div style="margin-top:16px;font-size:16px;font-weight:700">Item specifics</div>
+    ${shown.length ? `<div class="ebprev-specs" style="font-size:13px;margin-top:6px"><div>${shown.slice(0, half).map(spec).join('')}</div><div>${shown.slice(half).map(spec).join('')}</div></div>` : '<div style="font-size:13px;color:#707070;margin-top:6px">None yet. Press <b>Check eBay details</b> in step 2.</div>'}
+    ${empty.length ? `<div style="font-size:12px;color:#c45500;margin-top:8px">Not filled (buyers filtering by these won’t find it): ${esc(empty.map(r => r[0]).slice(0, 10).join(', '))}${empty.length > 10 ? '…' : ''}</div>` : ''}
+    <div style="margin-top:16px;font-size:16px;font-weight:700">Item description from the seller</div>
+    <div style="font-size:12px;color:#707070;margin-top:4px">The description on the left goes here.</div>
+  </div>`;
+}
 function generatedPanel(it, pk) {
   if (!ShopifyAdapter.configured()) return '';
   const g = pk.generated; const busy = S.ui.genBusy === it.code;
@@ -1566,7 +1605,7 @@ function generatedPanel(it, pk) {
     ${g.editedAt && ebayLiveHere(pk) && Date.parse(g.editedAt) > Date.parse((pk.ebay || {}).updatedAt || 0) ? `<div class="notice info" style="align-items:center"><div style="flex:1">Edited since it was sent to eBay. Send the changes to the live listing.</div><button class="btn sm pri" data-act="ebPublish" data-code="${esc(it.code)}" ${S.ui.ebBusy === it.code ? 'disabled' : ''}>${S.ui.ebBusy === it.code ? 'Updating…' : 'Update eBay listing'}</button></div>` : g.editedAt && pk.shopifyId && routeOf(it) !== 'ebay' ? '<div class="notice info"><div>Edited by hand. Press <b>Update</b> on the Shopify step to send the changes.</div></div>' : ''}
     <div><div class="sm mut2">Title · ${String(genDraftOf(it.code).title ?? g.title).length}/80${g.editedAt ? ` · edited ${agoText(g.editedAt)}` : ''}</div><input id="ge-${esc(it.code)}-title" class="genedit dark" data-genedit="title" data-code="${esc(it.code)}" maxlength="80" value="${esc(genDraftOf(it.code).title ?? g.title)}" aria-label="Listing title" style="font-size:16px;font-weight:600;margin-top:2px"></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;font-weight:700;padding:4px 9px;border-radius:7px;background:#111615;border:1px solid ${gradeColor};color:${gradeColor}">${esc(g.grade)}</span><span class="sm mut">${esc(g.conditionText)}</span></div>
-    ${genEditor(it, g)}
+    <div class="lprev"><div class="lprev-col"><div class="sm mut2">Description · click any text to edit</div><!--keep-->${genEditor(it, g)}<!--/keep--></div>${routeOf(it) === 'ebay' ? `<div class="lprev-col"><div class="sm mut2">How it looks on eBay</div><!--keep-->${ebayPagePreview(it, pk, g)}<!--/keep--></div>` : ''}</div>
     ${g.missing.length || g.flags.length || g.filledFromKnowledge.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;font-size:13px">
       ${g.missing.length ? `<div><b style="color:#F2C063">Add to your notes</b><ul style="margin:6px 0 0 18px;padding:0">${list(g.missing, '#E9D6A6')}</ul></div>` : ''}
       ${g.flags.length ? `<div><b style="color:#F2A08A">Check these</b><ul style="margin:6px 0 0 18px;padding:0">${list(g.flags, '#F2C4B6')}</ul></div>` : ''}
@@ -1588,7 +1627,8 @@ function ebaySteps(it, pk) {
   const chk = pk.ebayCheck || null; const genBusy = S.ui.genBusy === it.code; const ebBusy = S.ui.ebBusy === it.code;
   const hasNotes = !!String(pk.description || it.defect || '').trim(); const priced = packetOf(it).price > 0;
   const checkFresh = chk && g && Date.parse(chk.at) >= Date.parse(g.at || 0);
-  const d1 = !stale; const missing = (chk && chk.missing) || []; const problems = (chk && chk.problems) || [];
+  const d1 = !stale; const problems = (chk && chk.problems) || [];
+  const missing = chk && Array.isArray(chk.all) && chk.all.length ? chk.all.filter(a => a.required && !String((pk.ebayAspects || {})[a.name] ?? a.value ?? '').trim()) : (chk && chk.missing) || [];
   const d2 = d1 && checkFresh && !missing.length; const d3 = live;
   const cur = !d1 ? 1 : !d2 ? 2 : !d3 ? 3 : 0;
   const tile = (n, done, title, sub, button) => `<div style="flex:1 1 210px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;background:${cur === n ? '#0F2A1F' : 'var(--card2)'};border:1px solid ${cur === n ? '#3DDC97' : 'var(--line)'}">
@@ -1608,11 +1648,31 @@ function ebaySteps(it, pk) {
   const field = m => { const v = ((pk.ebayAspects || {})[m.name]) || ''; return `<label class="field" style="margin:0"><span class="sm" style="color:#F2C063">${esc(m.name)} · required</span>${(m.options || []).length
       ? `<select class="in" data-ebaspect="${esc(m.name)}" data-code="${esc(it.code)}"><option value="">Choose…</option>${m.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       : `<input class="in" data-ebaspect="${esc(m.name)}" data-code="${esc(it.code)}" value="${esc(v)}" placeholder="Enter ${esc(m.name)}">`}</label>`; };
-  const detailsPanel = checkFresh && (missing.length || (chk.filled || []).length) ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px">
+  // Full item details editor (when eBay sent the category's whole list): required first, then recommended.
+  const allA = checkFresh && Array.isArray(chk.all) && chk.all.length ? chk.all : null;
+  const valOf = a => String((pk.ebayAspects || {})[a.name] ?? a.value ?? '');
+  const aField = (a, i) => { const v = valOf(a); const id = `dl-${it.code}-${i}`; const tag = a.required ? (v ? '<span style="color:#5FE6AC">● required</span>' : '<span style="color:#F2C063">● required</span>') : v ? '<span style="color:#5FE6AC">●</span>' : '<span class="mut2">○ recommended</span>';
+    return `<label class="field idf ${v ? '' : 'idf-empty'}" style="margin:0"><span class="sm" style="display:flex;justify-content:space-between;gap:6px"><span style="color:var(--tx2)">${esc(a.name)}</span>${tag}</span>${a.selectOnly && a.options.length
+      ? `<select class="in" data-ebaspect="${esc(a.name)}" data-code="${esc(it.code)}"><option value="">Choose…</option>${(a.options.includes(v) || !v ? a.options : [v, ...a.options]).map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : `<input class="in" data-ebaspect="${esc(a.name)}" data-code="${esc(it.code)}" value="${esc(v)}" placeholder="${a.options.length ? 'Type or pick' : 'Enter ' + esc(a.name)}" ${a.options.length ? `list="${esc(id)}"` : ''}>`}</label>`; };
+  const aLists = (list, base) => list.map((a, i) => !a.selectOnly && a.options.length ? `<datalist id="${esc(`dl-${it.code}-${base + i}`)}">${a.options.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '').join('');
+  const req = allA ? allA.filter(a => a.required) : []; const rec = allA ? allA.filter(a => !a.required) : [];
+  const reqDone = req.filter(a => valOf(a)).length, recDone = rec.filter(a => valOf(a)).length;
+  const showAllRec = !!(S.ui.idAll || {})[it.code];
+  const recShown = showAllRec ? rec : [...rec.filter(a => valOf(a)), ...rec.filter(a => !valOf(a)).slice(0, 6)];
+  const editor = allA ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:14px">Item details · ${esc(chk.categoryName || '')} <span class="mono sm mut2">${esc(chk.categoryId || '')}</span></b><span class="sm mut2">${reqDone}/${req.length} required · ${recDone}/${rec.length} recommended · checked ${agoText(chk.at)}</span></div>
+      <div class="idbar" aria-hidden="true"><i style="width:${allA.length ? Math.round((reqDone + recDone) / allA.length * 100) : 0}%"></i></div>
+      <div class="sm mut2" style="line-height:1.5">Buyers narrow eBay searches by these (capacity, interface, size…). Every one you fill is one more filter your listing shows up in. Changes save as you go and go to eBay on the next Publish/Update.</div>
+      ${req.length ? `<div class="idgrid">${req.map((a, i) => aField(a, i)).join('')}</div>` : ''}
+      ${rec.length ? `<div class="sm" style="font-weight:600;margin-top:2px">Recommended</div><div class="idgrid">${recShown.map((a, i) => aField(a, 100 + i)).join('')}</div>${rec.length > recShown.length || showAllRec ? `<button class="btn sm" style="align-self:flex-start" data-act="idAll" data-code="${esc(it.code)}">${showAllRec ? 'Show fewer' : `Show all ${rec.length} recommended`}</button>` : ''}` : ''}
+      ${aLists(req, 0)}${aLists(recShown, 100)}
+      ${problems.filter(x => !/^eBay needs/.test(x)).length ? `<div class="notice"><div>${problems.filter(x => !/^eBay needs/.test(x)).map(esc).join('<br>')}</div></div>` : ''}</div>` : '';
+  const detailsPanel = editor || (checkFresh && (missing.length || (chk.filled || []).length) ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:14px">eBay item details · ${esc(chk.categoryName || '')} <span class="mono sm mut2">${esc(chk.categoryId || '')}</span></b><span class="sm mut2">checked ${agoText(chk.at)}</span></div>
       ${missing.length ? `<div class="grid g2 stack" style="gap:10px">${missing.map(field).join('')}</div><div class="sm mut2">Fill these, then press <b>Check again</b>. They’re saved on this item.</div>` : ''}
       ${(chk.filled || []).length ? `<div class="sm mut2" style="line-height:1.7">${chk.filled.map(f => `<span style="display:inline-block;margin:0 10px 0 0"><span style="color:${f.required ? '#5FE6AC' : '#9AA9A2'}">●</span> ${esc(f.name)}: <span style="color:var(--tx)">${esc(f.value)}</span></span>`).join('')}</div>` : ''}
-      ${problems.filter(x => !/^eBay needs/.test(x)).length ? `<div class="notice"><div>${problems.filter(x => !/^eBay needs/.test(x)).map(esc).join('<br>')}</div></div>` : ''}</div>` : '';
+      ${problems.filter(x => !/^eBay needs/.test(x)).length ? `<div class="notice"><div>${problems.filter(x => !/^eBay needs/.test(x)).map(esc).join('<br>')}</div></div>` : ''}</div>` : '');
   const bf = (k, label, ph) => `<label class="field" style="margin:0;flex:1 1 80px"><span class="sm mut2">${label}</span><input class="in mono" inputmode="decimal" data-pkbox="${k}" data-code="${esc(it.code)}" value="${esc(box[k] ?? '')}" placeholder="${ph}"></label>`;
   const packagePanel = `<div class="card pad-s" style="margin-top:10px;background:var(--card2);display:flex;flex-direction:column;gap:10px;border:1px solid ${boxOk ? 'var(--line)' : '#F2C063'}">
       <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:14px">Package</b><span class="sm ${boxOk ? 'mut2' : ''}" style="${boxOk ? '' : 'color:#F2C063'}">${boxOk ? 'Buyer pays shipping · eBay calculates it from this box' : 'Required — eBay calculates the buyer’s shipping from the packed box'}</span></div>
@@ -3341,6 +3401,7 @@ const ACT = {
     catch (e) { L.err = 'Could not save PINs. Try again.'; render(); }
   },
   resetPins: async () => { if (await confirmBox({ title: 'Change both PINs?', body: 'You will set new PINs for both owners right now.', ok: 'Continue' })) { S.pins = Object.fromEntries(Object.entries(S.pins || {}).filter(([k]) => k.startsWith('m_'))); setOwner(null); render(); } },
+  idAll: el => { S.ui.idAll = { ...(S.ui.idAll || {}), [el.dataset.code]: !(S.ui.idAll || {})[el.dataset.code] }; render(); },
   invCat: el => { S.ui.inv.cat = el.dataset.v; S.ui.inv.kind = 'all'; render(); },
   invKind: el => { S.ui.inv.kind = el.dataset.v; render(); },
   invTab: el => { S.ui.inv.tab = el.dataset.tab; if (S.route.page !== 'inventory') go('#/inventory'); else render(); },

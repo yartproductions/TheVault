@@ -1489,7 +1489,7 @@ exports.ebayDetails = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logg
   const { inStock } = await resolveUnits(sku, packet, item);
   const problems = ebaysell.readiness({ gen: packet.generated, price: Number(packet.price) || Number(item.resale), photos: packet.photos || [], settings, connected: !!settings.connected, missingAspects: d.missing, packageInfo: packet.package || null });
   if (!inStock.length) problems.push('No units in stock for this listing.');
-  await snap.ref.set({ packet: { ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: d.missing, filled: d.filled, problems } } }, { merge: true });
+  await snap.ref.set({ packet: { ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: d.missing, filled: d.filled, all: (d.all || []).slice(0, 45), problems } } }, { merge: true });
   return { category: d.category, missing: d.missing, filled: d.filled, problems };
 }));
 
@@ -1507,7 +1507,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   const d = await ebayCategoryAndAspects(item, packet);
   const problems = ebaysell.readiness({ gen, price, photos: packet.photos || [], settings, connected: !!settings.connected, missingAspects: d.missing, packageInfo: packet.package || null });
   if (problems.length) {
-    await itemRef.set({ packet: { ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: d.missing, filled: d.filled, problems } } }, { merge: true });
+    await itemRef.set({ packet: { ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: d.missing, filled: d.filled, all: (d.all || []).slice(0, 45), problems } } }, { merge: true });
     throw new HttpsError('failed-precondition', `Not ready for eBay: ${problems.join(' ')}`);
   }
   const { units, inStock } = await resolveUnits(sku, packet, item);
@@ -1585,7 +1585,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   const now = new Date().toISOString();
   const ebay = { offerId, listingId, url: ebaysell.listingUrl(ebayEnv(), listingId), status: 'ACTIVE', categoryId: d.category.id, categoryName: d.category.name, quantity: inStock.length, price, highValue, publishedAt: (packet.ebay || {}).publishedAt || now, updatedAt: now, seller: settings.seller || '', sku: eSku };
   const batch = db.batch();
-  batch.set(itemRef, { packet: { ebay, units, ebayCheck: { at: now, categoryId: d.category.id, categoryName: d.category.name, missing: [], filled: d.filled, problems: [] } } }, { merge: true });
+  batch.set(itemRef, { packet: { ebay, units, ebayCheck: { at: now, categoryId: d.category.id, categoryName: d.category.name, missing: [], filled: d.filled, all: (d.all || []).slice(0, 45), problems: [] } } }, { merge: true });
   inStock.forEach(code => batch.set(db.doc(`items/${code}`), code === sku ? { status: 'list', updatedAt: now } : { status: 'list', updatedAt: now, listedIn: sku }, { merge: true }));
   await batch.commit();
   await appendActivity({ type: 'LT', verb: wasLive ? 'updated the eBay listing for' : 'listed on eBay', code: sku, obj: gen.title || item.title || '', detail: `${settings.seller || 'eBay'} · $${price.toFixed(2)} × ${inStock.length}`, links: inStock, from: wasLive ? '' : 'Prepared', to: 'Listed', uid: user.uid });
