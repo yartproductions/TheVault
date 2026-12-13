@@ -267,3 +267,9 @@ Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay
 - **Lock screen:** pick your face (owners and members, e.g. Ibrahim), and the greeting flips to "Hey <name>!". On a phone: big avatar, keypad, and it opens by itself once the PIN is right; "Not <name>?" switches person. On a computer: type the PIN and press Enter; Tab switches person.
 - PINs set from now on remember their length, so the phone opens the moment the last digit is right. Older PINs still work (press OK, or it checks as you type).
 - **Light mode:** the sun/moon button (sidebar, phone top bar, lock screen) switches; More → Appearance also has "Match phone". The choice is saved on each device.
+
+## Listing health and auto-filled item details
+
+- **Listing health** (sidebar; phone: More): every live eBay listing on a route — Listed → Seen in search → Clicked → Sold — from eBay's traffic for the last 30 days. Each listing gets a status (On track, Needs a fix, Stalled, Too new to tell), the step where it's stuck, why, and what to fix (item details, price vs recent sales, photos, title).
+- **Auto-fill details** (on the health page, in bulk, or in an item's Item details box): writes eBay's own spelling for what the Vault knows ("SKhynix" → "SK Hynix", "PC4-2933Y" → "PC4-23400 (DDR4-2933)") and asks the AI for the empty required/recommended details, keeping only answers that match eBay's allowed values. Nothing goes to eBay until you press **Send changes to eBay** / **Update**.
+- Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay** again (new permission to read views and sales: `sell.analytics.readonly`).

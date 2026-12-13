@@ -262,6 +262,18 @@ tr.click{cursor:pointer}
 .ebprev-top{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:14px}.ebprev-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
 @container (max-width:520px){.ebprev-top,.ebprev-specs{grid-template-columns:minmax(0,1fr)}.ebprev-pics{max-width:260px}}
 .idgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;align-items:start}.idgrid .field{display:flex;flex-direction:column;gap:6px}.idf-empty .in{border-style:dashed}.idbar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden}.idbar i{display:block;height:100%;background:#3DDC97;border-radius:999px}
+.lhpipe{display:flex;flex-direction:column;gap:18px}.lhtrack{display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:4px 2px}
+.lhst{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:96px;text-align:center}.lhst-dot{width:34px;height:34px;border-radius:50%;border:3px solid;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--card)}
+.lhst b{font-size:22px;font-weight:500;color:var(--tx)}.lhst span{font-size:12px;color:var(--mut)}.lhst em{font-style:normal;font-size:11px;color:var(--mut2)}
+.lhconn{flex:1 1 60px;min-width:60px;position:relative;height:34px;display:flex;align-items:flex-start;justify-content:center}.lhconn::before{content:'';position:absolute;left:-6px;right:-6px;top:15px;height:4px;border-radius:999px;background:linear-gradient(90deg,#2A3631,#3DDC97 50%,#2A3631)}
+.lhconn span{position:relative;top:24px;font-size:11px;color:var(--mut2);white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.lhcounts{display:flex;gap:8px;flex-wrap:wrap}.lhcounts button{display:flex;align-items:baseline;gap:8px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx2);font:inherit;cursor:pointer}.lhcounts button b{font-size:18px;color:var(--c,var(--tx))}.lhcounts button span{font-size:13px}.lhcounts button.on{border-color:var(--c);box-shadow:0 0 0 3px #3DDC9718}
+.lhlist{gap:0;overflow:hidden}.lhrow{display:flex;flex-direction:column;gap:8px;padding:14px 18px;border-top:1px solid var(--line)}.lhrow:first-child{border-top:0}
+.lhrow-h{display:flex;align-items:center;gap:12px}.lhrow-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;color:inherit;text-decoration:none}.lhrow-t b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lhrow-t span{font-size:12px;color:var(--mut2)}
+.lhrow-b{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.lhrow-a{display:flex;gap:8px;flex-wrap:wrap}.lhiss{margin:0;padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.lhroute{display:flex;align-items:center;width:200px}.lhroute.big{width:100%}.lhstop{display:flex;flex-direction:column;align-items:center;gap:4px}.lhstop b{width:12px;height:12px;border-radius:50%;border:2px solid #3A4A43;background:var(--card)}
+.lhstop.on b{background:#3DDC97;border-color:#3DDC97}.lhstop.stuck b{border-color:#F2A08A;background:#2E1B16;box-shadow:0 0 0 3px #F2A08A33}.lhline{flex:1;height:3px;background:#2A3631;border-radius:2px}.lhline.on{background:#3DDC97}.lhline.stuck{background:repeating-linear-gradient(90deg,#F2A08A 0 5px,transparent 5px 9px)}
+@media (max-width:760px){.lhtrack{flex-direction:column;align-items:stretch;overflow:visible}.lhst{flex-direction:row;align-items:center;gap:10px;text-align:left;min-width:0}.lhst b{font-size:18px;min-width:64px}.lhst span{font-size:13px}.lhst em{margin-left:auto}.lhconn{flex:0 0 26px;min-width:0;height:26px;justify-content:flex-start;padding-left:46px}.lhconn::before{left:15px;right:auto;top:-2px;bottom:-2px;width:4px;height:auto;background:linear-gradient(180deg,#2A3631,#3DDC97 50%,#2A3631)}.lhconn span{top:5px}.lhroute{width:150px}}
 .dtodo{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .dtodo:nth-child(even){border-left:1px solid var(--line)}.dtodo:hover{background:#121A17}
 .dt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dt-t b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-t span{font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -366,6 +378,7 @@ const I = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   book: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   sliders: '<path d="M4 6h10M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -983,7 +996,7 @@ function lockScreen() {
 }
 
 // ── shell ─────────────────────────────────────────────────────────
-const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
+const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['health', 'Listing health', 'target'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
 /* Phone "More" tab: the rest of the sidebar as big rows. */
 function pMore(member) {
@@ -1002,7 +1015,7 @@ function shell() {
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? MEMBER_COLORS[0] : OWNER_COLORS[o][0]};color:${member ? MEMBER_COLORS[1] : OWNER_COLORS[o][1]}">${esc((ownerName(o)[0] || '?').toUpperCase())}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}" title="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 16)}</button><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
-  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
+  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, health: pHealth, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
@@ -1661,7 +1674,8 @@ function ebaySteps(it, pk) {
   const showAllRec = !!(S.ui.idAll || {})[it.code];
   const recShown = showAllRec ? rec : [...rec.filter(a => valOf(a)), ...rec.filter(a => !valOf(a)).slice(0, 6)];
   const editor = allA ? `<div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:14px">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:14px">Item details · ${esc(chk.categoryName || '')} <span class="mono sm mut2">${esc(chk.categoryId || '')}</span></b><span class="sm mut2">${reqDone}/${req.length} required · ${recDone}/${rec.length} recommended · checked ${agoText(chk.at)}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:14px">Item details · ${esc(chk.categoryName || '')} <span class="mono sm mut2">${esc(chk.categoryId || '')}</span></b><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sm mut2">${reqDone}/${req.length} required · ${recDone}/${rec.length} recommended · checked ${agoText(chk.at)}</span>${reqDone + recDone < allA.length ? `<button class="btn sm pri" data-act="ebAutofill" data-code="${esc(it.code)}" ${(S.ui.afBusy || {})[it.code] ? 'disabled' : ''}>${ic('star', 14)}${(S.ui.afBusy || {})[it.code] ? 'Filling…' : 'Auto-fill details'}</button>` : ''}</span></div>
+      ${(S.ui.afDone || {})[it.code] && (S.ui.afDone[it.code].changes || []).length ? `<div class="notice info" style="flex-direction:column;align-items:flex-start;gap:4px"><b>Filled ${S.ui.afDone[it.code].changes.length}: check them, then ${live ? 'press Update to send them to eBay' : 'publish'}.</b><span class="sm">${S.ui.afDone[it.code].changes.map(c => `${esc(c.name)}: ${c.from ? `<s>${esc(c.from)}</s> → ` : ''}<b>${esc(c.to)}</b> <span class="mut2">(${esc(c.how)})</span>`).join(' · ')}</span></div>` : ''}
       <div class="idbar" aria-hidden="true"><i style="width:${allA.length ? Math.round((reqDone + recDone) / allA.length * 100) : 0}%"></i></div>
       <div class="sm mut2" style="line-height:1.5">Buyers narrow eBay searches by these (capacity, interface, size…). Every one you fill is one more filter your listing shows up in. Changes save as you go and go to eBay on the next Publish/Update.</div>
       ${req.length ? `<div class="idgrid">${req.map((a, i) => aField(a, i)).join('')}</div>` : ''}
@@ -2780,6 +2794,124 @@ const ORD_ACT = {
       if (!U.sample) await loadOrders();
     } catch (e) { U.err = (e && e.message) || 'Couldn’t send. Try again.'; }
     U.busy = false; render();
+  }
+};
+
+// ── Listing health: is each live eBay listing on its way to selling? ─
+/* Route to a sale: Listed → Seen in search → Clicked → Sold. eBay's traffic report (last 30 days) says how far
+   each listing gets; the Vault adds what it knows (item details filled, price vs recent sales, photos, title)
+   to say why it's stuck and what to fix. Traffic comes from the ebayListingTraffic function. */
+const lhUI = () => S.ui.lh || (S.ui.lh = { traffic: null, loading: false, err: '', reconnect: false, sample: false, tab: 'all', bulk: null, at: '' });
+const lhListings = () => itemsArr().filter(i => STOCK.includes(i.status) && !groupParent(i) && ebayLiveHere(i.packet || {}) && (i.packet.ebay || {}).listingId);
+function lhSample(list) { // local mode only: made-up traffic so the page can be tried
+  const out = {}; for (const it of list) { let h = [...it.code].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 2654435761), 7) >>> 0; h = (h ^ (h >>> 13)) >>> 0; const imp = 40 + h % 1800; const views = Math.round(imp * ((h >> 3) % 30) / 1000); out[it.packet.ebay.listingId] = { impressions: imp, searchImpressions: imp, views, sales: (h >> 7) % 5 === 0 ? 1 : 0 }; } return out;
+}
+async function loadTraffic() {
+  const U = lhUI(); const list = lhListings(); U.loading = true; U.err = ''; render();
+  try {
+    if (S.mode !== 'firebase' || !S.fb) { U.traffic = lhSample(list); U.sample = true; }
+    else { const r = await S.fb.call('ebayListingTraffic', { listingIds: list.map(i => i.packet.ebay.listingId) }); U.traffic = r.traffic || {}; U.reconnect = !!r.needsReconnect; U.sample = false; }
+    U.at = nowISO();
+  } catch (e) { U.err = (e && e.message) || 'Couldn’t read eBay traffic.'; }
+  U.loading = false; render();
+}
+const LH_STAGES = [['listed', 'Listed'], ['seen', 'Seen in search'], ['clicked', 'Clicked'], ['sold', 'Sold']];
+function listingHealth(it, t) {
+  const pk = it.packet || {}; const e = pk.ebay || {}; const chk = pk.ebayCheck || {};
+  const days = e.publishedAt ? daysSince(String(e.publishedAt).slice(0, 10)) : daysSince(it.acquired);
+  const price = num(e.price) || packetOf(it).price; const issues = [];
+  const all = Array.isArray(chk.all) && chk.all.length ? chk.all : null; const over = pk.ebayAspects || {};
+  const val = a => String(over[a.name] ?? a.value ?? '').trim();
+  const reqMissing = all ? all.filter(a => a.required && !val(a)).length : 0;
+  const recAll = all ? all.filter(a => !a.required) : []; const recDone = recAll.filter(val).length;
+  const detailsOk = all && !reqMissing && (!recAll.length || recDone / recAll.length >= 0.6);
+  if (!all) issues.push({ k: 'details', why: 'Item details haven’t been checked against eBay’s list.', fix: 'Auto-fill details' });
+  else if (reqMissing) issues.push({ k: 'details', why: `${reqMissing} required item detail${reqMissing === 1 ? '' : 's'} missing.`, fix: 'Auto-fill details' });
+  else if (!detailsOk) issues.push({ k: 'details', why: `Only ${recDone} of ${recAll.length} recommended item details filled, so buyers who filter won’t see it.`, fix: 'Auto-fill details' });
+  const d = S.market[marketKeyOf(it)]; const med = d && d.last && d.last.median; const sp = suggestPrices(d);
+  if (med > 0 && price > med * 1.15) issues.push({ k: 'price', why: `Priced ${Math.round((price / med - 1) * 100)}% above recent sales (median ${money0(med)}).`, fix: sp ? `Try ${money0(sp.max)}, or ${money0(sp.fast)} to sell fast` : `Move toward ${money0(med)}` });
+  const photos = (pk.photos || []).length; if (photos < 4) issues.push({ k: 'photos', why: `Only ${photos} photo${photos === 1 ? '' : 's'}.`, fix: 'Add 4–8 photos (front, back, label, any wear)' });
+  const title = String(((pk.generated || {}).title) || it.title || ''); if (title.length < 55) issues.push({ k: 'title', why: `Short title (${title.length}/80).`, fix: 'Add the words buyers search: model, part number, size, speed' });
+  // How far it gets on the route, from eBay's traffic.
+  let reached = 0, stuck = '', why = '', fix = '';
+  const imp = t ? num(t.searchImpressions || t.impressions) : null, views = t ? num(t.views) : null, sales = t ? num(t.sales) : null;
+  if (t) {
+    reached = sales > 0 ? 3 : views > 0 ? 2 : imp > 0 ? 1 : 0;
+    const perDay = imp / Math.max(1, Math.min(30, days || 30)); const click = imp ? views / imp : 0;
+    if (sales > 0) { stuck = ''; why = `${sales} sold in the last 30 days.`; }
+    else if (days < 5) { stuck = 'new'; why = `Listed ${days} day${days === 1 ? '' : 's'} ago. Too early to tell.`; }
+    else if (perDay < 15) { stuck = 'seen'; why = `Hardly shown in search: ${imp.toLocaleString()} impressions in 30 days.`; fix = 'Fill the item details and use the words buyers search in the title'; }
+    else if (click < 0.006) { stuck = 'clicked'; why = `Seen ${imp.toLocaleString()} times but only ${views} click${views === 1 ? '' : 's'} (${(click * 100).toFixed(1)}%).`; fix = 'Price, cover photo and free shipping are what make people click'; }
+    else if (views >= 15) { stuck = 'sold'; why = `${views} people opened it but nobody bought.`; fix = 'Check the price against recent sales, turn on Best Offer, and make the description clear'; }
+    else { stuck = 'slow'; why = `${imp.toLocaleString()} impressions, ${views} clicks. Slow but moving.`; }
+  } else if (days >= 30) { stuck = 'unknown'; why = `Listed ${days} days with no sale.`; }
+  const status = sales > 0 ? 'ok' : stuck === 'new' ? 'new' : (stuck && stuck !== 'slow' && days >= 14) || (stuck === 'unknown') ? 'stalled' : issues.length || stuck ? 'fix' : 'ok';
+  return { days, price, imp, views, sales, reached, stuck, why, fix, issues, status, detailsOk };
+}
+const LH_STATUS = { ok: ['On track', '#5FE6AC', '#0F2A1F'], fix: ['Needs a fix', '#F2C063', '#2B2312'], stalled: ['Stalled', '#F2A08A', '#2E1B16'], new: ['Too new to tell', '#8EC3FF', '#13243A'] };
+function lhRoute(h, big) {
+  const stuckAt = { seen: 1, clicked: 2, sold: 3 }[h.stuck] || -1;
+  return `<div class="lhroute ${big ? 'big' : ''}">${LH_STAGES.map(([k, l], i) => `${i ? `<i class="lhline ${i <= h.reached ? 'on' : ''} ${i === stuckAt ? 'stuck' : ''}"></i>` : ''}<span class="lhstop ${i <= h.reached ? 'on' : ''} ${i === stuckAt ? 'stuck' : ''}" title="${l}"><b></b>${big ? `<em>${l}</em>` : ''}</span>`).join('')}</div>`;
+}
+function pHealth() {
+  const U = lhUI(); const list = lhListings();
+  if (!U.traffic && !U.loading && !U.err && list.length) setTimeout(loadTraffic, 0);
+  const rows = list.map(it => ({ it, h: listingHealth(it, U.traffic ? U.traffic[it.packet.ebay.listingId] : null) }));
+  const cnt = s => rows.filter(r => r.h.status === s).length;
+  const tot = k => rows.reduce((a, r) => a + (num(r.h[k]) || 0), 0);
+  const imp = tot('imp'), views = tot('views'), sales = tot('sales');
+  const pct = (a, b) => b ? (a / b * 100 < 1 ? (a / b * 100).toFixed(1) : Math.round(a / b * 100)) + '%' : '—';
+  const station = (n, l, v, sub, c) => `<div class="lhst"><span class="lhst-dot" style="border-color:${c};color:${c}">${n}</span><b class="mono">${v}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  const pipe = `<section class="card pad lhpipe"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Route to a sale</h2><span class="sm mut2">last 30 days · ${list.length} live listing${list.length === 1 ? '' : 's'}</span></div>
+    <div class="lhtrack">${station(1, 'Listed', list.length, `${list.reduce((a, i) => a + num(i.packet.ebay.quantity), 0)} units`, '#C9D4CF')}<div class="lhconn"><span></span></div>${station(2, 'Seen in search', U.traffic ? imp.toLocaleString() : '—', '', '#8EC3FF')}<div class="lhconn"><span>${U.traffic ? pct(views, imp) + ' click' : ''}</span></div>${station(3, 'Clicked', U.traffic ? views.toLocaleString() : '—', '', '#F2C063')}<div class="lhconn"><span>${U.traffic ? pct(sales, views) + ' buy' : ''}</span></div>${station(4, 'Sold', U.traffic ? sales : '—', '', '#5FE6AC')}</div>
+    <div class="lhcounts">${['ok', 'fix', 'stalled', 'new'].map(s => `<button class="${U.tab === s ? 'on' : ''}" data-act="lhTab" data-v="${s}" style="--c:${LH_STATUS[s][1]}"><b class="mono">${cnt(s)}</b><span>${LH_STATUS[s][0]}</span></button>`).join('')}${U.tab !== 'all' ? '<button data-act="lhTab" data-v="all"><b class="mono">' + rows.length + '</b><span>Show all</span></button>' : ''}</div></section>`;
+  const order = { stalled: 0, fix: 1, new: 2, ok: 3 };
+  const view = rows.filter(r => U.tab === 'all' || r.h.status === U.tab).sort((a, b) => order[a.h.status] - order[b.h.status] || b.h.days - a.h.days);
+  const needDetails = rows.filter(r => !r.h.detailsOk).map(r => r.it.code);
+  const B = U.bulk;
+  const row = ({ it, h }) => { const [sl, sc, sb] = LH_STATUS[h.status]; const e = it.packet.ebay; const busy = (S.ui.afBusy || {})[it.code];
+    return `<div class="lhrow"><div class="lhrow-h">${catTile(it.category, 34, 9)}<a class="lhrow-t" href="#/item/${encodeURIComponent(it.code)}"><b>${esc((it.packet.generated || {}).title || it.title)}</b><span class="mono">${esc(it.code)} · ${money(h.price)} × ${num(e.quantity)} · ${h.days}d listed</span></a><span class="tag" style="color:${sc};background:${sb};border-color:transparent">${sl}</span></div>
+      <div class="lhrow-b">${lhRoute(h)}<span class="sm mut2 mono">${h.imp == null ? 'no traffic data yet' : `${h.imp.toLocaleString()} seen · ${h.views} clicks · ${h.sales} sold`}</span></div>
+      ${h.why ? `<div class="sm"><b>${esc(h.why)}</b>${h.fix ? ` <span class="mut2">→ ${esc(h.fix)}</span>` : ''}</div>` : ''}
+      ${h.issues.length ? `<ul class="lhiss">${h.issues.map(x => `<li><span>${esc(x.why)}</span> <span class="mut2">→ ${esc(x.fix)}</span></li>`).join('')}</ul>` : ''}
+      <div class="lhrow-a">${!h.detailsOk ? `<button class="btn sm pri" data-act="ebAutofill" data-code="${esc(it.code)}" ${busy ? 'disabled' : ''}>${ic('star', 14)}${busy ? 'Filling…' : 'Auto-fill details'}</button>` : ''}${(S.ui.afDone || {})[it.code] ? `<button class="btn sm" data-act="ebPublish" data-code="${esc(it.code)}" ${S.ui.ebBusy === it.code ? 'disabled' : ''}>${S.ui.ebBusy === it.code ? 'Updating…' : 'Send changes to eBay'}</button>` : ''}<a class="btn sm" href="#/item/${encodeURIComponent(it.code)}">Open item</a>${e.url ? `<a class="btn sm" href="${esc(e.url)}" target="_blank" rel="noopener">View on eBay ↗</a>` : ''}</div></div>`; };
+  return head(U.sample ? 'Sample traffic (local mode). Real numbers come from eBay once connected.' : U.at ? `eBay traffic · updated ${agoText(U.at)}` : 'Is each eBay listing on its way to selling?', 'Listing health',
+    `<button class="btn" data-act="lhLoad" ${U.loading ? 'disabled' : ''}>${ic('sync', 16)}${U.loading ? 'Reading eBay…' : 'Refresh'}</button>${needDetails.length ? `<button class="btn pri" data-act="lhBulk" ${B && !B.doneAll ? 'disabled' : ''}>${ic('star', 16)}${B && !B.doneAll ? `Filling ${B.done}/${B.total}…` : `Auto-fill details on ${needDetails.length}`}</button>` : ''}`) +
+    (U.reconnect ? `<div class="notice">${ic('warn', 18)}<div>To read views and sales, eBay needs one more permission. Open <a href="#/settings">Settings</a> and press <b>Connect eBay</b> again.</div></div>` : '') +
+    (U.err ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(U.err)}</div></div>` : '') +
+    (B && B.doneAll ? `<div class="notice info"><div>Details filled on ${B.ok} listing${B.ok === 1 ? '' : 's'}${B.failed ? ` · ${B.failed} couldn’t be filled` : ''}. Press <b>Send changes to eBay</b> on each, or <button class="btn sm pri" data-act="lhSendAll">Send all ${B.ok} to eBay</button></div></div>` : '') +
+    (list.length ? pipe + `<section class="card lhlist">${view.map(row).join('') || '<div class="sm mut2" style="padding:18px">Nothing here.</div>'}</section>` : `<section class="card pad">${emptyState('No live eBay listings yet. Publish one from an item’s listing steps.')}</section>`);
+}
+async function ebAutofill(code, quiet) {
+  S.ui.afBusy = { ...(S.ui.afBusy || {}), [code]: true }; if (!quiet) render();
+  try {
+    let r;
+    if (S.mode !== 'firebase' || !S.fb) { // local mode: pretend, so the page can be tried
+      const it = S.items[code]; const chk = (it.packet || {}).ebayCheck || {}; const over = { ...((it.packet || {}).ebayAspects || {}) }; const changes = [];
+      for (const a of chk.all || []) if (!String(over[a.name] ?? a.value ?? '').trim() && (a.options || []).length) { over[a.name] = a.options[0]; changes.push({ name: a.name, to: a.options[0], how: 'sample' }); }
+      await write(() => ref('items/' + code).update({ packet: { ebayAspects: over } }), code); r = { changes, missingRequired: [], stillEmpty: [] };
+    } else r = await S.fb.call('ebayAutofill', { code });
+    S.ui.afDone = { ...(S.ui.afDone || {}), [code]: r }; logAct('LT', 'auto-filled eBay item details for', code, (S.items[code] || {}).title, `${r.changes.length} detail${r.changes.length === 1 ? '' : 's'}`);
+    if (!quiet) toast(r.changes.length ? `Filled ${r.changes.length} detail${r.changes.length === 1 ? '' : 's'}${r.stillEmpty && r.stillEmpty.length ? ` · ${r.stillEmpty.length} left for you` : ''}. Send the changes to eBay when ready.` : 'Nothing new to fill.');
+    return r;
+  } catch (e) { if (!quiet) toast((e && e.message) || 'Couldn’t fill the details.', 'err'); throw e; }
+  finally { S.ui.afBusy = { ...(S.ui.afBusy || {}), [code]: false }; if (!quiet) render(); }
+}
+const LH_ACT = {
+  lhLoad: () => loadTraffic(),
+  lhTab: el => { lhUI().tab = el.dataset.v; render(); },
+  ebAutofill: el => ebAutofill(el.dataset.code).catch(() => {}),
+  lhBulk: async () => {
+    const U = lhUI(); const codes = lhListings().filter(it => !listingHealth(it, null).detailsOk).map(it => it.code);
+    if (!codes.length) return; U.bulk = { done: 0, total: codes.length, ok: 0, failed: 0, codes: [] }; render();
+    for (const c of codes) { try { await ebAutofill(c, true); U.bulk.ok++; U.bulk.codes.push(c); } catch (e) { U.bulk.failed++; } U.bulk.done++; render(); }
+    U.bulk.doneAll = true; render();
+  },
+  lhSendAll: async () => {
+    const U = lhUI(); const codes = (U.bulk && U.bulk.codes) || [];
+    if (!await confirmBox({ title: `Send ${codes.length} listing${codes.length === 1 ? '' : 's'} to eBay?`, body: 'Each live listing is updated with its filled-in item details (and the latest title, price and quantity).', ok: 'Send' })) return;
+    let n = 0; for (const c of codes) { try { if (S.mode === 'firebase') await EbayAdapter.publish(c); n++; } catch (e) {} }
+    U.bulk = null; toast(`${n} listing${n === 1 ? '' : 's'} updated on eBay.`); render();
   }
 };
 
@@ -3904,7 +4036,7 @@ document.addEventListener('click', ev => {
   if (el.tagName !== 'INPUT') ev.preventDefault();
   fn(el, ev);
 });
-Object.assign(ACT, ORD_ACT);
+Object.assign(ACT, ORD_ACT, LH_ACT);
 document.addEventListener('input', ev => {
   S.lastAct = Date.now(); const el = ev.target;
   if (el.dataset.bind) {

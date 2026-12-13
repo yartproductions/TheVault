@@ -17,7 +17,8 @@ const SCOPES = [
   'https://api.ebay.com/oauth/api_scope/sell.account',
   'https://api.ebay.com/oauth/api_scope/sell.fulfillment',
   'https://api.ebay.com/oauth/api_scope/commerce.identity.readonly',
-  'https://api.ebay.com/oauth/api_scope/commerce.message'
+  'https://api.ebay.com/oauth/api_scope/commerce.message',
+  'https://api.ebay.com/oauth/api_scope/sell.analytics.readonly'
 ];
 
 // eBay's numeric condition IDs → Inventory API condition values.
@@ -100,6 +101,24 @@ function answerFor(aspectName, known, overrides) {
 
 // eBay's aspect list (Taxonomy getItemAspectsForCategory) → aspects to send + what's still missing.
 // Selection-only aspects must use one of eBay's values, so the closest match is picked.
+// eBay's own spelling of a value: "SKhynix" → "SK Hynix", "PC4-2933Y" → "PC4-23400 (DDR4-2933)".
+// Exact, then same letters ignoring spaces/dashes, then one clear containing match, then the one value that
+// shares every 3–5 digit number (speeds, capacities). '' when nothing fits clearly.
+const compact = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function matchSuggestion(value, allowed) {
+  const list = (allowed || []).filter(Boolean); if (!value || !list.length) return '';
+  const v = norm(value), c = compact(value);
+  const exact = list.find(x => norm(x) === v) || list.find(x => compact(x) === c); if (exact) return exact;
+  const contains = list.filter(x => { const n = norm(x); return n.length > 2 && v.length > 2 && (n.includes(v) || v.includes(n)); });
+  if (contains.length === 1) return contains[0];
+  const nums = String(value).match(/\d{3,5}/g) || [];
+  if (nums.length) {
+    let cands = list.filter(x => nums.every(n => String(x).includes(n)));
+    if (cands.length > 1) { const fam = (String(value).match(/pc[2345]|ddr[2345]/i) || [''])[0].toLowerCase(); if (fam) cands = cands.filter(x => String(x).toLowerCase().includes(fam)); }
+    if (cands.length === 1) return cands[0];
+  }
+  return '';
+}
 function fillAspects(ebayAspects, gen, overrides) {
   const known = knownDetails(gen, overrides);
   const aspects = {}; const missing = []; const filled = []; const all = [];
@@ -110,11 +129,10 @@ function fillAspects(ebayAspects, gen, overrides) {
     if (!required && c.aspectUsage !== 'RECOMMENDED') continue;
     let value = answerFor(name, known, overrides);
     const allowed = (a.aspectValues || []).map(v => v.localizedValue);
-    if (value && c.aspectMode === 'SELECTION_ONLY' && allowed.length) {
-      const v = norm(value);
-      value = allowed.find(x => norm(x) === v) || allowed.find(x => norm(x).includes(v) || v.includes(norm(x))) || '';
-    }
-    if (value) { aspects[name] = [value.slice(0, 65)]; filled.push({ name, value, required }); }
+    let from = '';
+    if (value && c.aspectMode === 'SELECTION_ONLY' && allowed.length) { const m = matchSuggestion(value, allowed); if (m !== value) from = value; value = m; }
+    else if (value && allowed.length) { const m = matchSuggestion(value, allowed); if (m && m !== value) { from = value; value = m; } } // free text: use eBay's spelling when it clearly matches
+    if (value) { aspects[name] = [value.slice(0, 65)]; filled.push({ name, value, required, ...(from ? { from } : {}) }); }
     else if (required) missing.push({ name, options: c.aspectMode === 'SELECTION_ONLY' ? allowed.slice(0, 40) : [] });
     // Every required and recommended detail, for the Vault's item details editor: eBay's suggested values
     // (a pick list when eBay only accepts its own values), and what the Vault filled in.
@@ -257,4 +275,4 @@ const ebayFee = (price, shipping, feePct) => +(((Number(price) || 0) + (Number(s
 const listingUrl = (env, listingId) => listingId ? `${(ENV[env] || ENV.production).web}/itm/${listingId}` : '';
 const consentUrl = (env, clientId, ruName, state) => `${(ENV[env] || ENV.production).auth}/oauth2/authorize?` + new URLSearchParams({ client_id: clientId, redirect_uri: ruName, response_type: 'code', scope: SCOPES.join(' '), state, prompt: 'login' }).toString();
 
-module.exports = { protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };
+module.exports = { matchSuggestion, protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };

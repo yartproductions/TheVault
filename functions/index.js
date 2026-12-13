@@ -9,6 +9,7 @@ const { defineSecret } = require('firebase-functions/params');
 const { vaultSku, listingUnits, ebaySkuFor } = require('./sku');
 const orders = require('./orders');
 const reviews = require('./reviews');
+const aspectsai = require('./aspectsai');
 const listing = require('./listing');
 const intake = require('./intake');
 const photos = require('./photos');
@@ -1407,7 +1408,7 @@ exports.ebaySellerAuthCallback = onRequest({ secrets: EBAY_SECRETS, invoker: 'pu
       connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller, scopes: ebaysell.SCOPES
     });
     await db.doc('private/ebayAuthState').delete();
-    await db.doc('meta/settings').set({ ebay: { connected: true, seller, connectedAt: new Date().toISOString(), messaging: true } }, { merge: true });
+    await db.doc('meta/settings').set({ ebay: { connected: true, seller, connectedAt: new Date().toISOString(), messaging: true, analytics: true } }, { merge: true });
     await appendActivity({ type: 'SYS', verb: 'connected eBay seller', code: 'EBAY', obj: seller || 'eBay account', detail: 'Direct listing enabled' });
     return back({ ebay: 'connected' });
   } catch (error) {
@@ -1474,7 +1475,7 @@ async function ebayCategoryAndAspects(item, packet) {
   const r = await fetch(`https://api.ebay.com/commerce/taxonomy/v1/category_tree/0/get_item_aspects_for_category?category_id=${encodeURIComponent(category.id)}`, { headers: { Authorization: `Bearer ${appToken}` } });
   const json = await r.json().catch(() => ({}));
   if (!r.ok) throw new HttpsError('failed-precondition', `eBay couldn’t list the details for category ${category.id}${json.errors ? `: ${json.errors.map(e => e.message).join(' · ')}` : ''}. It may not be a leaf category — set a more specific category ID.`);
-  return { category, ...ebaysell.fillAspects(json.aspects || [], gen, packet.ebayAspects || {}) };
+  return { category, raw: json.aspects || [], ...ebaysell.fillAspects(json.aspects || [], gen, packet.ebayAspects || {}) };
 }
 
 exports.ebayDetails = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayDetails', async request => {
@@ -1737,6 +1738,75 @@ exports.ebayOrdersPoll = onSchedule({ schedule: 'every 2 minutes', timeZone: 'Am
   }
 });
 
+
+// ── eBay item details auto-fill: eBay's spelling for what the Vault knows, then AI for what's still empty ──
+async function askModel(system, user, maxTokens = 1500) {
+  const shop = ((await db.doc('meta/settings').get()).data() || {}).shopify || {};
+  const provider = llm.pickProvider(shop.listingProvider || 'auto', { anthropic: secretValue(ANTHROPIC_API_KEY), openai: secretValue(OPENAI_API_KEY) });
+  if (provider === 'openai') {
+    const model = llm.modelFor('openai', shop.openaiModel);
+    return llm.parseOpenai(await openai({ ...llm.openaiBody({ system, user }, model, { search: false, cacheKey: false }), max_output_tokens: maxTokens })).text;
+  }
+  const reply = await anthropic({ model: LISTING_MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] });
+  return (reply.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+}
+exports.ebayAutofill = onCall({ secrets: [...EBAY_SECRETS, ANTHROPIC_API_KEY, OPENAI_API_KEY], timeoutSeconds: 120 }, logged('ebayAutofill', async request => {
+  await memberFor(request);
+  const code = String((request.data || {}).code || '');
+  const ref = db.doc(`items/${code}`); const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Item not found.');
+  const item = snap.data(); const packet = item.packet || {};
+  if (!packet.generated) throw new HttpsError('failed-precondition', 'Write the listing first (step 1).');
+  const d = await ebayCategoryAndAspects(item, packet);
+  const over = { ...(packet.ebayAspects || {}) }; const changes = [];
+  // 1) What the Vault already knows, in eBay's spelling ("SKhynix" → "SK Hynix").
+  for (const f of d.filled) if (f.from || !String(over[f.name] || '').trim()) {
+    if (String(over[f.name] || '') !== f.value) { changes.push({ name: f.name, from: over[f.name] || f.from || '', to: f.value, how: f.from ? 'eBay spelling' : 'from the listing' }); over[f.name] = f.value; }
+  }
+  // 2) AI for required + recommended details that are still empty.
+  const filledNow = new Set(Object.keys(over).filter(k => String(over[k]).trim()));
+  const empty = d.all.filter(a => !filledNow.has(a.name) && !String(a.value || '').trim()).slice(0, 30);
+  let ai = 0, aiError = '';
+  if (empty.length) {
+    try {
+      const g = packet.generated;
+      const prompt = aspectsai.buildAspectPrompt({ title: g.title || item.title, category: d.category.name, rows: g.rows, notes: packet.description || item.defect, specs: item.specs, condition: g.grade || item.condition }, empty);
+      const answers = aspectsai.parseAspectAnswer(await askModel(prompt.system, prompt.user), empty);
+      for (const [k, v] of Object.entries(answers)) { changes.push({ name: k, from: '', to: v, how: 'AI' }); over[k] = v; ai++; }
+    } catch (e) { aiError = String(e.message || e).slice(0, 200); }
+  }
+  const after = ebaysell.fillAspects(d.raw, packet.generated, over);
+  await ref.set({ packet: { ebayAspects: over, ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: after.missing, filled: after.filled, all: (after.all || []).slice(0, 45), problems: [] } }, updatedAt: new Date().toISOString() }, { merge: true });
+  const left = (after.all || []).filter(a => !String(a.value || '').trim());
+  return { changes, ai, aiError, missingRequired: after.missing.map(m => m.name), stillEmpty: left.map(a => a.name), total: (after.all || []).length };
+}));
+
+// ── Listing health: eBay's traffic for each live listing (last 30 days) ──
+// Needs sell.analytics.readonly: after this update, reconnect eBay once in Settings.
+exports.ebayListingTraffic = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayListingTraffic', async request => {
+  await memberFor(request);
+  if (!(await ebaySettings()).connected) throw new HttpsError('failed-precondition', 'Connect eBay in Settings first.');
+  const ids = [...new Set(((request.data || {}).listingIds || []).map(String).filter(x => /^\d{6,20}$/.test(x)))].slice(0, 200);
+  if (!ids.length) return { traffic: {}, from: '', to: '' };
+  const day = t => new Date(t).toISOString().slice(0, 10).replace(/-/g, '');
+  const from = day(Date.now() - 30 * 864e5), to = day(Date.now());
+  const metrics = ['TOTAL_IMPRESSION_TOTAL', 'LISTING_IMPRESSION_TOTAL', 'LISTING_VIEWS_TOTAL', 'CLICK_THROUGH_RATE', 'SALES_CONVERSION_RATE', 'TRANSACTION'];
+  const filter = `marketplace_ids:{EBAY_US},date_range:[${from}..${to}],listing_ids:{${ids.join('|')}}`;
+  let r;
+  try { r = await ebaySell('GET', `/sell/analytics/v1/traffic_report?dimension=LISTING&filter=${encodeURIComponent(filter)}&metric=${metrics.join(',')}`); }
+  catch (e) {
+    if (e.status === 401 || e.status === 403 || /scope|insufficient|access/i.test(String(e.message))) return { traffic: {}, needsReconnect: true, from, to };
+    throw e;
+  }
+  const keys = ((r.header || {}).metrics || []).map(m => m.key);
+  const traffic = {};
+  for (const rec of r.records || []) {
+    const id = String((((rec.dimensionValues || [])[0]) || {}).value || ''); if (!id) continue;
+    const m = {}; (rec.metricValues || []).forEach((v, i) => { m[keys[i]] = v && v.applicable !== false ? Number(v.value) || 0 : null; });
+    traffic[id] = { impressions: m.TOTAL_IMPRESSION_TOTAL ?? m.LISTING_IMPRESSION_TOTAL ?? 0, searchImpressions: m.LISTING_IMPRESSION_TOTAL ?? 0, views: m.LISTING_VIEWS_TOTAL ?? 0, ctr: m.CLICK_THROUGH_RATE, conversion: m.SALES_CONVERSION_RATE, sales: m.TRANSACTION ?? 0 };
+  }
+  return { traffic, from, to, lastUpdated: ((r.records || [])[0] || {}).lastUpdatedDate || '' };
+}));
 
 // ── eBay orders page: recent orders, and a polite review request to chosen buyers ──
 // Needs the commerce.message scope: after this update, reconnect eBay once in Settings.
