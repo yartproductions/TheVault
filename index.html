@@ -252,6 +252,12 @@ tr.click{cursor:pointer}
 .ord-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:none}.ord-em{color:#5FE6AC}.ord-cor{color:#F2A08A}.ord-amb{color:#F2C063}
 .ordfab{display:none}@media (max-width:760px){.ordfab{display:flex;position:fixed;left:14px;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;gap:10px;align-items:center;padding:10px 10px 10px 16px;border-radius:16px;background:#121816;border:1px solid #2E6B50;box-shadow:0 10px 30px #000c}.ordfab span{flex:1;font-size:13px;color:var(--mut)}.ordfab .btn{height:44px}.main:has(.ordfab){padding-bottom:calc(170px + env(safe-area-inset-bottom))}}
 .ordmsg{display:flex;flex-direction:column;gap:10px}.ordprev{padding:12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:13px;line-height:1.55;display:flex;flex-direction:column;gap:6px}
+.fttype{display:flex;flex-direction:column;gap:10px}.ftbar{display:flex;height:6px;border-radius:999px;overflow:hidden;gap:2px;background:var(--soft)}.ftbar i{display:block;min-width:4px}
+.ftchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ftchips::-webkit-scrollbar{display:none}
+.ftchip{display:flex;align-items:center;gap:8px;flex:none;height:38px;padding:0 12px 0 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--tx2);font:500 13px 'Inter Tight',sans-serif;cursor:pointer;white-space:nowrap}
+.ftchip:first-child{padding-left:12px}.ftchip b{font:500 12px 'JetBrains Mono',monospace;color:var(--mut2)}.ftchip.on{border-color:#3DDC97;background:#0F1F18;color:var(--tx)}.ftchip.on b{color:#5FE6AC}
+.ftkinds{display:flex;gap:6px;flex-wrap:wrap}.ftkinds button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font:500 12px 'Inter Tight',sans-serif;cursor:pointer}.ftkinds button.on{background:#16302A;color:#9EE7BC;border-color:#2E6B50}.ftkinds .mono{opacity:.75}
+.ftsum{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--mut);padding:10px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}.ftsum b{color:var(--tx);font-weight:500}.ftsum .btn{margin-left:auto}
 .dtodo{display:flex;align-items:center;gap:12px;padding:13px 18px;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .dtodo:nth-child(even){border-left:1px solid var(--line)}.dtodo:hover{background:#121A17}
 .dt-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.dt-t b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dt-t span{font-size:12px;color:var(--mut2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -433,7 +439,7 @@ const S = {
   lock: { flipAt: Date.now(), who: LS.get('ov.lastWho') || 'o1', pin: '', err: '', fails: 0, until: 0, setup: { p1: '', c1: '', p2: '', c2: '' } },
   route: { page: 'dashboard', arg: '' },
   ui: {
-    inv: { tab: 'all', q: '', grp: null, showGrouped: false }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
+    inv: { tab: 'all', q: '', grp: null, showGrouped: false, cat: 'all', kind: 'all' }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
     cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO(), kind: 'amt', pct: '', of: 'sales', from: 'cash', cat: 'Software & subscriptions' },
     act: { type: 'all', who: 'all', q: '' }, admin: { area: 'all', col: 'todo', open: '', allDone: false, allNotes: false, new: { kind: 'task', title: '', area: 'Legal', due: '', who: '' } }, intake: null, sale: null, edit: {}, memberInvite: null
   },
@@ -1303,8 +1309,28 @@ const groupParent = i => { const g = tuckOf(i); return g && g !== i.code && S.it
 const groupMembers = code => itemsArr().filter(i => tuckOf(i) === code && i.code !== code && STOCK.includes(i.status)).map(i => i.code);
 const groupSize = it => 1 + groupMembers(it.code).length;
 const isLiveListing = it => !!((it.packet || {}).shopifyId) || ebayLiveHere(it.packet || {});
+/* Filter by item type: a chip per category in stock (with how many and what they're worth), a split bar of
+   where the stock is, and — inside a category — a chip per kind (e.g. Server RAM vs Desktop RAM). */
+function invTypeBar(all, stock, U) {
+  const by = {}; for (const i of all) { const c = i.category || 'Other'; (by[c] = by[c] || { n: 0, resale: 0 }).n++; by[c].resale += num(i.resale); }
+  const cats = Object.entries(by).sort((a, b) => b[1].n - a[1].n);
+  if (cats.length < 2 && U.cat === 'all') return '';
+  const chip = (k, label, n, extra = '') => `<button class="ftchip ${U.cat === k ? 'on' : ''}" data-act="invCat" data-v="${esc(k)}">${extra}<span>${esc(label)}</span><b>${n}</b></button>`;
+  const bar = cats.map(([c, v]) => { const col = (CATS[c] || CATS.Other).c; return `<i title="${esc(c)} · ${v.n}" style="flex:${v.n};background:${col}${U.cat === 'all' || U.cat === c ? '' : '44'}"></i>`; }).join('');
+  const inCat = U.cat === 'all' ? [] : all.filter(i => (i.category || 'Other') === U.cat);
+  const kinds = {}; inCat.forEach(i => { if (i.kind) kinds[i.kind] = (kinds[i.kind] || 0) + 1; });
+  const kindRow = Object.keys(kinds).length > 1 || (Object.keys(kinds).length === 1 && inCat.some(i => !i.kind)) ? `<div class="ftkinds">${[['all', 'All ' + U.cat, inCat.length], ...Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, k, n])].map(([k, l, n]) => `<button class="${U.kind === k ? 'on' : ''}" data-act="invKind" data-v="${esc(k)}">${esc(l)} <span class="mono">${n}</span></button>`).join('')}</div>` : '';
+  const paid = stock.reduce((a, i) => a + num(i.cost), 0), resale = stock.reduce((a, i) => a + num(i.resale), 0), profit = stock.reduce((a, i) => a + econ(i).margin, 0);
+  const sum = U.cat === 'all' ? '' : `<div class="ftsum"><span><b class="mono">${stock.length}</b> units</span><span>paid <b class="mono">${money0(paid)}</b></span><span>est. resale <b class="mono">${money0(resale)}</b></span><span>est. profit <b class="mono ${profit >= 0 ? 'em' : 'cor'}">${money0(profit)}</b></span><button class="btn sm" data-act="invCat" data-v="all">${ic('x', 14)}Clear</button></div>`;
+  return `<section class="fttype"><div class="ftbar" aria-hidden="true">${bar}</div>
+    <div class="ftchips" role="group" aria-label="Filter by item type">${chip('all', 'All types', all.length)}${cats.map(([c, v]) => chip(c, c, v.n, catTile(c, 22, 6))).join('')}</div>${kindRow}${sum}</section>`;
+}
 function pInventory() {
-  const U = S.ui.inv; const stock = itemsArr().filter(i => STOCK.includes(i.status)); const G = U.grp;
+  const U = S.ui.inv; const all = itemsArr().filter(i => STOCK.includes(i.status)); const G = U.grp;
+  // Type filter (category, then kind inside it), applied before the status tabs so every count matches what you see.
+  const catOf = i => i.category || 'Other';
+  if (U.cat !== 'all' && !all.some(i => catOf(i) === U.cat)) { U.cat = 'all'; U.kind = 'all'; }
+  const stock = all.filter(i => (U.cat === 'all' || catOf(i) === U.cat) && (U.kind === 'all' || (i.kind || '') === U.kind));
   const noCostN = stock.filter(noCostItem).length;
   const tabs = [['all', 'All'], ['new', 'New'], ['proc', 'Processing'], ['prep', 'Prepared'], ['list', 'Listed'], ...(noCostN || U.tab === 'nocost' ? [['nocost', 'No cost']] : [])];
   const inTab = i => U.tab === 'all' || (U.tab === 'nocost' ? noCostItem(i) : i.status === U.tab);
@@ -1318,11 +1344,12 @@ function pInventory() {
     return `<tr class="click" data-act="invRow" data-code="${esc(i.code)}" ${main ? 'style="background:#2B2312"' : picked ? 'style="background:#0F1F18"' : ''} title="${G ? 'Click to select · Make main from the panel' : 'Double-click to group units'}"><td><div class="cell-item">${mark}${catTile(i.category)}<div><div style="font-weight:500">${esc(i.title)}${n > 1 ? ` <span class="tag" style="height:20px;margin-left:6px;color:#5FE6AC;border-color:#1D4A35;background:#0F2A1F">×${n} grouped</span>` : ''}${parent ? ` <span class="tag" style="height:20px;margin-left:6px">in ${esc(parent)}</span>` : ''}</div><div class="sm mut2" style="margin-top:3px"><span class="mono">${esc(i.code)}</span> · ${esc(custName(i.customerId))}${i.purchaseId ? ` · <span class="mono">${esc(i.purchaseId)}</span>` : ''}</div></div></div></td><td class="mut">${esc(i.source || '—')}</td><td><div class="mono" style="font-size:13px">${fmtDate(i.acquired)}</div><div class="sm" style="margin-top:3px;color:${d > 14 ? '#F2C063' : '#8C9C95'}">${d === 0 ? 'Today' : d + (d === 1 ? ' day' : ' days') + ' in stock'}</div></td><td class="mono r">${money0(e.resale)}</td><td class="mono r ${e.margin >= 0 ? 'em' : 'cor'}">${money0(e.margin)}</td><td>${i.bin ? `<span class="bin">${esc(i.bin)}</span>` : '<span class="mut2">—</span>'}</td><td>${chip(i.status)}</td></tr>`;
   };
   return head('Every unit you own, from intake to listing', 'Inventory Vault', `${G ? '' : `<button class="btn" data-act="grpStart" title="Select units to group into one listing">${ic('layers', 16)}Group units</button>`}<button class="btn" data-act="csvItems">${ic('down', 16)}Export CSV</button><a class="btn pri" href="#/intake">${ic('plus', 16, 2.2)}New Intake</a>`) +
+    invTypeBar(all, stock, U) +
     `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="invTab" data-tab="${k}">${l}<b>${k === 'all' ? stock.length : k === 'nocost' ? noCostN : stock.filter(i => i.status === k).length}</b></button>`).join('')}</div>
     <label class="search">${ic('search', 16)}<input id="inv-q" type="search" placeholder="Model, customer, serial or VR code" data-bind="ui.inv.q" value="${esc(U.q)}" aria-label="Search inventory"></label></div>
     ${G ? groupPanel(G) : ''}
     <section class="card" style="overflow:hidden">${view.length ? `<div class="tblwrap"><table><thead><tr><th>Item / Customer</th><th>Source</th><th>Acquired</th><th class="r">Est. resale</th><th class="r">Est. profit</th><th>Location</th><th>Status</th></tr></thead><tbody>${view.map(row).join('')}</tbody></table></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap;gap:8px" class="mut2"><span>Showing ${view.length} of ${stock.length} units${hiddenCount && !G ? ` · ${hiddenCount} grouped unit${hiddenCount === 1 ? '' : 's'} ${U.showGrouped ? 'shown' : 'tucked into their listing'} · <button class="btn sm" style="height:26px" data-act="grpShowToggle">${U.showGrouped ? 'Hide grouped' : 'Show grouped'}</button>` : ''}${!G ? ` · <button class="btn sm" style="height:26px" data-act="grpStart">${ic('layers', 14)}Group units</button> <span class="mut2">or double-click a unit</span>` : ''}</span><span>Est. profit in view <span class="mono" style="color:var(--tx)">${money0(sum)}</span></span></div>` : emptyState(stock.length ? 'No units match this filter.' : 'Nothing in stock yet.', stock.length ? '' : '<a class="btn pri" href="#/intake">New Intake</a>')}</section>`;
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap;gap:8px" class="mut2"><span>Showing ${view.length} of ${stock.length} ${U.cat === 'all' ? '' : esc((U.kind !== 'all' ? U.kind : U.cat).toLowerCase()) + ' '}units${hiddenCount && !G ? ` · ${hiddenCount} grouped unit${hiddenCount === 1 ? '' : 's'} ${U.showGrouped ? 'shown' : 'tucked into their listing'} · <button class="btn sm" style="height:26px" data-act="grpShowToggle">${U.showGrouped ? 'Hide grouped' : 'Show grouped'}</button>` : ''}${!G ? ` · <button class="btn sm" style="height:26px" data-act="grpStart">${ic('layers', 14)}Group units</button> <span class="mut2">or double-click a unit</span>` : ''}</span><span>Est. profit in view <span class="mono" style="color:var(--tx)">${money0(sum)}</span></span></div>` : emptyState(stock.length ? 'No units match this filter.' : 'Nothing in stock yet.', stock.length ? '' : '<a class="btn pri" href="#/intake">New Intake</a>')}</section>`;
 }
 // The panel that unfolds in select mode: pick the main listing, see what joins it, then group or ungroup.
 function grpPlan(G) {
@@ -3314,6 +3341,8 @@ const ACT = {
     catch (e) { L.err = 'Could not save PINs. Try again.'; render(); }
   },
   resetPins: async () => { if (await confirmBox({ title: 'Change both PINs?', body: 'You will set new PINs for both owners right now.', ok: 'Continue' })) { S.pins = Object.fromEntries(Object.entries(S.pins || {}).filter(([k]) => k.startsWith('m_'))); setOwner(null); render(); } },
+  invCat: el => { S.ui.inv.cat = el.dataset.v; S.ui.inv.kind = 'all'; render(); },
+  invKind: el => { S.ui.inv.kind = el.dataset.v; render(); },
   invTab: el => { S.ui.inv.tab = el.dataset.tab; if (S.route.page !== 'inventory') go('#/inventory'); else render(); },
   mTab: el => { S.ui.master.tab = el.dataset.tab; S.ui.master.page = 0; render(); },
   mPage: el => { S.ui.master.page += +el.dataset.d; render(); },
