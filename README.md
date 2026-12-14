@@ -273,3 +273,11 @@ Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay
 - **Listing health** (sidebar; phone: More): every live eBay listing on a route — Listed → Seen in search → Clicked → Sold — from eBay's traffic for the last 30 days. Each listing gets a status (On track, Needs a fix, Stalled, Too new to tell), the step where it's stuck, why, and what to fix (item details, price vs recent sales, photos, title).
 - **Auto-fill details** (on the health page, in bulk, or in an item's Item details box): writes eBay's own spelling for what the Vault knows ("SKhynix" → "SK Hynix", "PC4-2933Y" → "PC4-23400 (DDR4-2933)") and asks the AI for the empty required/recommended details, keeping only answers that match eBay's allowed values. Nothing goes to eBay until you press **Send changes to eBay** / **Update**.
 - Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay** again (new permission to read views and sales: `sell.analytics.readonly`).
+
+## Selling options: Best Offer and volume pricing
+
+On an item's eBay listing steps:
+- **Listing check** lists what costs sales before/after publishing (missing or misspelled item details, short title, few photos, Best Offer off, volume pricing off with 2+ available), with one-tap fixes.
+- **Best Offer**: on/off, auto-accept at or above, auto-decline below (suggested from price and break-even after fees). Sent with Publish/Update.
+- **Volume pricing** (live listings with 2+ available): buy 2 / 3 / 4+ and save %. Creates or updates one eBay promotion for that listing; Turn off removes it. Shows the price at the biggest tier against break-even.
+- Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay** again (volume pricing needs `sell.marketing`).

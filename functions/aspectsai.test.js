@@ -13,3 +13,21 @@ test('AI answers are checked', () => {
   const p = A.buildAspectPrompt({ title: 'X', rows: [{ label: 'a', value: 'b' }] }, aspects);
   assert.match(p.user, /Number of Pins — pick one of: 240 \| 260 \| 288/);
 });
+test('Best Offer terms', () => {
+  const E = require('./ebaysell');
+  assert.equal(E.bestOfferTerms(300, {}), null);
+  assert.deepEqual(E.bestOfferTerms(300, { bestOffer: { on: true, accept: 285, decline: 250 } }), { bestOfferEnabled: true, autoAcceptPrice: { value: '285.00', currency: 'USD' }, autoDeclinePrice: { value: '250.00', currency: 'USD' } });
+  assert.deepEqual(E.bestOfferTerms(300, { bestOffer: { on: true, accept: 320, decline: 310 } }), { bestOfferEnabled: true }); // both invalid → just Best Offer
+  const o = E.offer({ sku: 'X', categoryId: 1, price: 300, quantity: 2, policies: { fulfillment: 'f', payment: 'p', returns: 'r' }, locationKey: 'L', descriptionHtml: '', bestOffer: E.bestOfferTerms(300, { bestOffer: { on: true } }) });
+  assert.deepEqual(o.listingPolicies.bestOfferTerms, { bestOfferEnabled: true });
+});
+test('Volume pricing tiers', () => {
+  const E = require('./ebaysell');
+  const t = E.volumeTiers([5, 10, 15]);
+  assert.deepEqual(t.rules.map(r => [r.discountSpecification.minQuantity, r.discountBenefit.percentageOffOrder, r.ruleOrder]), [[1, '0', 1], [2, '5', 2], [3, '10', 3], [4, '15', 4]]);
+  assert.match(E.volumeTiers([3]).error, /5–79/);
+  assert.match(E.volumeTiers([10, 8]).error, /bigger/);
+  assert.match(E.volumeTiers([]).error, /buy 2/);
+  const p = E.volumePromotion({ name: 'x', listingId: 123, rules: t.rules, start: 's', end: 'e' });
+  assert.equal(p.promotionType, 'VOLUME_DISCOUNT'); assert.deepEqual(p.inventoryCriterion.listingIds, ['123']); assert.equal(p.applyDiscountToSingleItemOnly, true);
+});

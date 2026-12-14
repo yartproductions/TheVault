@@ -1408,7 +1408,7 @@ exports.ebaySellerAuthCallback = onRequest({ secrets: EBAY_SECRETS, invoker: 'pu
       connectedBy: st.uid || '', connectedAt: new Date().toISOString(), seller, scopes: ebaysell.SCOPES
     });
     await db.doc('private/ebayAuthState').delete();
-    await db.doc('meta/settings').set({ ebay: { connected: true, seller, connectedAt: new Date().toISOString(), messaging: true, analytics: true } }, { merge: true });
+    await db.doc('meta/settings').set({ ebay: { connected: true, seller, connectedAt: new Date().toISOString(), messaging: true, analytics: true, marketing: true } }, { merge: true });
     await appendActivity({ type: 'SYS', verb: 'connected eBay seller', code: 'EBAY', obj: seller || 'eBay account', detail: 'Direct listing enabled' });
     return back({ ebay: 'connected' });
   } catch (error) {
@@ -1506,7 +1506,7 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   const settings = await ebaySettings();
   const price = Number(packet.price) || 0;
   const d = await ebayCategoryAndAspects(item, packet);
-  const problems = ebaysell.readiness({ gen, price, photos: packet.photos || [], settings, connected: !!settings.connected, missingAspects: d.missing, packageInfo: packet.package || null });
+  const problems = ebaysell.readiness({ gen, price, photos: packet.photos || [], settings, connected: !!settings.connected, missingAspects: d.missing, packageInfo: packet.package || null, selling: packet.selling || {} });
   if (problems.length) {
     await itemRef.set({ packet: { ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: d.missing, filled: d.filled, all: (d.all || []).slice(0, 45), problems } } }, { merge: true });
     throw new HttpsError('failed-precondition', `Not ready for eBay: ${problems.join(' ')}`);
@@ -1550,9 +1550,10 @@ exports.ebayPublish = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, log
   // High-value protection: stricter policies if chosen, and the listing says it ships signed.
   const prot = ebaysell.protectionOf((await db.doc('meta/settings').get()).data() || {});
   const highValue = ebaysell.needsSignature(price, prot);
+  const selling = packet.selling || {};
   if (highValue) { if (prot.fulfillmentPolicyId) offerPolicies.fulfillment = prot.fulfillmentPolicyId; if (prot.paymentPolicyId) offerPolicies.payment = prot.paymentPolicyId; }
   const descriptionHtml = ebaysell.descriptionHtml(gen, { photos: pictures, standardWear: true, signature: highValue && prot.notice });
-  const offerBody = ebaysell.offer({ sku: eSku, categoryId: d.category.id, price, quantity: inStock.length, policies: offerPolicies, locationKey: settings.locationKey, descriptionHtml });
+  const offerBody = ebaysell.offer({ sku: eSku, categoryId: d.category.id, price, quantity: inStock.length, policies: offerPolicies, locationKey: settings.locationKey, descriptionHtml, bestOffer: ebaysell.bestOfferTerms(price, selling) });
   let offerId = staleOfferId;
   if (!offerId) {
     const existing = await ebaySell('GET', `/sell/inventory/v1/offer?sku=${encodeURIComponent(eSku)}&marketplace_id=EBAY_US`).catch(() => ({}));
@@ -1779,6 +1780,47 @@ exports.ebayAutofill = onCall({ secrets: [...EBAY_SECRETS, ANTHROPIC_API_KEY, OP
   await ref.set({ packet: { ebayAspects: over, ebayCheck: { at: new Date().toISOString(), categoryId: d.category.id, categoryName: d.category.name, missing: after.missing, filled: after.filled, all: (after.all || []).slice(0, 45), problems: [] } }, updatedAt: new Date().toISOString() }, { merge: true });
   const left = (after.all || []).filter(a => !String(a.value || '').trim());
   return { changes, ai, aiError, missingRequired: after.missing.map(m => m.name), stillEmpty: left.map(a => a.name), total: (after.all || []).length };
+}));
+
+// ── Volume pricing: one eBay promotion per live listing ("Buy 2, save 5%" …). tiers: [] or null turns it off. ──
+// Needs sell.marketing: after this update, reconnect eBay once in Settings.
+exports.ebayVolumePricing = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayVolumePricing', async request => {
+  await memberFor(request);
+  const d = request.data || {}; const code = String(d.code || '');
+  const ref = db.doc(`items/${code}`); const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Item not found.');
+  const packet = snap.data().packet || {}; const e = packet.ebay || {}; const vol = (packet.selling || {}).volume || {};
+  if (e.status !== 'ACTIVE' || !e.listingId) throw new HttpsError('failed-precondition', 'Publish the listing on eBay first; volume pricing goes on a live listing.');
+  const name = `Vault volume ${code}`;
+  const findId = async () => { // eBay returns the new id only in a header, so look the promotion up by its name
+    if (vol.promotionId) return vol.promotionId;
+    const r = await ebaySell('GET', `/sell/marketing/v1/promotion?marketplace_id=EBAY_US&promotion_type=VOLUME_DISCOUNT&q=${encodeURIComponent(name)}&limit=50`).catch(() => ({}));
+    const p = (r.promotions || []).find(x => x.name === name && !['ENDED'].includes(x.promotionStatus)); return p ? p.promotionId : '';
+  };
+  const scopeErr = err => { if (err.status === 401 || err.status === 403 || /scope|insufficient|access denied/i.test(String(err.message))) throw new HttpsError('failed-precondition', 'eBay needs one more permission for volume pricing. Open Settings and press Connect eBay again.'); throw err; };
+  const off = !Array.isArray(d.tiers) || !d.tiers.filter(Number).length;
+  if (off) {
+    const id = await findId().catch(scopeErr);
+    if (id) await ebaySell('DELETE', `/sell/marketing/v1/item_promotion/${encodeURIComponent(id)}`).catch(err => { if (err.status !== 404) return scopeErr(err); });
+    await ref.set({ packet: { selling: { volume: { on: false, tiers: vol.tiers || [], promotionId: '', at: new Date().toISOString() } } } }, { merge: true });
+    return { on: false };
+  }
+  if (!(Number(e.quantity) >= 2)) throw new HttpsError('failed-precondition', 'Volume pricing needs at least 2 available on the listing.');
+  const t = ebaysell.volumeTiers(d.tiers); if (t.error) throw new HttpsError('invalid-argument', t.error);
+  const start = new Date(Date.now() + 2 * 60000).toISOString(); const end = new Date(Date.now() + 365 * 864e5).toISOString();
+  const body = ebaysell.volumePromotion({ name, listingId: e.listingId, rules: t.rules, start, end });
+  let id = await findId().catch(scopeErr);
+  try {
+    if (id) await ebaySell('PUT', `/sell/marketing/v1/item_promotion/${encodeURIComponent(id)}`, body);
+    else { await ebaySell('POST', '/sell/marketing/v1/item_promotion', body); id = await findId(); }
+  } catch (err) {
+    if (/endDate|end date|duration/i.test(String(err.message))) { body.endDate = new Date(Date.now() + 89 * 864e5).toISOString(); if (id) await ebaySell('PUT', `/sell/marketing/v1/item_promotion/${encodeURIComponent(id)}`, body); else { await ebaySell('POST', '/sell/marketing/v1/item_promotion', body); id = await findId(); } }
+    else scopeErr(err);
+  }
+  const tiers = d.tiers.map(Number).filter(x => x > 0).slice(0, 3);
+  await ref.set({ packet: { selling: { volume: { on: true, tiers, promotionId: id || '', at: new Date().toISOString(), ends: body.endDate } } } }, { merge: true });
+  await appendActivity({ type: 'SYS', verb: 'set eBay volume pricing on', code, obj: tiers.map((p, i) => `buy ${i + 2}+ ${p}%`).join(', ') }).catch(() => {});
+  return { on: true, tiers, promotionId: id || '', ends: body.endDate };
 }));
 
 // ── Listing health: eBay's traffic for each live listing (last 30 days) ──

@@ -18,7 +18,8 @@ const SCOPES = [
   'https://api.ebay.com/oauth/api_scope/sell.fulfillment',
   'https://api.ebay.com/oauth/api_scope/commerce.identity.readonly',
   'https://api.ebay.com/oauth/api_scope/commerce.message',
-  'https://api.ebay.com/oauth/api_scope/sell.analytics.readonly'
+  'https://api.ebay.com/oauth/api_scope/sell.analytics.readonly',
+  'https://api.ebay.com/oauth/api_scope/sell.marketing'
 ];
 
 // eBay's numeric condition IDs → Inventory API condition values.
@@ -189,7 +190,31 @@ function inventoryItem({ gen, quantity, photos, aspects, packageInfo, condition:
 }
 
 // Offer body: POST /sell/inventory/v1/offer (or PUT /offer/{id}).
-function offer({ sku, categoryId, price, quantity, policies, locationKey, descriptionHtml }) {
+// Best Offer on the listing: on/off, plus optional auto-accept (at or above) and auto-decline (below) prices.
+// eBay wants decline < accept < price; a price that breaks that is left out rather than failing the publish.
+function bestOfferTerms(price, selling) {
+  const b = (selling || {}).bestOffer || {};
+  if (!b.on) return null;
+  const p = Number(price) || 0; const money = v => ({ value: Number(v).toFixed(2), currency: 'USD' });
+  let acc = Number(b.accept) || 0, dec = Number(b.decline) || 0;
+  if (!(acc > 0 && acc < p)) acc = 0;
+  if (!(dec > 0 && dec < (acc || p))) dec = 0;
+  return { bestOfferEnabled: true, ...(acc ? { autoAcceptPrice: money(acc) } : {}), ...(dec ? { autoDeclinePrice: money(dec) } : {}) };
+}
+// Volume pricing (eBay "VOLUME_DISCOUNT" promotion) for one listing: buy 2 / 3 / 4+ and save %.
+// eBay's rules: first tier is 1 item at 0%, then 2, 3, 4 items with rising % (5–80). tiers = [pct2, pct3?, pct4?].
+function volumeTiers(tiers) {
+  const t = (tiers || []).map(Number).filter(x => x > 0).slice(0, 3);
+  if (!t.length) return { error: 'Set at least the "buy 2" discount.' };
+  if (t[0] < 5 || t[0] > 79) return { error: 'The "buy 2" discount must be 5–79%.' };
+  for (let i = 1; i < t.length; i++) if (!(t[i] > t[i - 1]) || t[i] > 80) return { error: 'Each tier must be a bigger discount than the one before (up to 80%).' };
+  return { rules: [{ discountSpecification: { minQuantity: 1 }, discountBenefit: { percentageOffOrder: '0' }, ruleOrder: 1 }, ...t.map((pct, i) => ({ discountSpecification: { minQuantity: i + 2 }, discountBenefit: { percentageOffOrder: String(Math.round(pct)) }, ruleOrder: i + 2 }))] };
+}
+function volumePromotion({ name, listingId, rules, start, end }) {
+  return { name: String(name).slice(0, 90), marketplaceId: 'EBAY_US', promotionStatus: 'SCHEDULED', promotionType: 'VOLUME_DISCOUNT', applyDiscountToSingleItemOnly: true,
+    startDate: start, endDate: end, inventoryCriterion: { inventoryCriterionType: 'INVENTORY_BY_VALUE', listingIds: [String(listingId)] }, discountRules: rules };
+}
+function offer({ sku, categoryId, price, quantity, policies, locationKey, descriptionHtml, bestOffer }) {
   return {
     sku,
     marketplaceId: 'EBAY_US',
@@ -197,14 +222,14 @@ function offer({ sku, categoryId, price, quantity, policies, locationKey, descri
     availableQuantity: Math.max(0, Number(quantity) || 0),
     categoryId: String(categoryId),
     listingDescription: descriptionHtml,
-    listingPolicies: { fulfillmentPolicyId: policies.fulfillment, paymentPolicyId: policies.payment, returnPolicyId: policies.returns },
+    listingPolicies: { fulfillmentPolicyId: policies.fulfillment, paymentPolicyId: policies.payment, returnPolicyId: policies.returns, ...(bestOffer ? { bestOfferTerms: bestOffer } : {}) },
     pricingSummary: { price: { value: Number(price).toFixed(2), currency: 'USD' } },
     merchantLocationKey: locationKey
   };
 }
 
 // What still stops a publish, in plain words.
-function readiness({ gen, price, photos, settings, connected, missingAspects, packageInfo }) {
+function readiness({ gen, price, photos, settings, connected, missingAspects, packageInfo, selling }) {
   const problems = [];
   const box = packageOf(packageInfo);
   if (!connected) problems.push('Connect eBay in Settings first.');
@@ -275,4 +300,4 @@ const ebayFee = (price, shipping, feePct) => +(((Number(price) || 0) + (Number(s
 const listingUrl = (env, listingId) => listingId ? `${(ENV[env] || ENV.production).web}/itm/${listingId}` : '';
 const consentUrl = (env, clientId, ruName, state) => `${(ENV[env] || ENV.production).auth}/oauth2/authorize?` + new URLSearchParams({ client_id: clientId, redirect_uri: ruName, response_type: 'code', scope: SCOPES.join(' '), state, prompt: 'login' }).toString();
 
-module.exports = { matchSuggestion, protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };
+module.exports = { volumeTiers, volumePromotion, bestOfferTerms, matchSuggestion, protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };
