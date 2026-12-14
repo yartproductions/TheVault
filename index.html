@@ -1642,8 +1642,11 @@ const ebaySkuOf = it => { const loc = String(it.bin || '').trim().toUpperCase().
 /* ── Selling options (Best Offer, free shipping) and the pre-publish listing check ── */
 const sellOf = it => ((it.packet || {}).selling) || {};
 const compactV = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-function breakEven(it) { const st = S.settings; const cost = num(it.cost) / (typeof lotOf === 'function' ? 1 : 1); return Math.ceil((cost + (+st.shipFlat || 0)) / Math.max(0.5, 1 - (+st.feePct || 0) / 100)); }
-function boDefaults(it) { const price = packetOf(it).price; const be = breakEven(it); return { accept: price ? Math.max(be, Math.floor(price * 0.93)) : 0, decline: price ? Math.min(Math.floor(price * 0.93) - 1, Math.max(Math.ceil(be * 1.08), Math.floor(price * 0.8))) : 0, be }; }
+/* Unit cost for a listing: the average buy price of its units that have one (units added through listing
+   quantity are $0 copies, so they don't count). 0 = no buy price known. */
+function unitCostOf(it) { const codes = typeof listingUnitsOf === 'function' ? listingUnitsOf(it) : [it.code]; const costs = codes.map(c => num((S.items[c] || {}).cost)).filter(x => x > 0); return costs.length ? costs.reduce((a, x) => a + x, 0) / costs.length : 0; }
+function breakEven(it) { const st = S.settings; const cost = unitCostOf(it); if (!cost) return 0; return Math.ceil((cost + (+st.shipFlat || 0)) / Math.max(0.5, 1 - (+st.feePct || 0) / 100)); }
+function boDefaults(it) { const price = packetOf(it).price; const be = breakEven(it); return { accept: price ? Math.max(be, Math.floor(price * 0.93)) : 0, decline: price ? Math.min(Math.floor(price * 0.93) - 1, Math.max(be ? Math.ceil(be * 1.08) : 0, Math.floor(price * 0.8))) : 0, be }; }
 function sellingPanel(it, pk, live) {
   const so = sellOf(it); const bo = so.bestOffer || {}; const def = boDefaults(it); const price = packetOf(it).price;
   const tog = (k, on, label, sub) => `<label class="sotog"><input type="checkbox" data-sellopt="${k}" data-code="${esc(it.code)}" ${on ? 'checked' : ''}><span><b>${label}</b><span class="sm mut2">${sub}</span></span></label>`;
@@ -1652,8 +1655,8 @@ function sellingPanel(it, pk, live) {
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:14px">Selling options</b><span class="sm mut2">${live ? 'Changes go to eBay when you press Update' : 'Sent with Publish'}</span></div>
     ${tog('bestOffer.on', bo.on, 'Best Offer', 'Buyers can send offers. Listings with Best Offer rank and sell better on items over ~$75.')}
     ${bo.on ? `<div style="display:flex;gap:10px;flex-wrap:wrap">${nf('bestOffer.accept', 'Auto-accept at or above', bo.accept, def.accept || '')}${nf('bestOffer.decline', 'Auto-decline below', bo.decline, def.decline || '')}</div>
-      <div class="sm mut2">Break-even after fees ≈ <b class="mono">${money0(def.be)}</b>${price ? ` · price ${money(price)}` : ''}. Leave blank to answer every offer yourself. <button class="btn sm" data-act="boSuggest" data-code="${esc(it.code)}">Use suggested (${money0(def.accept)} / ${money0(def.decline)})</button></div>
-      ${num(bo.decline) && num(bo.decline) < def.be ? '<div class="sm" style="color:#F2A08A">Auto-decline is below break-even, so you could accept a loss.</div>' : ''}${num(bo.accept) && price && num(bo.accept) >= price ? '<div class="sm" style="color:#F2C063">Auto-accept must be below the price; it will be left out.</div>' : ''}` : ''}
+      <div class="sm mut2">${def.be ? `Break-even after fees ≈ <b class="mono">${money0(def.be)}</b>` : '<span style="color:#F2C063">No buy price on these units, so break-even is unknown</span>'}${price ? ` · price ${money(price)}` : ''}. Leave blank to answer every offer yourself. <button class="btn sm" data-act="boSuggest" data-code="${esc(it.code)}">Use suggested (${money0(def.accept)} / ${money0(def.decline)})</button></div>
+      ${def.be && num(bo.decline) && num(bo.decline) < def.be ? '<div class="sm" style="color:#F2A08A">Auto-decline is below break-even, so you could accept a loss.</div>' : ''}${num(bo.accept) && price && num(bo.accept) >= price ? '<div class="sm" style="color:#F2C063">Auto-accept must be below the price; it will be left out.</div>' : ''}` : ''}
     ${volumeBlock(it, pk, live)}
   </div>`;
 }
@@ -1666,7 +1669,7 @@ function volumeBlock(it, pk, live) {
     <div class="sm mut2">Buyers save when they buy more than one from this listing. Good for RAM, drives and anything you have several of.</div>
     ${!live ? '<div class="sm" style="color:#F2C063">Publish on eBay first; volume pricing is added to the live listing.</div>' : qty < 2 ? '<div class="sm mut2">Needs at least 2 available on the listing.</div>' : `
     <div style="display:flex;gap:10px;flex-wrap:wrap">${f(0, 'Buy 2 · save')}${f(1, 'Buy 3 · save')}${f(2, 'Buy 4+ · save')}</div>
-    ${price && worst ? `<div class="sm ${lowest < be ? '' : 'mut2'}" style="${lowest < be ? 'color:#F2A08A' : ''}">At the biggest tier a unit sells for ≈ <b class="mono">${money(lowest)}</b>; break-even ≈ ${money0(be)}.${lowest < be ? ' That’s a loss on each unit.' : ''}</div>` : ''}
+    ${price && worst ? `<div class="sm ${be && lowest < be ? '' : 'mut2'}" style="${be && lowest < be ? 'color:#F2A08A' : ''}">At the biggest tier a unit sells for ≈ <b class="mono">${money(lowest)}</b>${be ? `; break-even ≈ ${money0(be)}.${lowest < be ? ' That’s a loss on each unit.' : ''}` : ' (no buy price on these units, so break-even is unknown).'}</div>` : ''}
     <div class="acts" style="justify-content:flex-start;gap:8px"><button class="btn sm pri" data-act="volApply" data-code="${esc(it.code)}" ${busy ? 'disabled' : ''}>${busy === 'on' ? 'Sending to eBay…' : v.on ? 'Update on eBay' : 'Turn on'}</button>${v.on ? `<button class="btn sm" data-act="volOff" data-code="${esc(it.code)}" ${busy ? 'disabled' : ''}>${busy === 'off' ? 'Turning off…' : 'Turn off'}</button>` : ''}</div>`}</div>`;
 }
 /* What to fix before (or after) publishing, in plain words. level: 'block' stops Publish in eBay's checks; 'warn' costs sales. */

@@ -1810,6 +1810,11 @@ exports.ebayVolumePricing = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }
   const start = new Date(Date.now() + 2 * 60000).toISOString(); const end = new Date(Date.now() + 365 * 864e5).toISOString();
   const body = ebaysell.volumePromotion({ name, listingId: e.listingId, rules: t.rules, start, end });
   let id = await findId().catch(scopeErr);
+  if (id) { // a running promotion keeps its start (and end) date; eBay only lets a draft or scheduled one move them
+    const cur = await ebaySell('GET', `/sell/marketing/v1/item_promotion/${encodeURIComponent(id)}`).catch(err => err.status === 404 ? null : scopeErr(err));
+    if (!cur || cur.promotionStatus === 'ENDED') id = '';
+    else if (cur.promotionStatus !== 'SCHEDULED' && cur.promotionStatus !== 'DRAFT') { body.startDate = cur.startDate || body.startDate; body.endDate = cur.endDate || body.endDate; body.promotionStatus = cur.promotionStatus; }
+  }
   try {
     if (id) await ebaySell('PUT', `/sell/marketing/v1/item_promotion/${encodeURIComponent(id)}`, body);
     else { await ebaySell('POST', '/sell/marketing/v1/item_promotion', body); id = await findId(); }
