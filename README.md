@@ -281,3 +281,9 @@ On an item's eBay listing steps:
 - **Best Offer**: on/off, auto-accept at or above, auto-decline below (suggested from price and break-even after fees). Sent with Publish/Update.
 - **Volume pricing** (live listings with 2+ available): buy 2 / 3 / 4+ and save %. Creates or updates one eBay promotion for that listing; Turn off removes it. Shows the price at the biggest tier against break-even.
 - Setup once: `firebase deploy --only functions`, then **Settings → Connect eBay** again (volume pricing needs `sell.marketing`).
+
+## Label fixer
+
+**Label fixer** (side menu) turns a shipping label into a 4×6 page for a thermal printer. It works with UPS, USPS, FedEx, Pirate Ship and eBay labels that come as a full letter page, and with PNG/JPG labels. Drop one or more files on it. The Vault finds the label on each page and cuts it out as-is: vectors stay vectors, so the barcodes are as sharp as the original. It turns the label upright and fits it to 4×6, with each label on its own page. If a label comes out upside down, press **Flip**. Then press **Download 4×6 PDF** or **Print**, and print at 100% / Actual size.
+
+Everything happens in the browser and nothing is uploaded. The PDF tools (pdf.js and pdf-lib) load from cdnjs the first time the page is used.

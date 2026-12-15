@@ -145,6 +145,11 @@ tr.click{cursor:pointer}
 .ph .phwork{position:absolute;inset:0;display:grid;place-items:center;background:#0B0E0Dcc;font-size:11px;color:var(--mut)}
 .ph .cover{position:absolute;left:6px;top:6px;font-size:10px;padding:2px 6px;border-radius:4px;background:var(--em);color:#06120D;font-weight:600}
 .drop{border:1.5px dashed #2E3B36;border-radius:12px;display:grid;place-items:center;color:var(--mut);font-size:12px;cursor:pointer;aspect-ratio:1/1;background:transparent;text-align:center;padding:8px}
+.lbdrop{aspect-ratio:auto;min-height:150px;padding:24px;font-size:14px;gap:8px;margin-bottom:14px}
+.lbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:12px}
+.lbcard{display:flex;flex-direction:column;gap:8px}
+/*keep*/.lbthumb{aspect-ratio:2/3;background:#fff;border-radius:8px;overflow:hidden;border:1px solid #2E3B36;display:grid;place-items:center}/*/keep*/
+.lbthumb img{width:100%;height:100%;object-fit:contain;display:block}
 .drop.over{border-color:var(--em);background:#0F1F18;color:var(--em2)}
 .steps{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
 .steps li{display:flex;align-items:center;gap:8px;color:var(--mut2)}.steps li.on{color:var(--tx)}
@@ -384,6 +389,7 @@ const I = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
   brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  printer: '<path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   book: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
@@ -1002,7 +1008,7 @@ function lockScreen() {
 }
 
 // ── shell ─────────────────────────────────────────────────────────
-const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['health', 'Listing health', 'target'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
+const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['labels', 'Label fixer', 'printer'], ['health', 'Listing health', 'target'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
 /* Phone "More" tab: the rest of the sidebar as big rows. */
 function pMore(member) {
@@ -1021,7 +1027,7 @@ function shell() {
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? MEMBER_COLORS[0] : OWNER_COLORS[o][0]};color:${member ? MEMBER_COLORS[1] : OWNER_COLORS[o][1]}">${esc((ownerName(o)[0] || '?').toUpperCase())}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}" title="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 16)}</button><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
-  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, health: pHealth, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
+  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, labels: pLabels, health: pHealth, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
@@ -4126,7 +4132,108 @@ document.addEventListener('click', ev => {
   if (el.tagName !== 'INPUT') ev.preventDefault();
   fn(el, ev);
 });
-Object.assign(ACT, ORD_ACT, LH_ACT);
+/* ---------- Label fixer: carrier label PDFs (or label images) → 4×6 for a thermal printer ----------
+   Runs only in this browser: the files are never uploaded. Each page is drawn once to find where the
+   ink is, then that area is copied as-is (vectors stay vectors, so barcodes stay sharp), turned
+   upright and fitted to a 4×6 in page. */
+const LB_W = 288, LB_H = 432;
+const lbUI = () => S.ui.labels || (S.ui.labels = { items: [], busy: '', err: '', url: '', thumbs: [] });
+const lbScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load the PDF tools. Check the internet connection.')); document.head.appendChild(s); });
+async function lbPdfJs() { if (!window.pdfjsLib) { await lbScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } return window.pdfjsLib; }
+async function lbPdfLib() { if (!window.PDFLib) await lbScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'); return window.PDFLib; }
+// Box around the ink on a canvas (rows/columns with at least 2 dark pixels, so stray specks don't count).
+function lbInk(ctx, w, h) {
+  const d = ctx.getImageData(0, 0, w, h).data; const rows = new Uint32Array(h), cols = new Uint32Array(w);
+  for (let y = 0; y < h; y++) for (let x = 0, i = y * w * 4; x < w; x++, i += 4) if (d[i + 3] > 40 && Math.min(d[i], d[i + 1], d[i + 2]) < 200) { rows[y]++; cols[x]++; }
+  const first = a => a.findIndex(v => v >= 2), last = a => a.length - 1 - [...a].reverse().findIndex(v => v >= 2);
+  const y0 = first(rows), x0 = first(cols); if (y0 < 0 || x0 < 0) return null;
+  return { x0, y0, x1: last(cols) + 1, y1: last(rows) + 1 };
+}
+async function lbAdd(files) {
+  const U = lbUI(); const list = [...(files || [])]; if (!list.length) return;
+  U.busy = 'Reading…'; U.err = ''; render();
+  try {
+    for (const f of list) {
+      const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+      if (isPdf) {
+        const bytes = new Uint8Array(await f.arrayBuffer()); const pdfjs = await lbPdfJs();
+        const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise; const src = 'f' + Date.now() + Math.random().toString(36).slice(2, 6);
+        for (let n = 1; n <= doc.numPages; n++) {
+          const page = await doc.getPage(n); const vp = page.getViewport({ scale: 2 });
+          const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+          const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          const bb = lbInk(ctx, cv.width, cv.height); if (!bb) continue;   // blank page
+          const p = 3, a = vp.convertToPdfPoint(Math.max(0, bb.x0 - p), Math.max(0, bb.y0 - p)), b = vp.convertToPdfPoint(Math.min(cv.width, bb.x1 + p), Math.min(cv.height, bb.y1 + p));
+          const clip = { left: Math.min(a[0], b[0]), right: Math.max(a[0], b[0]), bottom: Math.min(a[1], b[1]), top: Math.max(a[1], b[1]) };
+          // Which way is up: from the text when the PDF has real text, else assume a sideways label needs a quarter turn (Flip fixes the rest).
+          let rot = bb.x1 - bb.x0 > (bb.y1 - bb.y0) * 1.05 ? 270 : 0;
+          try { const tc = await page.getTextContent(); const votes = {};
+            for (const t of tc.items) { if (!t.str || !t.str.trim()) continue; const m = pdfjs.Util.transform(vp.transform, t.transform); const ang = ((Math.round(Math.atan2(m[1], m[0]) / (Math.PI / 2)) * 90) % 360 + 360) % 360; votes[ang] = (votes[ang] || 0) + t.str.length; }
+            const best = Object.entries(votes).sort((x, y) => y[1] - x[1])[0]; if (best && best[1] >= 20) rot = (360 - +best[0]) % 360; } catch (e) {}
+          U.items.push({ kind: 'pdf', name: f.name, src, bytes, page: n - 1, pages: doc.numPages, clip, pageRot: page.rotate || 0, rot });
+        }
+      } else if (/^image\//.test(f.type)) {
+        const bmp = await createImageBitmap(f); const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+        const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(bmp, 0, 0);
+        const bb = lbInk(ctx, cv.width, cv.height); if (!bb) continue;
+        const c2 = document.createElement('canvas'); c2.width = bb.x1 - bb.x0; c2.height = bb.y1 - bb.y0; c2.getContext('2d').drawImage(cv, -bb.x0, -bb.y0);
+        const png = new Uint8Array(await (await new Promise(r => c2.toBlob(r, 'image/png'))).arrayBuffer());
+        U.items.push({ kind: 'img', name: f.name, png, w: c2.width, h: c2.height, rot: c2.width > c2.height * 1.05 ? 270 : 0 });
+      } else U.err = `${f.name} isn’t a PDF or an image.`;
+    }
+    if (!U.items.length && !U.err) U.err = 'No label found in that file.';
+    await lbBuild();
+  } catch (e) { U.err = 'Couldn’t read that file: ' + (e.message || e); }
+  U.busy = ''; render();
+}
+// Makes the 4×6 PDF from every label in the list, then small previews of its pages.
+async function lbBuild() {
+  const U = lbUI(); if (U.url) { URL.revokeObjectURL(U.url); U.url = ''; } U.thumbs = [];
+  if (!U.items.length) return;
+  const { PDFDocument, degrees } = await lbPdfLib(); const out = await PDFDocument.create(); const docs = new Map();
+  for (const it of U.items) {
+    const pg = out.addPage([LB_W, LB_H]); let w, h, r;
+    if (it.kind === 'pdf') { let d = docs.get(it.src); if (!d) { d = await PDFDocument.load(it.bytes, { ignoreEncryption: true }); docs.set(it.src, d); }
+      w = it.clip.right - it.clip.left; h = it.clip.top - it.clip.bottom; r = (((it.rot + it.pageRot) % 360) + 360) % 360; }
+    else { w = it.w; h = it.h; r = ((it.rot % 360) + 360) % 360; }
+    // pdf-lib turns counter-clockwise around (x, y); `rot` is clockwise as the label looks on screen, so draw at -rot.
+    const ccw = (360 - r) % 360; const rw = ccw % 180 ? h : w, rh = ccw % 180 ? w : h; const s = Math.min(LB_W / rw, LB_H / rh);
+    const ox = (LB_W - rw * s) / 2, oy = (LB_H - rh * s) / 2;
+    const [x, y] = ccw === 0 ? [ox, oy] : ccw === 90 ? [ox + h * s, oy] : ccw === 180 ? [ox + w * s, oy + h * s] : [ox, oy + w * s];
+    if (it.kind === 'pdf') { const emb = await out.embedPage(docs.get(it.src).getPage(it.page), it.clip); pg.drawPage(emb, { x, y, xScale: s, yScale: s, rotate: degrees(ccw) }); }
+    else { const emb = await out.embedPng(it.png); pg.drawImage(emb, { x, y, width: w * s, height: h * s, rotate: degrees(ccw) }); }
+  }
+  const bytes = await out.save(); U.url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const pdfjs = await lbPdfJs(); const doc = await pdfjs.getDocument({ data: bytes }).promise;
+  for (let n = 1; n <= doc.numPages; n++) { const page = await doc.getPage(n); const vp = page.getViewport({ scale: 0.75 }); const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; U.thumbs.push(cv.toDataURL('image/png')); }
+}
+const lbName = () => { const U = lbUI(); const base = U.items.length === 1 ? U.items[0].name.replace(/\.[^.]+$/, '') : `labels-${U.items.length}`; return `${base}-4x6.pdf`; };
+function pLabels() {
+  const U = lbUI(); const n = U.items.length;
+  const card = (it, i) => `<div class="card pad-s lbcard">
+      <div class="lbthumb">${U.thumbs[i] ? `<img src="${U.thumbs[i]}" alt="4×6 preview of ${esc(it.name)}">` : ''}</div>
+      <div class="sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(it.name)}"><b>${esc(it.name)}</b>${it.pages > 1 ? ` · page ${it.page + 1}` : ''}</div>
+      <div class="acts" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">
+        <button class="btn sm" data-act="lbTurn" data-i="${i}" data-v="180" ${U.busy ? 'disabled' : ''}>Upside down? Flip</button>
+        <button class="btn sm" data-act="lbTurn" data-i="${i}" data-v="90" ${U.busy ? 'disabled' : ''}>Turn 90°</button>
+        <button class="btn sm" data-act="lbDel" data-i="${i}" ${U.busy ? 'disabled' : ''}>Remove</button></div></div>`;
+  return head('Turns a label from UPS, USPS, FedEx, Pirate Ship or eBay into a 4×6 for the thermal printer. The files stay on this device.', 'Label fixer',
+      n ? `<button class="btn" data-act="lbClear" ${U.busy ? 'disabled' : ''}>Clear</button><button class="btn" data-act="lbPrint" ${U.url ? '' : 'disabled'}>Print</button><a class="btn pri" ${U.url ? `href="${U.url}" download="${esc(lbName())}"` : 'aria-disabled="true"'}>${ic('down', 16)}Download 4×6 PDF</a>` : '') +
+    (U.err ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(U.err)}</div></div>` : '') +
+    `<label class="drop lbdrop" data-drop="__labels">${ic('up', 22)}<span>${U.busy ? esc(U.busy) : `<b>Drop label PDFs here</b><br><span class="mut2">or tap to choose. PDF, PNG or JPG; several at once is fine.</span>`}</span><input type="file" accept="application/pdf,.pdf,image/png,image/jpeg" multiple data-lbfile="1" style="display:none"></label>` +
+    (n ? `<div class="lbgrid">${U.items.map(card).join('')}</div>
+      <div class="sm mut2" style="line-height:1.6">Print at <b>100% / Actual size</b> (not “Fit to page”) on 4×6 paper. Each label is its own page, so a stack prints in one go.
+      The label is copied exactly, not redrawn, so the barcodes scan the same as the original.</div>` : '');
+}
+const LB_ACT = {
+  async lbTurn(el) { const U = lbUI(); const it = U.items[+el.dataset.i]; if (!it || U.busy) return; it.rot = (it.rot + +el.dataset.v) % 360; U.busy = 'Updating…'; render(); try { await lbBuild(); } catch (e) { U.err = String(e.message || e); } U.busy = ''; render(); },
+  async lbDel(el) { const U = lbUI(); U.items.splice(+el.dataset.i, 1); U.busy = 'Updating…'; render(); try { await lbBuild(); } catch (e) { U.err = String(e.message || e); } U.busy = ''; render(); },
+  lbClear() { const U = lbUI(); if (U.url) URL.revokeObjectURL(U.url); S.ui.labels = null; render(); },
+  lbPrint() { const U = lbUI(); if (!U.url) return; const w = window.open(U.url, '_blank'); if (!w) toast('Pop-up blocked. Use Download instead.'); }
+};
+Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT);
 document.addEventListener('input', ev => {
   S.lastAct = Date.now(); const el = ev.target;
   if (el.dataset.bind) {
@@ -4160,6 +4267,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.ebaspect) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).ebayAspects || {}; write(() => ref('items/' + code).update({ packet: { ebayAspects: { ...cur, [el.dataset.ebaspect]: el.value.trim() } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebloc) { S.ui.ebLoc = { ...(S.ui.ebLoc || {}), [el.dataset.ebloc]: el.value.trim() }; }
   if (el.dataset.upload) { uploadPhotos(el.dataset.upload, el.files); el.value = ''; }
+  if (el.dataset.lbfile) { const fs = [...el.files]; el.value = ''; lbAdd(fs); }
   if (el.dataset.restore) { const f = el.files[0]; el.value = ''; if (f) restore(f); }
 });
 document.addEventListener('keydown', ev => {
@@ -4180,7 +4288,7 @@ document.addEventListener('keydown', ev => {
 });
 document.addEventListener('dragover', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('dragleave', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) z.classList.remove('over'); });
-document.addEventListener('drop', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.remove('over'); uploadPhotos(z.dataset.drop, ev.dataTransfer.files); } });
+document.addEventListener('drop', ev => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.remove('over'); if (z.dataset.drop === '__labels') lbAdd(ev.dataTransfer.files); else uploadPhotos(z.dataset.drop, ev.dataTransfer.files); } });
 // commit an inline item edit even if the page is closed mid-edit
 window.addEventListener('pagehide', () => { const a = document.activeElement; if (a && a.dataset && a.dataset.ifield) commitItemField(a.dataset.code, a.dataset.ifield, a.value); });
 
