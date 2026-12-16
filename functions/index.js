@@ -1828,6 +1828,102 @@ exports.ebayVolumePricing = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }
   return { on: true, tiers, promotionId: id || '', ends: body.endDate };
 }));
 
+// ── Stuck listings: live competition, offers to watchers, Promoted Listings ──
+const BUYER_ZIP = 'country=US,zip=07026';
+async function browseGet(path) {
+  const token = await ebayToken();
+  const r = await fetch(`https://api.ebay.com/buy/browse/v1${path}`, { headers: { Authorization: `Bearer ${token}`, 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US', 'X-EBAY-C-ENDUSERCTX': `contextualLocation=${encodeURIComponent(BUYER_ZIP)}` } });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = (json.errors && json.errors[0] && (json.errors[0].longMessage || json.errors[0].message)) || `HTTP ${r.status}`; const err = new Error(`eBay search failed: ${m}`); err.status = r.status; throw err; }
+  return json;
+}
+// The part number for the search: the MPN item detail, else the longest code-looking word in the title.
+function mpnOf(packet, title) {
+  const over = packet.ebayAspects || {}; const all = ((packet.ebayCheck || {}).all) || [];
+  for (const k of ['MPN', 'Manufacturer Part Number', 'Model']) { const v = String(over[k] || ((all.find(a => a.name === k) || {}).value) || '').trim(); if (v && !/^does not apply$/i.test(v) && /\d/.test(v) && v.length >= 5) return v; }
+  const words = String(title || '').split(/\s+/).filter(w => /[a-z]/i.test(w) && /\d/.test(w) && w.length >= 8 && !/^(pc\d|ddr\d|\d+gb|\d+tb)/i.test(w)).sort((a, b) => b.length - a.length);
+  return words[0] || '';
+}
+exports.ebayCompetition = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayCompetition', async request => {
+  await memberFor(request);
+  const code = String((request.data || {}).code || ''); const ref = db.doc(`items/${code}`); const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Item not found.');
+  const it = snap.data(); const packet = it.packet || {}; const e = packet.ebay || {}; const gen = packet.generated || {};
+  const title = String(gen.title || it.title || ''); const q = String((request.data || {}).query || '').trim() || mpnOf(packet, title) || title.slice(0, 80);
+  const parts = /parts/i.test(String(gen.grade || '')) || /\bfor\s+parts\b/i.test(title);
+  const isNew = !parts && /^new\b/i.test(String(gen.grade || ''));
+  const st = await ebaySettings();
+  const filter = ['buyingOptions:{FIXED_PRICE}', 'itemLocationCountry:US', parts ? 'conditionIds:{7000}' : isNew ? 'conditions:{NEW}' : 'conditions:{USED}', st.seller ? `excludeSellers:{${st.seller}}` : ''].filter(Boolean).join(',');
+  const res = await browseGet(`/item_summary/search?${new URLSearchParams({ q, filter, limit: '100' })}`);
+  const rows = ebaysell.competitorRows(res.itemSummaries || [], { title, exclude: st.seller, parts });
+  // Our own shipping to the same buyer zip, from the live listing.
+  let ship = null;
+  if (e.listingId) try { const mine = await browseGet(`/item/get_item_by_legacy_id?legacy_item_id=${encodeURIComponent(e.listingId)}`); const so = (mine.shippingOptions || [])[0]; if (so && so.shippingCost && so.shippingCost.value != null) ship = Number(so.shippingCost.value); } catch (err) {}
+  const price = Number(e.price) || Number(packet.price) || 0;
+  const advice = ebaysell.priceAdvice({ rows, price, ship: ship || 0, breakEven: Number((request.data || {}).breakEven) || 0 });
+  const out = { at: new Date().toISOString(), query: q, ship, price, advice, rows: rows.slice(0, 12), total: Number(res.total) || rows.length };
+  await ref.set({ packet: { compete: out } }, { merge: true });
+  return out;
+}));
+exports.ebayOfferWatchers = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayOfferWatchers', async request => {
+  await memberFor(request);
+  const d = request.data || {}; const code = String(d.code || ''); const ref = db.doc(`items/${code}`); const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Item not found.');
+  const it = snap.data(); const e = (it.packet || {}).ebay || {};
+  if (e.status !== 'ACTIVE' || !e.listingId) throw new HttpsError('failed-precondition', 'The listing isn’t live on eBay.');
+  const listPrice = Number(e.price) || 0; const price = Math.round(Number(d.price) * 100) / 100;
+  if (!(price > 0) || price > listPrice * 0.95 + 0.001) throw new HttpsError('invalid-argument', `The offer has to be at least 5% under the listing price (${listPrice.toFixed(2)}), so ${(listPrice * 0.95).toFixed(2)} or less.`);
+  const message = String(d.message || '').replace(/<[^>]*>/g, '').slice(0, 2000);
+  let r;
+  try { r = await ebaySell('POST', '/sell/negotiation/v1/send_offer_to_interested_buyers', { offeredItems: [{ listingId: String(e.listingId), price: { value: price.toFixed(2), currency: 'USD' }, quantity: 1 }], allowCounterOffer: false, ...(message ? { message } : {}) }); }
+  catch (err) {
+    const ids = (err.ebayErrors || []).map(x => Number(x.errorId));
+    if (ids.includes(150020)) throw new HttpsError('failed-precondition', 'Nobody is watching this listing right now (or eBay hasn’t counted them yet), so there’s no one to send an offer to.');
+    if (ids.includes(150022) || ids.includes(150023)) throw new HttpsError('failed-precondition', 'eBay’s limit for offers on this listing is reached. Try again in a few days.');
+    if (ids.includes(150008) || ids.includes(150015)) throw new HttpsError('invalid-argument', 'eBay wants the offer further under the listing price.');
+    throw err;
+  }
+  const n = (r.offers || []).length;
+  await ref.set({ packet: { selling: { watcherOffer: { at: new Date().toISOString(), price, sent: n } } } }, { merge: true });
+  await appendActivity({ type: 'SYS', verb: 'sent an offer to watchers of', code, obj: it.title || code, detail: `$${price.toFixed(2)} · ${n} buyer${n === 1 ? '' : 's'}` }).catch(() => {});
+  return { sent: n, price };
+}));
+const PROMO_CAMPAIGN = 'Vault promoted';
+exports.ebayPromote = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayPromote', async request => {
+  await memberFor(request);
+  const d = request.data || {}; const code = String(d.code || ''); const ref = db.doc(`items/${code}`); const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Item not found.');
+  const it = snap.data(); const e = (it.packet || {}).ebay || {};
+  if (e.status !== 'ACTIVE' || !e.listingId) throw new HttpsError('failed-precondition', 'The listing isn’t live on eBay.');
+  const rate = ebaysell.adRate(d.pct); const listingId = String(e.listingId);
+  const scopeErr = err => { if (err.status === 401 || err.status === 403 || /scope|insufficient|access denied/i.test(String(err.message))) throw new HttpsError('failed-precondition', 'eBay needs one more permission for Promoted Listings. Open Settings and press Connect eBay again.'); throw err; };
+  const findCampaign = () => ebaySell('GET', `/sell/marketing/v1/ad_campaign/get_campaign_by_name?campaign_name=${encodeURIComponent(PROMO_CAMPAIGN)}`).catch(err => err.status === 404 ? null : scopeErr(err));
+  let camp = await findCampaign();
+  if (camp && ['ENDED', 'DELETED'].includes(camp.campaignStatus)) camp = null;
+  if (!rate) { // switch off
+    if (camp && camp.campaignId) await ebaySell('POST', `/sell/marketing/v1/ad_campaign/${camp.campaignId}/bulk_delete_ads_by_listing_id`, { requests: [{ listingId }] }).catch(err => { if (err.status !== 404) scopeErr(err); });
+    await ref.set({ packet: { selling: { promo: { on: false, pct: 0, at: new Date().toISOString() } } } }, { merge: true });
+    await appendActivity({ type: 'SYS', verb: 'stopped promoting', code, obj: it.title || code }).catch(() => {});
+    return { on: false };
+  }
+  if (!camp || !camp.campaignId) {
+    await ebaySell('POST', '/sell/marketing/v1/ad_campaign', { campaignName: PROMO_CAMPAIGN, marketplaceId: 'EBAY_US', startDate: new Date(Date.now() + 60000).toISOString(), fundingStrategy: { fundingModel: 'COST_PER_SALE', bidPercentage: rate } }).catch(scopeErr);
+    camp = await findCampaign();
+    if (!camp || !camp.campaignId) throw new HttpsError('internal', 'eBay made the campaign but didn’t return it yet. Try again in a minute.');
+  }
+  const base = `/sell/marketing/v1/ad_campaign/${camp.campaignId}`;
+  const made = await ebaySell('POST', `${base}/bulk_create_ads_by_listing_id`, { requests: [{ listingId, bidPercentage: rate }] }).catch(scopeErr);
+  const resp = ((made && made.responses) || [])[0] || {};
+  if (resp.errors && resp.errors.length) { // already in the campaign: change its rate instead
+    const upd = await ebaySell('POST', `${base}/bulk_update_ads_bid_by_listing_id`, { requests: [{ listingId, bidPercentage: rate }] }).catch(scopeErr);
+    const u = ((upd && upd.responses) || [])[0] || {};
+    if (u.errors && u.errors.length) throw new HttpsError('failed-precondition', `eBay: ${u.errors.map(x => x.longMessage || x.message).join(' · ')}`);
+  }
+  await ref.set({ packet: { selling: { promo: { on: true, pct: Number(rate), campaignId: camp.campaignId, at: new Date().toISOString() } } } }, { merge: true });
+  await appendActivity({ type: 'SYS', verb: 'promoted', code, obj: it.title || code, detail: `${rate}% ad rate (paid only when it sells through the ad)` }).catch(() => {});
+  return { on: true, pct: Number(rate) };
+}));
+
 // ── Listing health: eBay's traffic for each live listing (last 30 days) ──
 // Needs sell.analytics.readonly: after this update, reconnect eBay once in Settings.
 exports.ebayListingTraffic = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logged('ebayListingTraffic', async request => {

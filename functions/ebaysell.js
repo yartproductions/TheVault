@@ -300,4 +300,57 @@ const ebayFee = (price, shipping, feePct) => +(((Number(price) || 0) + (Number(s
 const listingUrl = (env, listingId) => listingId ? `${(ENV[env] || ENV.production).web}/itm/${listingId}` : '';
 const consentUrl = (env, clientId, ruName, state) => `${(ENV[env] || ENV.production).auth}/oauth2/authorize?` + new URLSearchParams({ client_id: clientId, redirect_uri: ruName, response_type: 'code', scope: SCOPES.join(' '), state, prompt: 'login' }).toString();
 
-module.exports = { volumeTiers, volumePromotion, bestOfferTerms, matchSuggestion, protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };
+// ── Getting a stuck listing selling ──
+// Price ending in .99 at or below v.
+const below99 = v => Math.max(0, Math.floor(Number(v) + 0.01) - 0.01);
+// How many units a title sells: "Lot of 10", "2x64GB", "(4 x 32GB)", "Set of 2"; 1 when it doesn't say.
+function unitCount(title) {
+  const t = String(title || '');
+  const m = t.match(/\blot\s+of\s+(\d{1,3})\b/i) || t.match(/\bset\s+of\s+(\d{1,3})\b/i) || t.match(/\(?\b(\d{1,2})\s*[x×]\s*\d+\s*(?:gb|tb)\b/i) || t.match(/\b(\d{1,3})\s*(?:pcs|pieces|units)\b/i);
+  return m ? Math.max(1, Number(m[1])) : 1;
+}
+const isParts = s => /\bfor\s+parts\b|\bnot\s+working\b|\bas[\s-]is\b/i.test(String(s || ''));
+// Browse item summaries → comparable rows with the delivered price (item + shipping to the buyer).
+function competitorRows(items, { title = '', exclude = '', parts = false } = {}) {
+  const want = unitCount(title); const me = String(exclude || '').toLowerCase(); const out = [];
+  for (const it of items || []) {
+    const seller = String(((it.seller || {}).username) || '');
+    if (me && seller.toLowerCase() === me) continue;
+    const t = String(it.title || '');
+    if (unitCount(t) !== want) continue;                       // a lot of 10 isn't a competitor for one stick
+    if (isParts(t) !== !!parts) continue;                      // working vs for-parts never compare
+    const price = Number((it.price || {}).value); if (!(price > 0)) continue;
+    const so = (it.shippingOptions || [])[0] || null; let ship = null;
+    if (so && so.shippingCost && so.shippingCost.value != null) ship = Number(so.shippingCost.value);
+    else if (so && so.shippingCostType === 'FREE') ship = 0;
+    out.push({ title: t.slice(0, 120), price, ship, delivered: ship == null ? null : +(price + ship).toFixed(2), free: ship === 0, seller, feedback: Number((it.seller || {}).feedbackScore) || 0, positive: Number((it.seller || {}).feedbackPercentage) || 0, url: it.itemWebUrl || '', condition: it.condition || '' });
+  }
+  return out.sort((a, b) => (a.delivered ?? 1e9) - (b.delivered ?? 1e9));
+}
+const median = a => { const s = a.slice().sort((x, y) => x - y); if (!s.length) return 0; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+// Where our delivered price sits against the others, and the item price that would put us at the front or the middle.
+function priceAdvice({ rows, price, ship = 0, breakEven = 0 }) {
+  const d = (rows || []).map(r => r.delivered).filter(x => x != null && x > 0);
+  const ours = +(Number(price) + Number(ship || 0)).toFixed(2);
+  if (!d.length) return { count: 0, ours };
+  const lowest = Math.min(...d), mid = +median(d).toFixed(2);
+  const cheaper = d.filter(x => x < ours).length;
+  const front = below99(lowest - 0.01 - ship), middle = below99(mid - ship);
+  const floor = Number(breakEven) || 0;
+  return { count: d.length, ours, lowest, median: mid, rank: cheaper + 1, cheaper, freeShare: Math.round((rows.filter(r => r.free).length / rows.length) * 100),
+    front: front > 0 ? front : 0, middle: middle > 0 ? middle : 0, frontBelowCost: !!(floor && front < floor), middleBelowCost: !!(floor && middle < floor) };
+}
+// An offer to watchers must be at least 5% under the listing price; never under break-even.
+function watcherOffer(price, breakEven = 0) {
+  const p = Number(price); if (!(p > 0)) return { error: 'No price on the listing.' };
+  const max = p * 0.95; let v = below99(max); if (v <= 0) v = +(max).toFixed(2);
+  if (breakEven && v < breakEven) return { price: v, belowCost: true, maxAllowed: +max.toFixed(2) };
+  return { price: v, maxAllowed: +max.toFixed(2) };
+}
+// Does the title tell buyers the state of the item? (Listings that say it got clicked more.)
+const CONDITION_WORDS = /\b(tested|new|sealed|untested|for\s+parts|working|refurbished|health|\d{2,3}%|grade\s+[a-c]|open\s+box|mint)\b/i;
+const hasConditionWord = t => CONDITION_WORDS.test(String(t || ''));
+// Promoted Listings (cost per sale): the ad rate eBay accepts, as the string it wants.
+function adRate(pct) { const n = Number(pct); if (!(n > 0)) return ''; return Math.min(100, Math.max(2, Math.round(n * 10) / 10)).toFixed(1); }
+
+module.exports = { below99, unitCount, competitorRows, priceAdvice, watcherOffer, hasConditionWord, adRate, volumeTiers, volumePromotion, bestOfferTerms, matchSuggestion, protectionOf, needsSignature, orderTotal, packageOf, ENV, SCOPES, CONDITION_ENUM, conditionFor, pickCondition, knownDetails, fillAspects, inventoryItem, offer, readiness, descriptionHtml, orderLines, ebayFee, listingUrl, consentUrl };

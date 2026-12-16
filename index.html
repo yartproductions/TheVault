@@ -145,6 +145,13 @@ tr.click{cursor:pointer}
 .ph .phwork{position:absolute;inset:0;display:grid;place-items:center;background:#0B0E0Dcc;font-size:11px;color:var(--mut)}
 .ph .cover{position:absolute;left:6px;top:6px;font-size:10px;padding:2px 6px;border-radius:4px;background:var(--em);color:#06120D;font-weight:600}
 .drop{border:1.5px dashed #2E3B36;border-radius:12px;display:grid;place-items:center;color:var(--mut);font-size:12px;cursor:pointer;aspect-ratio:1/1;background:transparent;text-align:center;padding:8px}
+.skkit{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.skstep{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+.skstep>b{font-size:13px}
+.skcomp summary{cursor:pointer}
+.skrow{display:grid;grid-template-columns:72px 1fr auto;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.skrow span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linkbtn{background:none;border:0;padding:0;color:var(--em,#5FE6AC);cursor:pointer;font:inherit;text-decoration:underline}
 .lbdrop{aspect-ratio:auto;min-height:150px;padding:24px;font-size:14px;gap:8px;margin-bottom:14px}
 .lbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:12px}
 .lbcard{display:flex;flex-direction:column;gap:8px}
@@ -2927,6 +2934,78 @@ function lhRoute(h, big) {
   const stuckAt = { seen: 1, clicked: 2, sold: 3 }[h.stuck] || -1;
   return `<div class="lhroute ${big ? 'big' : ''}">${LH_STAGES.map(([k, l], i) => `${i ? `<i class="lhline ${i <= h.reached ? 'on' : ''} ${i === stuckAt ? 'stuck' : ''}"></i>` : ''}<span class="lhstop ${i <= h.reached ? 'on' : ''} ${i === stuckAt ? 'stuck' : ''}" title="${l}"><b></b>${big ? `<em>${l}</em>` : ''}</span>`).join('')}</div>`;
 }
+/* ---------- Get a stuck listing selling: live competition, price, offer to watchers, Promoted Listings, title ---------- */
+const skBusyOf = code => (S.ui.skBusy || {})[code] || '';
+const skSetBusy = (code, v) => { S.ui.skBusy = { ...(S.ui.skBusy || {}), [code]: v }; render(); };
+const below99c = v => Math.max(0, Math.floor(Number(v) + 0.01) - 0.01);
+const COND_WORDS = /\b(tested|new|sealed|untested|for\s+parts|working|refurbished|health|\d{2,3}%|grade\s+[a-c]|open\s+box|mint)\b/i;
+function skCondWord(it) { const g = String(((it.packet || {}).generated || {}).grade || ''); return /parts/i.test(g) ? 'For Parts' : /^new\b/i.test(g) ? 'New' : 'Tested'; }
+function stuckKit(it, h) {
+  const pk = it.packet || {}; const c = pk.compete; const sel = sellOf(it); const be = breakEven(it); const busy = skBusyOf(it.code);
+  const title = String((pk.generated || {}).title || it.title || ''); const price = h.price; const code = esc(it.code);
+  const step = (k, head, body) => `<div class="skstep" data-k="${k}"><b>${head}</b>${body}</div>`;
+  // 1. Price against what's live right now, shipping included.
+  let comp;
+  if (!c) comp = `<div class="sm mut2">What the same item costs from other sellers right now, with shipping, compared with yours.</div><div><button class="btn sm pri" data-act="skComp" data-code="${code}" ${busy ? 'disabled' : ''}>${busy === 'comp' ? 'Checking eBay…' : 'Check the competition'}</button></div>`;
+  else { const a = c.advice || {};
+    if (!a.count) comp = `<div class="sm">No other sellers found for “${esc(c.query)}”.</div><div class="sm mut2">${agoText(c.at)} · <button class="linkbtn" data-act="skComp" data-code="${code}">Check again</button></div>`;
+    else comp = `<div class="sm">You’re <b>${a.rank === 1 ? 'the cheapest' : `#${a.rank} of ${a.count + 1}`}</b> with shipping: <b class="mono">${money(a.ours)}</b>${c.ship != null ? ` <span class="mut2">(${money(c.price)} + ${money(c.ship)} shipping)</span>` : ''}.<br>Lowest <b class="mono">${money(a.lowest)}</b> · middle <b class="mono">${money(a.median)}</b> · ${a.freeShare}% have free shipping.</div>
+      <div class="acts" style="justify-content:flex-start;flex-wrap:wrap;gap:6px">${a.front && a.front < price ? `<button class="btn sm pri" data-act="skPrice" data-code="${code}" data-v="${a.front}">Be the cheapest: ${money(a.front)}</button>` : ''}${a.middle && a.middle < price && a.middle !== a.front ? `<button class="btn sm" data-act="skPrice" data-code="${code}" data-v="${a.middle}">Middle of the pack: ${money(a.middle)}</button>` : ''}${a.rank === 1 ? '<span class="sm mut2">Price isn’t what’s holding it back.</span>' : ''}</div>
+      ${be && (a.frontBelowCost || a.middleBelowCost) ? `<div class="sm" style="color:#F2A08A">${a.frontBelowCost ? 'Being the cheapest' : 'The middle price'} would be under your break-even of ${money0(be)}.</div>` : ''}
+      <details class="skcomp"><summary class="sm">The ${c.rows.length} listings it compared</summary>${c.rows.map(r => `<a href="${esc(r.url)}" target="_blank" rel="noopener" class="skrow"><span class="mono">${r.delivered == null ? '—' : money(r.delivered)}</span><span>${esc(r.title)}</span><span class="mut2 mono">${r.free ? 'free ship' : r.ship == null ? 'ship ?' : '+' + money(r.ship)} · ${r.feedback.toLocaleString()} fb</span></a>`).join('')}</details>
+      <div class="sm mut2">Searched “${esc(c.query)}” · ${agoText(c.at)} · <button class="linkbtn" data-act="skComp" data-code="${code}">Check again</button></div>`; }
+  const priceStep = step('price', 'Price vs. live competition', comp);
+  // 2. Offer to the people watching it.
+  const wo = sel.watcherOffer; const def = Math.max(be || 0, below99c(price * 0.95)); const ov = (S.ui.skOffer || {})[it.code] ?? def;
+  const offerStep = step('offer', 'Send an offer to watchers', `<div class="sm mut2">Everyone watching it gets a private price for 48 hours. It has to be at least 5% under ${money(price)} (${money(price * 0.95)} or less).</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="sm mut2">$</span><input class="in mono" type="number" step="0.01" min="0" value="${ov}" data-skoffer="${code}" style="width:110px" aria-label="Offer price"><button class="btn sm" data-act="skOffer" data-code="${code}" ${busy ? 'disabled' : ''}>${busy === 'offer' ? 'Sending…' : 'Send offer'}</button></div>
+    ${be && ov < be ? `<div class="sm" style="color:#F2A08A">Under your break-even of ${money0(be)}.</div>` : ''}${wo ? `<div class="sm mut2">Last sent ${agoText(wo.at)}: ${money(wo.price)} to ${wo.sent} buyer${wo.sent === 1 ? '' : 's'}.</div>` : ''}`);
+  // 3. Promoted Listings (pay only when it sells through the ad).
+  const pr = sel.promo || {}; const pv = (S.ui.skPct || {})[it.code] ?? (pr.on ? pr.pct : 3);
+  const promoStep = step('promo', pr.on ? `Promoted at ${pr.pct}%` : 'Promote it', `<div class="sm mut2">Moves it up in search. eBay charges the rate only when someone buys after clicking the ad: at ${pv}% of ${money(price)} that’s about ${money(price * pv / 100)}.</div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input class="in mono" type="number" step="0.5" min="2" max="20" value="${pv}" data-skpct="${code}" style="width:76px" aria-label="Ad rate percent"><span class="sm mut2">%</span><button class="btn sm" data-act="skPromo" data-code="${code}" ${busy ? 'disabled' : ''}>${busy === 'promo' ? 'Saving…' : pr.on ? 'Change rate' : 'Promote'}</button>${pr.on ? `<button class="btn sm" data-act="skPromoOff" data-code="${code}" ${busy ? 'disabled' : ''}>Stop</button>` : ''}</div>`);
+  // 4. Say the condition in the title.
+  const word = skCondWord(it); const hasWord = COND_WORDS.test(title); const fits = (title + ' ' + word).length <= 80;
+  const titleStep = step('title', hasWord ? 'Title says the condition ✓' : 'Say the condition in the title', hasWord ? '<div class="sm mut2">Buyers can see the state of the item from the search results.</div>' :
+    `<div class="sm mut2">Your listings with “Tested”, “New”, “For Parts” or a health % in the title got clicked more.${word === 'Tested' ? ' Only add “Tested” if it really was.' : ''}</div><div>${fits ? `<button class="btn sm" data-act="skTitle" data-code="${code}" data-v="${esc(word)}">Add “${esc(word)}” to the title</button>` : `<span class="sm">The title is full: shorten it on the <a href="#/item/${code}">item page</a> to make room for “${esc(word)}”.</span>`}</div>`);
+  // 5. Cover photo.
+  const photoStep = step('photo', 'Cover photo', `<div class="sm mut2">One item on a plain white background, label readable. A pile of units looks like a lot. <a href="#/item/${code}">Change the photo order</a></div>`);
+  const order = h.stuck === 'sold' ? [offerStep, priceStep, titleStep, photoStep, promoStep] : h.stuck === 'clicked' ? [priceStep, promoStep, titleStep, photoStep, offerStep] : [priceStep, offerStep, promoStep, titleStep, photoStep];
+  const lead = h.stuck === 'clicked' ? 'Shown in search but not clicked: the price with shipping, the cover photo and the title decide that.' : h.stuck === 'sold' ? 'People open it but don’t buy: an offer to watchers and the price close that gap.' : h.stuck === 'seen' ? 'Hardly shown in search: fill the item details first, then promote it.' : 'Ways to speed it up.';
+  return `<div class="skkit"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:14px">Get it selling</b><span class="sm mut2 mono">${esc(it.code)}</span></div><div class="sm mut2">${lead}</div>${order.join('')}</div>`;
+}
+async function skCall(code, what, fn, ok) {
+  skSetBusy(code, what);
+  try { const r = await fn(); if (ok) toast(ok(r)); return r; }
+  catch (e) { toast((e && e.message) || 'eBay didn’t accept that.', 'err'); }
+  finally { skSetBusy(code, ''); }
+}
+const SK_ACT = {
+  skComp: el => { const c = el.dataset.code; const it = S.items[c]; return skCall(c, 'comp', async () => {
+    if (S.mode !== 'firebase' || !S.fb) { const p = (num((it.packet.ebay || {}).price) || packetOf(it).price); const rows = [0.86, 0.94, 1, 1.0, 1.07].map((f, i) => ({ title: `${(it.packet.generated || {}).title || it.title} (sample ${i + 1})`, price: +(p * f).toFixed(2), ship: i % 2 ? 0 : 5.5, delivered: +(p * f + (i % 2 ? 0 : 5.5)).toFixed(2), free: !!(i % 2), feedback: 200 * (i + 1), url: '#' }));
+      const d = rows.map(r => r.delivered).sort((a, b) => a - b); const ours = +(p + 6.33).toFixed(2); const lowest = d[0], med = d[2];
+      const compete = { at: nowISO(), query: 'sample (local mode)', ship: 6.33, price: p, rows, advice: { count: d.length, ours, lowest, median: med, rank: d.filter(x => x < ours).length + 1, freeShare: 40, front: below99c(lowest - 0.01 - 6.33), middle: below99c(med - 6.33), frontBelowCost: breakEven(it) > below99c(lowest - 0.01 - 6.33), middleBelowCost: breakEven(it) > below99c(med - 6.33) } };
+      await write(() => ref('items/' + c).update({ packet: { compete } }), c); return compete; }
+    return S.fb.call('ebayCompetition', { code: c, breakEven: breakEven(it) }); }); },
+  skPrice: async el => { const c = el.dataset.code; const it = S.items[c]; const v = num(el.dataset.v); const be = breakEven(it);
+    if (!await confirmBox({ title: `Change the price to ${money(v)}?`, body: `From ${money(num((it.packet.ebay || {}).price) || packetOf(it).price)}. The eBay listing is updated right away.${be && v < be ? ` This is under your break-even of ${money0(be)}.` : ''}`, ok: 'Change price' })) return;
+    await write(() => ref('items/' + c).update({ packet: { price: v }, updatedAt: nowISO(), updatedBy: S.owner }), c); logAct('LT', 'changed the listing price of', c, it.title, money(v));
+    if (S.mode === 'firebase' && S.fb) return ACT.ebPublish({ dataset: { code: c } }); toast(`Price set to ${money(v)}.`); },
+  skOffer: async el => { const c = el.dataset.code; const it = S.items[c]; const p = num((it.packet.ebay || {}).price) || packetOf(it).price; const v = num((S.ui.skOffer || {})[c] ?? Math.max(breakEven(it) || 0, below99c(p * 0.95)));
+    if (!(v > 0) || v > p * 0.95 + 0.001) return toast(`The offer has to be ${money(p * 0.95)} or less (5% under the price).`, 'err');
+    if (!await confirmBox({ title: `Send ${money(v)} to everyone watching?`, body: 'Each watcher gets a private offer on eBay for 48 hours. If one accepts, it sells at that price.', ok: 'Send offer' })) return;
+    return skCall(c, 'offer', async () => { if (S.mode !== 'firebase' || !S.fb) { await write(() => ref('items/' + c).update({ packet: { selling: { ...sellOf(it), watcherOffer: { at: nowISO(), price: v, sent: 2 } } } }), c); return { sent: 2 }; }
+      return S.fb.call('ebayOfferWatchers', { code: c, price: v, message: 'Thanks for watching! Here’s a better price on this item for the next 48 hours.' }); }, r => `Offer sent to ${r.sent} watcher${r.sent === 1 ? '' : 's'}.`); },
+  skPromo: el => { const c = el.dataset.code; const it = S.items[c]; const pct = Math.min(20, Math.max(2, num((S.ui.skPct || {})[c] ?? ((sellOf(it).promo || {}).pct || 3))));
+    return skCall(c, 'promo', async () => { if (S.mode !== 'firebase' || !S.fb) { await write(() => ref('items/' + c).update({ packet: { selling: { ...sellOf(it), promo: { on: true, pct, at: nowISO() } } } }), c); return { pct }; }
+      return S.fb.call('ebayPromote', { code: c, pct }); }, r => `Promoted at ${r.pct}%. It shows in search within a few hours.`); },
+  skPromoOff: el => { const c = el.dataset.code; const it = S.items[c];
+    return skCall(c, 'promo', async () => { if (S.mode !== 'firebase' || !S.fb) { await write(() => ref('items/' + c).update({ packet: { selling: { ...sellOf(it), promo: { on: false, pct: 0, at: nowISO() } } } }), c); return {}; }
+      return S.fb.call('ebayPromote', { code: c, pct: 0 }); }, () => 'Promotion stopped.'); },
+  skTitle: async el => { const c = el.dataset.code; const it = S.items[c]; const t = String(((it.packet || {}).generated || {}).title || it.title || '').trim(); const w = el.dataset.v; const nt = `${t} ${w}`.slice(0, 80);
+    if (!await confirmBox({ title: `Add “${w}” to the title?`, body: esc(nt), ok: 'Add' })) return;
+    await commitGenEdit(c, 'title', nt); if (S.mode === 'firebase' && S.fb && ebayLiveHere(it.packet)) return ACT.ebPublish({ dataset: { code: c } }); toast('Title updated.'); }
+};
 function pHealth() {
   const U = lhUI(); const list = lhListings();
   if (!U.traffic && !U.loading && !U.err && list.length) setTimeout(loadTraffic, 0);
@@ -2950,13 +3029,13 @@ function pHealth() {
       <div class="lhrow-b">${lhRoute(h)}<span class="sm mut2 mono">${h.imp == null ? 'no traffic data yet' : `${h.imp.toLocaleString()} seen · ${h.views} clicks · ${h.sales} sold`}</span></div>
       ${h.why ? `<div class="sm"><b>${esc(h.why)}</b>${h.fix ? ` <span class="mut2">→ ${esc(h.fix)}</span>` : ''}</div>` : ''}
       ${h.issues.length ? `<ul class="lhiss">${h.issues.map(x => `<li class="${x.soft ? 'soft' : ''}"><span>${esc(x.why)}</span> <span class="mut2">→ ${esc(x.fix)}</span></li>`).join('')}</ul>` : ''}
-      <div class="lhrow-a">${h.issues.some(x => x.k === 'offer') ? `<button class="btn sm" data-act="boOn" data-code="${esc(it.code)}">Turn on Best Offer</button>` : ''}${!h.detailsOk ? `<button class="btn sm pri" data-act="ebAutofill" data-code="${esc(it.code)}" ${busy ? 'disabled' : ''}>${ic('star', 14)}${busy ? 'Filling…' : 'Auto-fill details'}</button>` : ''}${(S.ui.afDone || {})[it.code] ? `<button class="btn sm" data-act="ebPublish" data-code="${esc(it.code)}" ${S.ui.ebBusy === it.code ? 'disabled' : ''}>${S.ui.ebBusy === it.code ? 'Updating…' : 'Send changes to eBay'}</button>` : ''}<a class="btn sm" href="#/item/${encodeURIComponent(it.code)}">Open item</a>${e.url ? `<a class="btn sm" href="${esc(e.url)}" target="_blank" rel="noopener">View on eBay ↗</a>` : ''}</div>${on ? `<div class="lhinline">${preview(it)}</div>` : ''}</div>`; };
+      <div class="lhrow-a">${h.issues.some(x => x.k === 'offer') ? `<button class="btn sm" data-act="boOn" data-code="${esc(it.code)}">Turn on Best Offer</button>` : ''}${!h.detailsOk ? `<button class="btn sm pri" data-act="ebAutofill" data-code="${esc(it.code)}" ${busy ? 'disabled' : ''}>${ic('star', 14)}${busy ? 'Filling…' : 'Auto-fill details'}</button>` : ''}${(S.ui.afDone || {})[it.code] ? `<button class="btn sm" data-act="ebPublish" data-code="${esc(it.code)}" ${S.ui.ebBusy === it.code ? 'disabled' : ''}>${S.ui.ebBusy === it.code ? 'Updating…' : 'Send changes to eBay'}</button>` : ''}<a class="btn sm" href="#/item/${encodeURIComponent(it.code)}">Open item</a>${e.url ? `<a class="btn sm" href="${esc(e.url)}" target="_blank" rel="noopener">View on eBay ↗</a>` : ''}</div>${on ? `<div class="lhinline">${stuckKit(it, h)}${preview(it)}</div>` : ''}</div>`; };
   return head(U.sample ? 'Sample traffic (local mode). Real numbers come from eBay once connected.' : U.at ? `eBay traffic · updated ${agoText(U.at)}` : 'Is each eBay listing on its way to selling?', 'Listing health',
     `<button class="btn" data-act="lhLoad" ${U.loading ? 'disabled' : ''}>${ic('sync', 16)}${U.loading ? 'Reading eBay…' : 'Refresh'}</button>${needDetails.length ? `<button class="btn pri" data-act="lhBulk" ${B && !B.doneAll ? 'disabled' : ''}>${ic('star', 16)}${B && !B.doneAll ? `Filling ${B.done}/${B.total}…` : `Auto-fill details on ${needDetails.length}`}</button>` : ''}`) +
     (U.reconnect ? `<div class="notice">${ic('warn', 18)}<div>To read views and sales, eBay needs one more permission. Open <a href="#/settings">Settings</a> and press <b>Connect eBay</b> again.</div></div>` : '') +
     (U.err ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(U.err)}</div></div>` : '') +
     (B && B.doneAll ? `<div class="notice info"><div>Details filled on ${B.ok} listing${B.ok === 1 ? '' : 's'}${B.failed ? ` · ${B.failed} couldn’t be filled` : ''}. Press <b>Send changes to eBay</b> on each, or <button class="btn sm pri" data-act="lhSendAll">Send all ${B.ok} to eBay</button></div></div>` : '') +
-    (list.length ? pipe + `<div class="lhwrap"><section class="card lhlist">${view.map(row).join('') || '<div class="sm mut2" style="padding:18px">Nothing here.</div>'}</section>${U.sel && S.items[U.sel] ? `<aside class="lhside card pad-s">${preview(S.items[U.sel])}</aside>` : ''}</div>` : `<section class="card pad">${emptyState('No live eBay listings yet. Publish one from an item’s listing steps.')}</section>`);
+    (list.length ? pipe + `<div class="lhwrap"><section class="card lhlist">${view.map(row).join('') || '<div class="sm mut2" style="padding:18px">Nothing here.</div>'}</section>${U.sel && S.items[U.sel] ? `<aside class="lhside card pad-s">${stuckKit(S.items[U.sel], (rows.find(r => r.it.code === U.sel) || {}).h || listingHealth(S.items[U.sel], null))}${preview(S.items[U.sel])}</aside>` : ''}</div>` : `<section class="card pad">${emptyState('No live eBay listings yet. Publish one from an item’s listing steps.')}</section>`);
 }
 async function ebAutofill(code, quiet) {
   S.ui.afBusy = { ...(S.ui.afBusy || {}), [code]: true }; if (!quiet) render();
@@ -4233,7 +4312,7 @@ const LB_ACT = {
   lbClear() { const U = lbUI(); if (U.url) URL.revokeObjectURL(U.url); S.ui.labels = null; render(); },
   lbPrint() { const U = lbUI(); if (!U.url) return; const w = window.open(U.url, '_blank'); if (!w) toast('Pop-up blocked. Use Download instead.'); }
 };
-Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT);
+Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT, SK_ACT);
 document.addEventListener('input', ev => {
   S.lastAct = Date.now(); const el = ev.target;
   if (el.dataset.bind) {
@@ -4267,6 +4346,8 @@ document.addEventListener('change', ev => {
   if (el.dataset.ebaspect) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).ebayAspects || {}; write(() => ref('items/' + code).update({ packet: { ebayAspects: { ...cur, [el.dataset.ebaspect]: el.value.trim() } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebloc) { S.ui.ebLoc = { ...(S.ui.ebLoc || {}), [el.dataset.ebloc]: el.value.trim() }; }
   if (el.dataset.upload) { uploadPhotos(el.dataset.upload, el.files); el.value = ''; }
+  if (el.dataset.skoffer) { S.ui.skOffer = { ...(S.ui.skOffer || {}), [el.dataset.skoffer]: num(el.value) }; renderSoon(); }
+  if (el.dataset.skpct) { S.ui.skPct = { ...(S.ui.skPct || {}), [el.dataset.skpct]: num(el.value) }; renderSoon(); }
   if (el.dataset.lbfile) { const fs = [...el.files]; el.value = ''; lbAdd(fs); }
   if (el.dataset.restore) { const f = el.files[0]; el.value = ''; if (f) restore(f); }
 });

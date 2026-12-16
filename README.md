@@ -287,3 +287,15 @@ On an item's eBay listing steps:
 **Label fixer** (side menu) turns a shipping label into a 4×6 page for a thermal printer. It works with UPS, USPS, FedEx, Pirate Ship and eBay labels that come as a full letter page, and with PNG/JPG labels. Drop one or more files on it. The Vault finds the label on each page and cuts it out as-is: vectors stay vectors, so the barcodes are as sharp as the original. It turns the label upright and fits it to 4×6, with each label on its own page. If a label comes out upside down, press **Flip**. Then press **Download 4×6 PDF** or **Print**, and print at 100% / Actual size.
 
 Everything happens in the browser and nothing is uploaded. The PDF tools (pdf.js and pdf-lib) load from cdnjs the first time the page is used.
+
+## Get it selling (Listing health)
+
+Pick a listing on **Listing health** and the side panel (or the panel under the row, on a phone) shows **Get it selling**. The steps are ordered by where the listing is stuck:
+
+- **Price vs. live competition:** searches eBay (Browse API) for the same part number. It only compares the same condition and the same number of units (a lot of 10 never counts against a single stick), and leaves out your own listings. It works out everyone's price *with shipping* to a NJ buyer, says where you rank, and offers one-tap prices: **be the cheapest** or **middle of the pack**. A price under break-even is flagged. The new price goes straight to eBay.
+- **Send an offer to watchers:** eBay's Negotiation API sends a private 48-hour offer to everyone watching. It has to be at least 5% under the price.
+- **Promote it:** Promoted Listings (cost per sale) at the rate you choose, 2–20%. The listing goes into one "Vault promoted" campaign. eBay only charges when someone buys after clicking the ad. **Stop** takes it out again.
+- **Say the condition in the title:** adds "Tested", "New" or "For Parts" to the title and updates eBay.
+- **Cover photo:** a reminder that one item on white sells better than a pile of units.
+
+Callables: `ebayCompetition`, `ebayOfferWatchers`, `ebayPromote`. These use scopes the Vault already has (sell.inventory and sell.marketing), so there's no need to reconnect.
