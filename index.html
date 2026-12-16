@@ -2879,7 +2879,7 @@ const ORD_ACT = {
 const lhUI = () => S.ui.lh || (S.ui.lh = { traffic: null, loading: false, err: '', reconnect: false, sample: false, tab: 'all', bulk: null, at: '' });
 const lhListings = () => itemsArr().filter(i => STOCK.includes(i.status) && !groupParent(i) && ebayLiveHere(i.packet || {}) && (i.packet.ebay || {}).listingId);
 function lhSample(list) { // local mode only: made-up traffic so the page can be tried
-  const out = {}; for (const it of list) { let h = [...it.code].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 2654435761), 7) >>> 0; h = (h ^ (h >>> 13)) >>> 0; const imp = 40 + h % 1800; const views = Math.round(imp * ((h >> 3) % 30) / 1000); out[it.packet.ebay.listingId] = { impressions: imp, searchImpressions: imp, views, sales: (h >> 7) % 5 === 0 ? 1 : 0 }; } return out;
+  const out = {}; for (const it of list) { let h = [...it.code].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 2654435761), 7) >>> 0; h = (h ^ (h >>> 13)) >>> 0; const imp = 40 + h % 1800; const views = Math.round(imp * ((h >>> 3) % 30) / 1000); out[it.packet.ebay.listingId] = { impressions: imp, searchImpressions: imp, views, sales: (h >>> 7) % 5 === 0 ? 1 : 0 }; } return out;
 }
 async function loadTraffic() {
   const U = lhUI(); const list = lhListings(); U.loading = true; U.err = ''; render();
