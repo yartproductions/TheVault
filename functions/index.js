@@ -1954,24 +1954,70 @@ async function mercurySyncNow(by = 'system') {
   // Keep the matches people (or earlier syncs) made; match the rest.
   const prev = new Map((await db.collection('bankTx').get()).docs.map(d => [d.id, d.data()]));
   const txSnap = await db.collection('txs').get(); const vault = txSnap.docs.map(d => ({ code: d.id, ...d.data() }));
-  const rows = all.map(t => ({ ...t, match: (prev.get(t.id) || {}).match || null, suggest: bank.suggest(t) }));
+  const rows = all.map(t => ({ ...t, match: (prev.get(t.id) || {}).match || null, ebay: (prev.get(t.id) || {}).ebay || null, suggest: bank.suggest(t) }));
+  // A payout matched the old way (to guessed sales, without a ledger line) is booked again the simple way.
+  for (const r of rows) if (r.match && r.match.payout && !r.match.tx) r.match = null;
   const exact = bank.matchExact(rows, vault);
-  const payouts = bank.matchPayouts(rows.map(r => (exact[r.id] ? { ...r, match: exact[r.id] } : r)), vault);
+  // eBay payouts go into the books in full, as they arrive.
+  const payouts = {}; const todo = rows.filter(r => !r.match && !exact[r.id] && bank.isEbayPayout(r));
+  if (todo.length) {
+    const codes = await db.runTransaction(async t => { const ref = db.doc('counters/TX'); const c = await t.get(ref); let n = c.exists ? Number(c.data().n) || 0 : 0; const out = todo.map(() => `TX-${String(++n).padStart(4, '0')}`); t.set(ref, { n }); return out; });
+    const now = new Date().toISOString(); let pb = db.batch();
+    todo.forEach((r, i) => { pb.set(db.doc(`txs/${codes[i]}`), bank.payoutTx(r, codes[i], now)); payouts[r.id] = { tx: codes[i], how: 'payout' }; });
+    await pb.commit();
+    await appendActivity({ type: 'SYS', verb: 'booked eBay payouts from Mercury', code: codes[0], obj: `${todo.length} payout${todo.length === 1 ? '' : 's'}`, detail: todo.map(r => `$${r.amount.toFixed(2)} on ${r.date}`).join(', ') }).catch(() => {});
+  }
   let batch = db.batch(), n = 0, matched = 0;
   const flush = async () => { if (n) { await batch.commit(); batch = db.batch(); n = 0; } };
   for (const r of rows) {
     const m = r.match || exact[r.id] || payouts[r.id] || (bank.isOwnTransfer(r) ? { ignored: 'transfer', how: 'auto' } : null);
     if (!r.match && m) { matched++; m.at = new Date().toISOString(); m.by = 'auto'; }
-    batch.set(db.doc(`bankTx/${r.id}`), { ...r, match: m, syncedAt: new Date().toISOString() }, { merge: true }); n++;
-    if (!r.match && m && m.tx) { batch.set(db.doc(`txs/${m.tx}`), { bankId: r.id }, { merge: true }); n++; }
-    if (!r.match && m && m.payout) for (const c of m.sales) { batch.set(db.doc(`txs/${c}`), { payoutId: r.id }, { merge: true }); n++; }
+    const { ebay: _keep, ...plain } = r; batch.set(db.doc(`bankTx/${r.id}`), { ...plain, match: m, syncedAt: new Date().toISOString() }, { merge: true }); n++;
+    if (!r.match && m && m.tx && m.how === 'exact') { batch.set(db.doc(`txs/${m.tx}`), { bankId: r.id }, { merge: true }); n++; }
     if (n >= 400) await flush();
   }
   await flush();
+  // eBay's own report for each payout (fees, labels, ads, which orders), read with the sell.finances permission.
+  let ebayFinances = 'ok';
+  try { ebayFinances = await attachPayoutReports(rows.map(r => ({ ...r, match: r.match || exact[r.id] || payouts[r.id] || null }))); } catch (e) { ebayFinances = 'error'; await writeSyslog('warn', 'mercurySync', 'eBay payout report failed', String(e.message || e)).catch(() => {}); }
   const balance = accounts.reduce((a, x) => a + x.current, 0);
-  const summary = { accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
+  const summary = { ebayFinances, accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
   await db.doc('bank/summary').set(summary);
   return summary;
+}
+async function ebayFinancesGet(path) {
+  const token = await ebayUserToken();
+  const r = await fetch(`https://apiz.ebay.com/sell/finances/v1${path}`, { headers: { Authorization: `Bearer ${token}`, 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US' } });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) { const err = new Error((json.errors && json.errors[0] && (json.errors[0].longMessage || json.errors[0].message)) || `HTTP ${r.status}`); err.status = r.status; throw err; }
+  return json;
+}
+// For each booked eBay payout without eBay's report yet: find that exact payout (amount to the cent, within 5 days),
+// read its transactions, keep the breakdown on the bank line and mark the Vault sale records it paid.
+async function attachPayoutReports(rows) {
+  if (!(await ebaySettings()).connected) return 'not-connected';
+  const recent = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10);
+  const todo = rows.filter(r => bank.isEbayPayout(r) && r.match && r.match.tx && (!r.ebay || (!r.ebay.found && r.date >= recent))).slice(0, 10);
+  if (!todo.length) return 'ok';
+  const from = todo.map(r => r.date).sort()[0];
+  const start = new Date(Date.parse(from + 'T00:00:00Z') - 7 * 864e5).toISOString(), end = new Date().toISOString();
+  let list;
+  try { list = await ebayFinancesGet(`/payout?filter=${encodeURIComponent(`payoutDate:[${start}..${end}]`)}&limit=200`); }
+  catch (e) { if (e.status === 401 || e.status === 403) return 'reconnect'; throw e; }
+  const salesSnap = await db.collection('sales').where('channel', '==', 'eBay').get();
+  const byOrder = new Map(); salesSnap.docs.forEach(d => { const x = d.data(); if (x.ebayOrderId) { const a = byOrder.get(x.ebayOrderId) || []; a.push(x); byOrder.set(x.ebayOrderId, a); } });
+  for (const r of todo) {
+    const p = bank.findPayout(list.payouts || [], r);
+    if (!p) { await db.doc(`bankTx/${r.id}`).set({ ebay: { found: false, at: new Date().toISOString() } }, { merge: true }); continue; }
+    const txns = []; for (let off = 0; off < 2000; off += 200) { const t = await ebayFinancesGet(`/transaction?filter=${encodeURIComponent(`payoutId:{${p.payoutId}}`)}&limit=200&offset=${off}`); txns.push(...(t.transactions || [])); if ((t.transactions || []).length < 200) break; }
+    const bd = bank.payoutBreakdown(txns, r.amount);
+    const batch = db.batch(); let linked = 0;
+    for (const o of bd.orders) for (const sale of byOrder.get(o) || []) if (sale.txCode) { batch.set(db.doc(`txs/${sale.txCode}`), { paidIn: { bankId: r.id, payoutId: p.payoutId } }, { merge: true }); linked++; }
+    batch.set(db.doc(`bankTx/${r.id}`), { ebay: { found: true, payoutId: p.payoutId, payoutDate: p.payoutDate || '', ...bd, linked, at: new Date().toISOString() } }, { merge: true });
+    batch.set(db.doc(`txs/${r.match.tx}`), { notes: `eBay payout ${p.payoutId}: ${bd.orders.length} order${bd.orders.length === 1 ? '' : 's'}, sales $${bd.sales.toFixed(2)}, fees $${(-bd.fees).toFixed(2)}, labels $${(-bd.labels).toFixed(2)}, ads $${(-bd.ads).toFixed(2)}${bd.refunds ? `, refunds $${(-bd.refunds).toFixed(2)}` : ''}` }, { merge: true });
+    await batch.commit();
+  }
+  return 'ok';
 }
 exports.mercurySync = onCall({ secrets: [MERCURY_API_TOKEN], timeoutSeconds: 120 }, logged('mercurySync', async request => {
   const me = await ownerFor(request);

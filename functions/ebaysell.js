@@ -19,7 +19,8 @@ const SCOPES = [
   'https://api.ebay.com/oauth/api_scope/commerce.identity.readonly',
   'https://api.ebay.com/oauth/api_scope/commerce.message',
   'https://api.ebay.com/oauth/api_scope/sell.analytics.readonly',
-  'https://api.ebay.com/oauth/api_scope/sell.marketing'
+  'https://api.ebay.com/oauth/api_scope/sell.marketing',
+  'https://api.ebay.com/oauth/api_scope/sell.finances'
 ];
 
 // eBay's numeric condition IDs → Inventory API condition values.

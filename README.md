@@ -309,7 +309,9 @@ Callables: `ebayCompetition`, `ebayOfferWatchers`, `ebayPromote`. These use scop
   - The month's **profit & loss**: sales after eBay fees, minus the buy price of what sold, minus running costs = net profit. Money that isn't profit is listed under it: stock bought, owner money in and out, taxes.
   - A chart of net profit by month.
 - **Bank:** every Mercury line from the last 120 days.
-  - Lines are matched automatically. An exact amount within 4 days pairs with a ledger line. An **eBay payout** pairs with the eBay sales it pays out, and the part eBay kept (labels, ad fees) can be booked as fees in one tap.
+  - Lines are matched automatically: an exact amount within 4 days pairs with a ledger line.
+  - An **eBay payout** is booked in full as it lands (Sales · Payout). Once payouts reach Mercury, the sale records eBay orders create stay as records of what sold, but they no longer count as cash, so nothing is counted twice and nothing is guessed.
+  - With the `sell.finances` permission (press **Connect eBay** again in Settings once), the Vault reads **eBay's own report** for each payout and shows its orders, fees, labels, ads and refunds. The payout is identified by its exact amount, paid out within 5 days before it landed. The Vault also marks which sale records that payout paid. If eBay's parts don't add up to the payout, it says so instead of filling the gap.
   - Transfers between your own Mercury accounts are ignored automatically.
   - Everything else waits under **Needs you**, with a suggested category, **Add to books** and **Ignore** (personal, duplicate).
   - Once every line is booked, any gap left is the money that was in the bank before the Vault kept books. Book it once as the **starting balance** and the two match.

@@ -53,23 +53,6 @@ function matchExact(bankTxs, vaultTxs) {
   return out;
 }
 
-// eBay payouts pay out several sales at once, minus labels and ad fees taken by eBay. Pair a payout with the
-// oldest eBay sales in the Vault (up to 21 days before it) that no payout has claimed yet, as long as the sales
-// add up to at least the payout and no more than 30% over it; the gap is what eBay kept.
-function matchPayouts(bankTxs, vaultTxs) {
-  const claimed = new Set(); vaultTxs.forEach(v => (v.payoutId ? claimed.add(v.code) : null));
-  const sales = vaultTxs.filter(v => v.category === 'Sales' && Number(v.amount) > 0 && !v.payoutId && !v.bankId).sort((a, b) => day(a.date).localeCompare(day(b.date)));
-  const out = {};
-  const payouts = bankTxs.filter(b => !b.match && isEbay(b) && b.amount > 0 && b.status !== 'failed' && b.status !== 'cancelled').sort((a, b) => a.date.localeCompare(b.date));
-  for (const p of payouts) {
-    const pool = sales.filter(s => !claimed.has(s.code) && day(s.date) <= p.date && daysApart(s.date, p.date) <= 21);
-    let sum = 0, pick = [], best = null;
-    for (const s of pool) { sum += Number(s.amount); pick = pick.concat(s.code); const gap = +(sum - p.amount).toFixed(2); if (gap >= -0.01 && gap <= Math.max(1, p.amount * 0.3)) { best = { codes: pick.slice(), sum: +sum.toFixed(2), gap: Math.max(0, gap) }; break; } }
-    if (best) { best.codes.forEach(c => claimed.add(c)); out[p.id] = { payout: true, sales: best.codes, salesTotal: best.sum, kept: best.gap, how: 'payout' }; }
-  }
-  return out;
-}
-
 // How far the bank is from the books: the bank balance against Vault cash, with what explains the gap.
 function reconcile({ balance, vaultCash, bankTxs }) {
   const open = (bankTxs || []).filter(b => !b.match && !isOwnTransfer(b) && b.status !== 'failed' && b.status !== 'cancelled');
@@ -77,4 +60,36 @@ function reconcile({ balance, vaultCash, bankTxs }) {
   return { balance: +Number(balance || 0).toFixed(2), vaultCash: +Number(vaultCash || 0).toFixed(2), gap: +(Number(balance || 0) - Number(vaultCash || 0)).toFixed(2), unmatched: open.length, unmatchedTotal: +pending.toFixed(2) };
 }
 
-module.exports = { normTx, suggest, matchExact, matchPayouts, reconcile, isEbay, isOwnTransfer };
+// An eBay payout is booked as it arrives: the full amount, as sales money in. eBay's own sale records stay as
+// records of what sold; the cash is the payout. Nothing to guess or approve.
+const isEbayPayout = t => isEbay(t) && Number(t.amount) > 0 && t.status !== 'failed' && t.status !== 'cancelled';
+function payoutTx(t, code, now) {
+  return { code, date: t.date, desc: 'eBay payout', amount: +Number(t.amount).toFixed(2), category: 'Sales', method: 'Payout', by: 'sys', payee: 'eBay', ref: String(t.desc || '').slice(0, 80), link: '', tags: 'eBay payout', notes: `${t.accountName || 'Mercury'} · booked from the bank`, bankId: t.id, createdAt: now };
+}
+
+// eBay's own report of one payout (Finances API transactions with that payoutId), summed as eBay states it.
+// Nothing is estimated: if the parts don't add up to the payout, that is reported, not papered over.
+function payoutBreakdown(txns, payoutAmount) {
+  const out = { orders: [], sales: 0, fees: 0, labels: 0, ads: 0, refunds: 0, other: 0, lines: 0 };
+  const v = x => Number((x && x.value) || 0);
+  for (const t of txns || []) {
+    const sign = t.bookingEntry === 'DEBIT' ? -1 : 1; const amt = sign * v(t.amount); out.lines++;
+    if (t.transactionType === 'SALE') { out.sales += amt + v(t.totalFeeAmount); out.fees -= v(t.totalFeeAmount); if (t.orderId) out.orders.push(String(t.orderId)); }
+    else if (t.transactionType === 'SHIPPING_LABEL') out.labels += amt;
+    else if (t.transactionType === 'NON_SALE_CHARGE') { if (/ad|promot/i.test(`${t.feeType || ''} ${t.transactionMemo || ''}`)) out.ads += amt; else out.fees += amt; }
+    else if (t.transactionType === 'REFUND' || t.transactionType === 'DISPUTE') out.refunds += amt;
+    else out.other += amt;
+  }
+  for (const k of ['sales', 'fees', 'labels', 'ads', 'refunds', 'other']) out[k] = +out[k].toFixed(2);
+  out.total = +(out.sales + out.fees + out.labels + out.ads + out.refunds + out.other).toFixed(2);
+  out.addsUp = Math.abs(out.total - Number(payoutAmount)) < 0.01;
+  out.orders = [...new Set(out.orders)];
+  return out;
+}
+// The eBay payout for a bank deposit: same amount to the cent, paid out within 5 days before it landed. One or none.
+function findPayout(payouts, bankLine) {
+  const hits = (payouts || []).filter(p => Math.round(Number((p.amount || {}).value) * 100) === Math.round(Number(bankLine.amount) * 100) && daysApart(String(p.payoutDate || '').slice(0, 10), bankLine.date) <= 5 && String(p.payoutDate || '').slice(0, 10) <= bankLine.date);
+  return hits.length === 1 ? hits[0] : null;
+}
+
+module.exports = { payoutBreakdown, findPayout, normTx, suggest, matchExact, reconcile, isEbay, isOwnTransfer, isEbayPayout, payoutTx };

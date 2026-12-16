@@ -19,14 +19,32 @@ test('exact matches: amount to the cent, 4 days, used once, sales skipped', () =
   const m = b.matchExact(bank, vault);
   assert.deepEqual(m, { x: { tx: 'TX-1', how: 'exact' } });   // y has no second $60 buy; z is 11 days off
 });
-test('payouts claim the oldest eBay sales and report what eBay kept', () => {
-  const bank = [{ id: 'p1', amount: 625.2, date: '2026-12-15', counterparty: 'eBay', desc: 'EBAY ComUS payout', kind: 'externalTransfer' }];
-  const vault = [{ code: 'S1', category: 'Sales', amount: 170.2, date: '2026-12-01' }, { code: 'S2', category: 'Sales', amount: 168.1, date: '2026-12-05' }, { code: 'S3', category: 'Sales', amount: 310, date: '2026-12-09' }, { code: 'S4', category: 'Sales', amount: 50, date: '2026-12-16' }];
-  const m = b.matchPayouts(bank, vault);
-  assert.deepEqual(m.p1.sales, ['S1', 'S2', 'S3']); assert.equal(m.p1.salesTotal, 648.3); assert.equal(m.p1.kept, 23.1);
-  assert.deepEqual(b.matchPayouts([{ ...bank[0], amount: 2000 }], vault), {});   // not enough sales to explain it
+test('payouts are booked in full', () => {
+  const p = { id: 'p1', amount: 625.2, date: '2026-12-16', counterparty: 'eBay', desc: 'EBAY COMH2PUDXQR; PAYMENTS', kind: 'externalTransfer', status: 'sent', accountName: 'Checking ••4979' };
+  assert.equal(b.isEbayPayout(p), true); assert.equal(b.isEbayPayout({ ...p, amount: -5 }), false);
+  const tx = b.payoutTx(p, 'TX-0048', 'now');
+  assert.deepEqual([tx.amount, tx.category, tx.method, tx.bankId, tx.tags], [625.2, 'Sales', 'Payout', 'p1', 'eBay payout']);
 });
 test('reconcile', () => {
   const r = b.reconcile({ balance: 759.84, vaultCash: 700, bankTxs: [{ id: 'a', amount: -10, kind: 'debitCardTransaction' }, { id: 'b', amount: 5, kind: 'internalTransfer' }, { id: 'c', amount: 3, match: { tx: 'T' } }] });
   assert.deepEqual(r, { balance: 759.84, vaultCash: 700, gap: 59.84, unmatched: 1, unmatchedTotal: -10 });
+});
+
+test('eBay payout breakdown is read, not estimated', () => {
+  const txns = [
+    { transactionType: 'SALE', bookingEntry: 'CREDIT', amount: { value: '300.00' }, totalFeeAmount: { value: '45.10' }, orderId: '01-1' },
+    { transactionType: 'SALE', bookingEntry: 'CREDIT', amount: { value: '360.00' }, totalFeeAmount: { value: '50.00' }, orderId: '02-2' },
+    { transactionType: 'SHIPPING_LABEL', bookingEntry: 'DEBIT', amount: { value: '24.80' } },
+    { transactionType: 'NON_SALE_CHARGE', bookingEntry: 'DEBIT', amount: { value: '10.00' }, feeType: 'AD_FEE', transactionMemo: 'Promoted Listings fee' }];
+  const r = b.payoutBreakdown(txns, 625.2);
+  assert.deepEqual([r.sales, r.fees, r.labels, r.ads, r.total, r.addsUp], [755.1, -95.1, -24.8, -10, 625.2, true]);
+  assert.deepEqual(r.orders, ['01-1', '02-2']);
+  assert.equal(b.payoutBreakdown(txns.slice(0, 2), 625.2).addsUp, false);
+});
+test('finds the one eBay payout for a deposit', () => {
+  const line = { amount: 625.2, date: '2026-12-16' };
+  const ps = [{ payoutId: 'A', amount: { value: '625.20' }, payoutDate: '2026-12-14T08:00:00Z' }, { payoutId: 'B', amount: { value: '100.00' }, payoutDate: '2026-12-14T08:00:00Z' }];
+  assert.equal(b.findPayout(ps, line).payoutId, 'A');
+  assert.equal(b.findPayout(ps.concat({ payoutId: 'C', amount: { value: '625.20' }, payoutDate: '2026-12-15T08:00:00Z' }), line), null);   // two candidates: don't pick
+  assert.equal(b.findPayout([{ payoutId: 'D', amount: { value: '625.20' }, payoutDate: '2026-12-01T08:00:00Z' }], line), null);
 });

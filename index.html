@@ -147,6 +147,7 @@ tr.click{cursor:pointer}
 .drop{border:1.5px dashed #2E3B36;border-radius:12px;display:grid;place-items:center;color:var(--mut);font-size:12px;cursor:pointer;aspect-ratio:1/1;background:transparent;text-align:center;padding:8px}
 .bktabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}.bktabs button{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;padding:10px 14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.bktabs button.on{color:var(--tx);font-weight:600;box-shadow:inset 0 -2px 0 var(--em)}.bktabs b{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--soft);font-family:'JetBrains Mono',monospace;font-weight:500}
 .pl{display:flex;flex-direction:column}.plrow{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--soft);font-size:14px}.plrow em{font-style:normal;color:var(--mut2);font-size:12px;margin-left:8px}.plrow.sub{font-weight:600;border-bottom-color:var(--line2)}.plrow.total{font-weight:700;font-size:16px;border-bottom:0;padding-top:12px}.plrow.total.pos b{color:var(--em2)}.plrow.total.neg b{color:var(--cor)}.plrow.inc b{color:var(--em2)}
+.plin{font-size:12px;color:var(--mut2);padding:6px 2px 8px;border-bottom:1px solid var(--soft)}
 .pltrend{display:flex;align-items:flex-end;gap:10px;height:130px;padding-top:6px}.pltrend>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}.pltrend i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0}.pltrend span{font-size:11px;color:var(--mut2)}
 .bkrow{padding:12px 16px;border-bottom:1px solid var(--soft);display:flex;flex-direction:column;gap:8px}.bkrow-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bkd{width:56px;font-size:12px}.bkrow-t{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}.bkrow-t b{font-weight:600;font-size:14px}.bkrow-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-left:68px}.bkrow-a .sel{max-width:230px}
 @media (max-width:700px){.bkrow-a{padding-left:0}}
@@ -1086,7 +1087,7 @@ const RC_EVERY = { month: 'Month', year: 'Year', order: 'Per order', once: 'One 
 const RC_CATS = TX_CATS.filter(c => !NON_OPEX.includes(c) && c !== 'Sales');
 function recentSales(days = 30) {
   const from = localISO(new Date(Date.now() - days * 864e5));
-  const s = Object.values(S.txs).filter(t => t.category === 'Sales' && (t.date || '') >= from && num(t.amount) > 0);
+  const s = cashTxs().filter(t => t.category === 'Sales' && (t.date || '') >= from && num(t.amount) > 0);
   const total = s.reduce((a, t) => a + num(t.amount), 0);
   const cost = itemsArr().filter(i => i.status === 'sold' && i.sale && (i.sale.date || '') >= from).reduce((a, i) => a + num(i.cost), 0);
   return { total, orders: s.length, profit: Math.max(0, total - cost) };
@@ -1115,7 +1116,7 @@ function rcNextCell(c) {
   return fmtShort(c.next);
 }
 function moneyState() {
-  const m = moneyCfg(), txs = Object.values(S.txs);
+  const m = moneyCfg(), txs = cashTxs();
   const cash = txs.reduce((a, t) => a + num(t.amount), 0);
   const sales = txs.filter(t => t.category === 'Sales').reduce((a, t) => a + num(t.amount), 0);              // payouts after fees, minus refunds
   const soldCost = itemsArr().filter(i => i.status === 'sold' && i.sale).reduce((a, i) => a + num(i.cost), 0);
@@ -1297,7 +1298,7 @@ function pDashboard() {
   const cnt = s => all.filter(i => i.status === s).length;
   const UB = unsoldBook(); const unsold = UB.profit; const noCost = stock.filter(noCostItem).length;
   const stale = top.filter(i => daysSince(i.acquired) >= 45).length;
-  const month = localISO().slice(0, 7); const txs = Object.values(S.txs).filter(t => (t.date || '').startsWith(month));
+  const month = localISO().slice(0, 7); const txs = cashTxs().filter(t => (t.date || '').startsWith(month));
   const out = txs.filter(t => num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
   const inn = txs.filter(t => num(t.amount) > 0).reduce((a, t) => a + num(t.amount), 0);
   const days = Array.from({ length: 7 }, (_, k) => localISO(new Date(Date.now() - (6 - k) * 864e5)));
@@ -3105,8 +3106,12 @@ function bankSample() {
   if (S.bankSampleCache && S.bankSampleCache.n) return S.bankSampleCache.v;   // built once, so booked lines don't reappear as bank lines
   const txs = Object.values(S.txs).sort((a, b) => (a.date || '').localeCompare(b.date || '')); const rows = []; const sales = txs.filter(t => t.category === 'Sales');
   const ago = k => localISO(new Date(Date.now() - k * 864e5));
+  sales.filter(t => (t.date || '') < ago(11)).forEach(t => rows.push({ id: 'smp-' + t.code, account: 'chk', accountName: 'Checking ••4821', amount: num(t.amount), date: t.date, counterparty: 'Owner deposit', desc: 'Earlier sales money moved in', kind: 'externalTransfer', status: 'sent', match: { tx: t.code, how: 'exact', by: 'auto' } }));
   txs.filter(t => t.category !== 'Sales').forEach((t, i) => rows.push({ id: 'smp-' + t.code, account: 'chk', accountName: 'Checking ••4821', amount: num(t.amount), date: t.date, counterparty: t.payee || (t.category === 'Owner funding' ? 'Owner 1' : t.desc), desc: t.desc, kind: t.method === 'Card' ? 'debitCardTransaction' : 'externalTransfer', status: 'sent', match: { tx: t.code, how: 'exact', by: 'auto' } }));
-  if (sales.length) { const tot = sales.reduce((a, t) => a + num(t.amount), 0); rows.push({ id: 'smp-payout', account: 'chk', accountName: 'Checking ••4821', amount: +(tot - 23.1).toFixed(2), date: ago(1), counterparty: 'eBay', desc: 'EBAY COMUS PAYOUT', kind: 'externalTransfer', status: 'sent', match: { payout: true, sales: sales.map(t => t.code), salesTotal: +tot.toFixed(2), kept: 23.1, how: 'payout', by: 'auto' } }); }
+  const recent = sales.filter(t => (t.date || '') >= ago(11));
+  if (recent.length) { const tot = recent.reduce((a, t) => a + num(t.amount), 0); const amt = +(tot - 23.1).toFixed(2);
+    rows.push({ id: 'smp-payout', account: 'chk', accountName: 'Checking ••4821', amount: amt, date: ago(1), counterparty: 'eBay', desc: 'EBAY COMUS PAYOUT', kind: 'externalTransfer', status: 'sent', match: { tx: 'TX-SMP1', how: 'payout', by: 'auto' } });
+    if (!S.txs['TX-SMP1']) write(() => ref('txs/TX-SMP1').set({ code: 'TX-SMP1', date: ago(1), desc: 'eBay payout', amount: amt, category: 'Sales', method: 'Payout', by: 'sys', payee: 'eBay', ref: 'EBAY COMUS PAYOUT', link: '', tags: 'eBay payout', notes: 'Sample (local mode)', bankId: 'smp-payout', createdAt: nowISO() })).catch(() => {}); }
   rows.push({ id: 'smp-usps', account: 'chk', accountName: 'Checking ••4821', amount: -18.65, date: ago(2), counterparty: 'USPS', desc: 'USPS PO 3405700026 GARFIELD NJ', kind: 'debitCardTransaction', status: 'sent', match: null, suggest: { category: 'Shipping', method: 'Card' } });
   rows.push({ id: 'smp-google', account: 'chk', accountName: 'Checking ••4821', amount: -2.99, date: ago(4), counterparty: 'Google', desc: 'GOOGLE *Google One', kind: 'debitCardTransaction', status: 'sent', match: null, suggest: { category: 'Software & subscriptions', method: 'Card' } });
   rows.push({ id: 'smp-zelle', account: 'chk', accountName: 'Checking ••4821', amount: -120, date: ago(6), counterparty: 'Zelle to D. Moore', desc: 'Zelle payment', kind: 'externalTransfer', status: 'sent', match: null, suggest: { category: 'Inventory acquisition', method: 'Zelle' } });
@@ -3121,30 +3126,51 @@ function bankData() {
   return { rows: Object.values(S.bankTx || {}), summary: S.bankSummary || null };
 }
 const bankOpen = r => !r.match && r.status !== 'failed' && r.status !== 'cancelled';
+const isEbayLine = r => /\bebay\b/i.test(`${r.counterparty || ''} ${r.desc || ''}`);
+/* Once eBay payouts arrive in Mercury, the payout is the eBay money in the books (booked in full as it lands).
+   The sale records eBay orders create stay as records of what sold, but from 10 days before the first payout
+   they no longer count as cash, so nothing is counted twice and nothing has to be matched. */
+function ebayPayoutMode() {
+  if (S.mode === 'firebase' && !S.bankSummary) return null;
+  const rows = S.mode === 'firebase' ? Object.values(S.bankTx || {}) : bankSample().rows;
+  const p = rows.filter(r => isEbayLine(r) && num(r.amount) > 0).map(r => r.date).filter(Boolean).sort();
+  if (!p.length) return null;
+  const exact = Object.values(S.txs).some(t => t.paidIn);   // eBay's payout reports have linked sale records
+  return { first: p[0], cutoff: localISO(new Date(Date.parse(p[0] + 'T12:00:00') - 10 * 864e5)), last: p[p.length - 1], exact };
+}
+const isEbaySaleRecord = t => t.category === 'Sales' && t.tags === 'eBay' && !t.bankId;
+// With eBay's reports: a sale record stops counting as cash when a payout paid it, or once payouts reach the bank.
+// Without them: from 10 days before the first payout in the bank.
+const recordOnlyIn = (t, m) => !!(m && isEbaySaleRecord(t) && (t.paidIn || (t.date || '') >= (m.exact ? m.first : m.cutoff)));
+function cashTxs() { const all = Object.values(S.txs); const m = ebayPayoutMode(); return m ? all.filter(t => !recordOnlyIn(t, m)) : all; }
+const isRecordOnly = t => recordOnlyIn(t, ebayPayoutMode());
 const bankSuggest = r => r.suggest || { category: r.amount > 0 ? 'Owner funding' : 'Other', method: 'Transfer' };
 function bankStatus(r) {
   const m = r.match;
   if (!m) return r.status === 'pending' ? ['Pending at the bank', '#8EC3FF', '#13243A'] : ['Needs booking', '#F2C063', '#2B2312'];
   if (m.ignored) return [`Ignored · ${(BANK_IGNORE.find(x => x[0] === m.ignored) || [0, m.ignored])[1]}`, '#9AA9A2', '#1E2026'];
-  if (m.payout) return [`eBay payout · ${m.sales.length} sale${m.sales.length === 1 ? '' : 's'}`, '#5FE6AC', '#0F2A1F'];
+  if (m.how === 'payout') return ['eBay payout · in the books', '#5FE6AC', '#0F2A1F'];
   return ['In the books', '#5FE6AC', '#0F2A1F'];
 }
 // Profit and loss for one month, from the books (cash basis) plus the buy price of what sold that month.
 function booksPL(month) {
-  const txs = Object.values(S.txs).filter(t => (t.date || '').startsWith(month));
+  const txs = cashTxs().filter(t => (t.date || '').startsWith(month));
   const sum = f => txs.filter(f).reduce((a, t) => a + num(t.amount), 0);
   const sales = sum(t => t.category === 'Sales');
   const cogs = itemsArr().filter(i => i.status === 'sold' && i.sale && (i.sale.date || '').startsWith(month)).reduce((a, i) => a + num(i.cost), 0);
   const exp = {}; txs.filter(t => !NON_OPEX.includes(t.category) && num(t.amount) < 0).forEach(t => { exp[t.category] = (exp[t.category] || 0) - num(t.amount); });
   const expenses = Object.values(exp).reduce((a, x) => a + x, 0);
   const other = [['Bought stock', -sum(t => t.category === 'Inventory acquisition')], ['Owners put in', sum(t => t.category === 'Owner funding')], ['Owners took out', -sum(t => t.category === 'Owner payout')], ['Taxes paid', -sum(t => t.category === 'Taxes & filing')]].filter(x => Math.abs(x[1]) > 0.004);
-  return { sales, cogs, gross: sales - cogs, exp: Object.entries(exp).sort((a, b) => b[1] - a[1]), expenses, net: sales - cogs - expenses, other };
+  const rep = (S.mode === 'firebase' ? Object.values(S.bankTx || {}) : []).filter(r => r.ebay && r.ebay.found && (r.date || '').startsWith(month));
+  const inside = rep.length ? rep.reduce((a, r) => ({ sales: a.sales + num(r.ebay.sales), fees: a.fees + num(r.ebay.fees), labels: a.labels + num(r.ebay.labels), ads: a.ads + num(r.ebay.ads), refunds: a.refunds + num(r.ebay.refunds), n: a.n + 1 }), { sales: 0, fees: 0, labels: 0, ads: 0, refunds: 0, n: 0 }) : null;
+  return { inside, sales, cogs, gross: sales - cogs, exp: Object.entries(exp).sort((a, b) => b[1] - a[1]), expenses, net: sales - cogs - expenses, other };
 }
 function booksOverview() {
-  const U = bkUI(); const { rows, summary } = bankData(); const vaultCash = Object.values(S.txs).reduce((a, t) => a + num(t.amount), 0);
+  const U = bkUI(); const { rows, summary } = bankData(); const vaultCash = cashTxs().reduce((a, t) => a + num(t.amount), 0);
   const open = rows.filter(bankOpen); const openTot = open.reduce((a, r) => a + num(r.amount), 0);
-  const kept = rows.filter(r => r.match && r.match.payout && num(r.match.kept) > 0 && !r.match.feesTx);
-  const keptTot = kept.reduce((a, r) => a + num(r.match.kept), 0);
+  const kept = []; const keptTot = 0; const pm = ebayPayoutMode();
+  const waiting = pm ? Object.values(S.txs).filter(t => isEbaySaleRecord(t) && !t.paidIn && (t.date || '') >= (pm.exact ? pm.first : pm.cutoff) && (pm.exact || (t.date || '') > pm.last)) : [];
+  const waitTot = waiting.reduce((a, t) => a + num(t.amount), 0);
   const ignoredSum = rows.filter(r => r.match && r.match.ignored && r.match.ignored !== 'transfer').reduce((a, r) => a + num(r.amount), 0);
   const gap = summary ? +(summary.balance - vaultCash - ignoredSum).toFixed(2) : 0;
   const months = [...new Set(Object.values(S.txs).map(t => (t.date || '').slice(0, 7)).filter(Boolean).concat([localISO().slice(0, 7)]))].sort().reverse();
@@ -3156,10 +3182,10 @@ function booksOverview() {
   const gapCard = summary ? `<div class="card kpi" style="${Math.abs(gap) < 0.01 ? '' : 'border-color:#4A3A1C'}"><span class="mut" style="font-size:13px">Bank vs. books</span><span class="v mono ${Math.abs(gap) < 0.01 ? 'em' : ''}" style="${Math.abs(gap) < 0.01 ? '' : 'color:#F2C063'}">${Math.abs(gap) < 0.01 ? 'Matches' : money(gap, 1)}</span>
       <span class="sm mut2">${Math.abs(gap) < 0.01 ? 'Every dollar in the bank is in the books.' : [open.length ? `${open.length} bank line${open.length === 1 ? '' : 's'} not booked (${money(openTot, 1)})` : '', kept.length ? `${money(keptTot)} kept by eBay from payouts` : ''].filter(Boolean).join(' · ') || 'Something in the books isn’t in the bank yet.'}</span>
       ${open.length || kept.length ? `<button class="btn sm" style="align-self:flex-start;margin-top:4px" data-act="bkTab" data-v="bank">Review ${open.length + kept.length}</button>` : Math.abs(gap) >= 0.01 ? `<span class="sm mut2">Every bank line is booked, so the rest is money that was in the bank before the Vault kept books.</span><button class="btn sm" style="align-self:flex-start;margin-top:4px" data-act="bkOpening" data-v="${gap}">Book ${money(gap, 1)} as the starting balance</button>` : ''}</div>` : '';
-  return `<section class="grid g-auto">${bankCard}<div class="card kpi"><span class="mut" style="font-size:13px">In the books</span><span class="v mono">${money(vaultCash)}</span><span class="sm mut2">Every transaction in the ledger added up</span></div>${gapCard}</section>
+  return `<section class="grid g-auto">${bankCard}<div class="card kpi"><span class="mut" style="font-size:13px">In the books</span><span class="v mono">${money(vaultCash)}</span><span class="sm mut2">Every transaction in the ledger added up</span>${pm ? `<span class="sm mut2">${waiting.length ? `Waiting at eBay: ${pm.exact ? '' : 'about '}${money(waitTot)} from ${waiting.length} sale${waiting.length === 1 ? '' : 's'} since the last payout. It’s counted when the payout lands.` : 'Nothing waiting at eBay since the last payout.'}</span>` : ''}</div>${gapCard}</section>
     <div class="cols"><section class="card pad col-main" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Profit & loss</h2><select class="sel sm" data-bind="ui.bk.month" aria-label="Month">${months.map(m => `<option value="${m}" ${U.month === m ? 'selected' : ''}>${mLabel(m)}</option>`).join('')}</select></div>
-      <div class="pl">${line('Sales', P.sales, 'inc', 'after eBay fees')}${line('Cost of what sold', -P.cogs, '', 'buy price of units sold this month')}${line('Gross profit', P.gross, 'sub')}
+      <div class="pl">${line('Sales', P.sales, 'inc', ebayPayoutMode() ? 'eBay payouts in full + other sales' : 'after eBay fees')}${P.inside ? `<div class="plin">Inside ${P.inside.n} eBay payout${P.inside.n === 1 ? '' : 's'}, from eBay’s reports: sales ${money(P.inside.sales)} · fees ${money(P.inside.fees, 1)} · labels ${money(P.inside.labels, 1)} · ads ${money(P.inside.ads, 1)}${P.inside.refunds ? ` · refunds ${money(P.inside.refunds, 1)}` : ''}</div>` : ''}${line('Cost of what sold', -P.cogs, '', 'buy price of units sold this month')}${line('Gross profit', P.gross, 'sub')}
         ${P.exp.length ? P.exp.map(([c, v]) => line(c, -v)).join('') : '<div class="plrow"><span class="mut2">No running costs this month</span><b></b></div>'}
         ${line('Net profit', P.net, 'total ' + (P.net >= 0 ? 'pos' : 'neg'))}</div>
       ${P.other.length ? `<div class="sm mut2" style="margin-top:6px">Not profit or loss: ${P.other.map(([l, v]) => `${l} ${money(Math.abs(v))}`).join(' · ')}</div>` : ''}
@@ -3176,25 +3202,25 @@ function booksBank() {
       <ol class="sm" style="line-height:1.8;margin:0;padding-left:18px"><li>In Mercury: <b>Settings → API Tokens → Add token → Read Only</b>.</li><li>On your Mac, in Terminal: <code class="mono">cd ~/TheVault && firebase functions:secrets:set MERCURY_API_TOKEN</code> and paste the token there (not in a chat or here).</li><li><code class="mono">firebase deploy --only functions</code>, then press <b>Sync now</b>.</li></ol>
       <div>${owner ? `<button class="btn pri" data-act="bkSync" ${U.busy ? 'disabled' : ''}>${ic('sync', 16)}${U.busy === 'sync' ? 'Syncing…' : 'Sync now'}</button>` : '<span class="sm mut2">An owner connects Mercury.</span>'}</div></section>`;
   const sorted = rows.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  const groups = { open: sorted.filter(bankOpen), fees: sorted.filter(r => r.match && r.match.payout && num(r.match.kept) > 0 && !r.match.feesTx), done: sorted.filter(r => r.match && !r.match.ignored), ignored: sorted.filter(r => r.match && r.match.ignored), all: sorted };
+  const groups = { open: sorted.filter(bankOpen), fees: [], done: sorted.filter(r => r.match && !r.match.ignored), ignored: sorted.filter(r => r.match && r.match.ignored), all: sorted };
   const view = U.bf === 'open' ? sorted.filter(r => groups.open.includes(r) || groups.fees.includes(r)) : groups[U.bf] || sorted;
   const chips = [['open', 'Needs you', groups.open.length + groups.fees.length], ['done', 'In the books', groups.done.length], ['ignored', 'Ignored', groups.ignored.length], ['all', 'All', sorted.length]];
   const row = r => { const [st, sc, sb] = bankStatus(r); const m = r.match || {}; const sg = bankSuggest(r); const cat = (U.cat || {})[r.id] || sg.category; const busy = U.busy === r.id;
     let act = '';
     if (!r.match && r.status !== 'pending') act = `<select class="sel sm" data-bkcat="${esc(r.id)}" aria-label="Category for ${esc(r.counterparty)}">${TX_CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="btn sm pri" data-act="bkBook" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''}>${busy ? 'Booking…' : 'Add to books'}</button><select class="sel sm" data-bkignore="${esc(r.id)}" aria-label="Ignore this line"><option value="">Ignore…</option>${BANK_IGNORE.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`;
-    else if (m.payout && num(m.kept) > 0 && !m.feesTx) act = `<span class="sm mut2">Sales ${money(m.salesTotal)} − payout ${money(r.amount)} = ${money(m.kept)} kept by eBay (labels, ad fees)</span><button class="btn sm pri" data-act="bkFees" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''}>Book ${money(m.kept)} as eBay fees</button>`;
-    else if (m.payout) act = `<span class="sm mut2">${m.sales.map(c => codeChip(c)).join(' ')}${m.feesTx ? ` · fees ${codeChip(m.feesTx)}` : ''}</span>`;
+    else if (m.how === 'payout') { const e = r.ebay;
+      act = `<span class="sm mut2">Booked in full as ${codeChip(m.tx)}</span>` + (e && e.found ? `<span class="sm ${e.addsUp ? '' : ''}" style="${e.addsUp ? '' : 'color:#F2C063'}">eBay’s report: ${e.orders.length} order${e.orders.length === 1 ? '' : 's'} · sales ${money(e.sales)} · fees ${money(e.fees, 1)} · labels ${money(e.labels, 1)} · ads ${money(e.ads, 1)}${e.refunds ? ` · refunds ${money(e.refunds, 1)}` : ''}${e.other ? ` · other ${money(e.other, 1)}` : ''} = ${money(e.total)} ${e.addsUp ? '✓' : `· doesn’t add up to the payout (${money(r.amount)}), check it on eBay`}</span>` : e && !e.found ? '<span class="sm mut2">eBay’s report for this payout wasn’t found yet</span>' : ''); }
     else if (m.tx) act = `<span class="sm mut2">${codeChip(m.tx)} ${m.how === 'exact' ? '· matched automatically' : m.by && m.by !== 'auto' ? `· booked by ${esc(ownerName(m.by))}` : ''}</span>`;
     if (m.ignored || (m.tx && m.how !== 'exact' && !m.payout)) act += `<button class="btn sm" data-act="bkUndo" data-id="${esc(r.id)}">Undo</button>`;
     return `<div class="bkrow"><div class="bkrow-h"><span class="mono mut2 bkd">${fmtShort(r.date)}</span><div class="bkrow-t"><b>${esc(r.counterparty || r.desc || 'Bank line')}</b><span class="sm mut2">${esc(r.desc && r.desc !== r.counterparty ? r.desc : '')}${r.desc && r.desc !== r.counterparty ? ' · ' : ''}${esc(r.accountName || '')}${!r.match && sg.why ? ` · ${esc(sg.why)}` : ''}</span></div><b class="mono ${num(r.amount) >= 0 ? 'em' : 'cor'}">${money(r.amount, 1)}</b><span class="tag" style="color:${sc};background:${sb};border-color:transparent">${esc(st)}</span></div>${act ? `<div class="bkrow-a">${act}</div>` : ''}</div>`; };
-  return `<section class="card" style="overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+  return (summary && summary.ebayFinances === 'reconnect' ? `<div class="notice">${ic('warn', 18)}<div>To show eBay’s fees, labels and ads for each payout, eBay needs one more permission. Open <a href="#/settings">Settings</a> and press <b>Connect eBay</b> again.</div></div>` : '') + `<section class="card" style="overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap">
       <div style="display:flex;gap:6px;flex-wrap:wrap">${chips.map(([k, l, n]) => `<button class="fchip ${U.bf === k ? 'on' : ''}" data-act="bkFilter" data-v="${k}">${l} <b class="mono">${n}</b></button>`).join('')}</div>
       <span class="sm mut2">${summary && summary.sample ? 'Sample bank lines (local mode)' : summary ? `Mercury · ${summary.count || rows.length} lines since ${fmtShort(summary.since || '')} · updated ${agoText(summary.syncedAt)}` : ''}</span></div>
     ${view.length ? view.map(row).join('') : `<div style="padding:22px">${emptyState(U.bf === 'open' ? 'Nothing to book. The bank and the books agree.' : 'Nothing here.')}</div>`}</section>`;
 }
 function pBooks() {
   const U = bkUI(); const { rows, summary } = bankData(); const owner = isOwnerProfile(S.owner);
-  const need = rows.filter(bankOpen).length + rows.filter(r => r.match && r.match.payout && num(r.match.kept) > 0 && !r.match.feesTx).length;
+  const need = rows.filter(bankOpen).length;
   const tabs = [['overview', 'Overview', ''], ['bank', 'Bank', need ? String(need) : ''], ['ledger', 'Ledger', String(Object.keys(S.txs).length)]];
   return head('Bank, books and profit, in one place.', 'Bookkeeping', `${S.mode === 'firebase' && owner && summary ? `<button class="btn" data-act="bkSync" ${U.busy ? 'disabled' : ''}>${ic('sync', 16)}${U.busy === 'sync' ? 'Syncing…' : 'Sync Mercury'}</button>` : ''}<button class="btn" data-act="csvTx">${ic('down', 16)}Export CSV</button><button class="btn pri" data-act="txNew">${ic('plus', 16, 2.2)}Log transaction</button>`, 'OBSIDIAN GADGET / FINANCES') +
     `<nav class="bktabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="bkTab" data-v="${k}">${l}${n ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>` +
@@ -3213,16 +3239,6 @@ const BK_ACT = {
     try { const code = await nextCode('TX'); await write(() => ref('txs/' + code).set({ code, date: r.date, desc: r.counterparty || r.desc || 'Bank line', amount: num(r.amount), category, method: sg.method || 'Transfer', by: S.owner, payee: r.counterparty || '', ref: '', link: '', tags: '', notes: r.desc || '', bankId: r.id, createdAt: nowISO() }), code);
       await bankSetMatch(r.id, { tx: code, how: 'manual', by: S.owner, at: nowISO() }); logAct('TX', 'booked a bank line as', code, r.counterparty || r.desc, `${category} · ${money(r.amount, 1)}`); toast(`Booked as ${category}: ${code}.`); }
     catch (e) { toast((e && e.message) || 'Couldn’t book it.', 'err'); } U.busy = ''; render(); },
-  bkFees: async el => { const U = bkUI(); const r = bankData().rows.find(x => x.id === el.dataset.id); if (!r || !r.match) return; const kept = num(r.match.kept);
-    U.busy = r.id; render();
-    try { const code = await nextCode('TX'); await write(() => ref('txs/' + code).set({ code, date: r.date, desc: 'Kept by eBay from a payout (labels, ad fees)', amount: -kept, category: 'Marketplace fees', method: 'Payout', by: S.owner, payee: 'eBay', ref: '', link: '', tags: '', notes: `Payout ${money(r.amount)} for sales ${money(r.match.salesTotal)}`, bankId: r.id, createdAt: nowISO() }), code);
-      await bankSetMatch(r.id, { ...r.match, feesTx: code }); logAct('TX', 'booked eBay’s cut of a payout as', code, 'eBay', money(-kept, 1)); toast(`Booked ${money(kept)} as eBay fees.`); }
-    catch (e) { toast((e && e.message) || 'Couldn’t book it.', 'err'); } U.busy = ''; render(); },
-  bkOpening: async el => { const v = num(el.dataset.v); if (!v) return;
-    if (!await confirmBox({ title: `Book ${money(v, 1)} as the starting balance?`, body: 'One line in the ledger, category Transfers, so it doesn’t count as profit or loss. After it, the books and the bank match.', ok: 'Book it' })) return;
-    const code = await nextCode('TX'); const first = Object.values(S.txs).map(t => t.date).filter(Boolean).sort()[0] || localISO();
-    await write(() => ref('txs/' + code).set({ code, date: first, desc: 'Starting balance (money in the bank before the Vault kept books)', amount: v, category: 'Transfers', method: 'Transfer', by: S.owner, payee: 'Mercury', ref: '', link: '', tags: '', notes: '', createdAt: nowISO() }), code);
-    logAct('TX', 'booked the bank starting balance as', code, 'Mercury', money(v, 1)); toast('Books and bank lined up.'); },
   bkUndo: async el => { const r = bankData().rows.find(x => x.id === el.dataset.id); if (!r || !r.match) return;
     if (r.match.tx && r.match.how !== 'exact' && !await confirmBox({ title: 'Undo this booking?', body: `The bank line goes back to “Needs booking”. The ledger line ${esc(r.match.tx)} stays; delete it there if it was wrong.`, ok: 'Undo' })) return;
     await bankSetMatch(r.id, null); toast('Back to Needs booking.'); }
@@ -3231,12 +3247,11 @@ function booksLedger() {
   const U = S.ui.books; const all = Object.values(S.txs).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.code || '').localeCompare(a.code || ''));
   const months = [...new Set(all.map(t => (t.date || '').slice(0, 7)).filter(Boolean).concat([localISO().slice(0, 7)]))].sort().reverse();
   const view = all.filter(t => (U.month === 'all' || (t.date || '').startsWith(U.month)) && (U.dir === 'all' || (U.dir === 'in' ? num(t.amount) > 0 : num(t.amount) < 0)) && (U.cat === 'all' || t.category === U.cat) && (U.who === 'all' || t.by === U.who));
-  const inn = view.filter(t => num(t.amount) > 0).reduce((a, t) => a + num(t.amount), 0); const out = view.filter(t => num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
+  const inn = view.filter(t => num(t.amount) > 0 && !isRecordOnly(t)).reduce((a, t) => a + num(t.amount), 0); const out = view.filter(t => num(t.amount) < 0 && !isRecordOnly(t)).reduce((a, t) => a + num(t.amount), 0);
   const days = Array.from({ length: 14 }, (_, i) => localISO(new Date(Date.now() - (13 - i) * 864e5)));
   const dayOut = days.map(d => -all.filter(t => t.date === d && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0)); const mx = Math.max(1, ...dayOut);
   const mLabel = m => m === 'all' ? 'All time' : new Date(m + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  return 
-    `<section class="grid g-auto"><div class="card kpi"><span class="mut" style="font-size:13px">Money in</span><span class="v mono em">${money0(inn)}</span><span class="sm mut2">${mLabel(U.month)}</span></div><div class="card kpi"><span class="mut" style="font-size:13px">Money out</span><span class="v mono cor">${money0(out)}</span><span class="sm mut2">${money0(-view.filter(t => t.category === 'Inventory acquisition').reduce((a, t) => a + num(t.amount), 0))} of it inventory</span></div><div class="glow kpi"><span style="font-size:13px;color:#9EE7BC">Net recorded movement</span><span class="v mono">${money0(inn + out)}</span><span class="sm" style="color:#9EE7BC">${mLabel(U.month)}</span></div></section>
+  return `<section class="grid g-auto"><div class="card kpi"><span class="mut" style="font-size:13px">Money in</span><span class="v mono em">${money0(inn)}</span><span class="sm mut2">${mLabel(U.month)}</span></div><div class="card kpi"><span class="mut" style="font-size:13px">Money out</span><span class="v mono cor">${money0(out)}</span><span class="sm mut2">${money0(-view.filter(t => t.category === 'Inventory acquisition').reduce((a, t) => a + num(t.amount), 0))} of it inventory</span></div><div class="glow kpi"><span style="font-size:13px;color:#9EE7BC">Net recorded movement</span><span class="v mono">${money0(inn + out)}</span><span class="sm" style="color:#9EE7BC">${mLabel(U.month)}</span></div></section>
     <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><h2>Money timeline</h2><div class="sm mut2" style="margin-top:4px">Daily outflows · last 14 days</div></div><span class="mono sm mut2">${fmtShort(days[0])} – ${fmtShort(days[13])}</span></div>
       <div role="img" aria-label="Daily outflows bar chart" style="display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1px solid #24302B;padding:0 4px">${dayOut.map((v, i) => `<div title="${fmtShort(days[i])}: ${money(-v)}" style="flex:1 1 0;min-width:6px;border-radius:4px 4px 0 0;background:${i === 13 ? '#F6C2B3' : '#F2A08A'};height:${v ? Math.max(3, v / mx * 100) : 0}%"></div>`).join('')}</div></section>
     <section class="card" style="overflow:hidden"><div style="display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap">
@@ -3244,7 +3259,7 @@ function booksLedger() {
       <select class="sel sm" id="b-dir" data-bind="ui.books.dir" aria-label="Direction"><option value="all">All transactions</option><option value="in" ${U.dir === 'in' ? 'selected' : ''}>Money in</option><option value="out" ${U.dir === 'out' ? 'selected' : ''}>Money out</option></select>
       <select class="sel sm" id="b-cat" data-bind="ui.books.cat" aria-label="Category"><option value="all">All categories</option>${TX_CATS.map(c => `<option ${U.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
       <select class="sel sm" id="b-who" data-bind="ui.books.who" aria-label="Who"><option value="all">Anyone</option>${['o1', 'o2'].map(o => `<option value="${o}" ${U.who === o ? 'selected' : ''}>${esc(ownerName(o))}</option>`).join('')}</select></div>
-      ${view.length ? `<div class="tblwrap"><table><thead><tr><th>Date</th><th>Code</th><th>Description</th><th>Category</th><th>Who</th><th>Method</th><th class="r">Amount</th><th></th></tr></thead><tbody>${view.map(t => `<tr><td class="mono mut">${fmtShort(t.date)}</td><td>${codeChip(t.code)}</td><td><div style="font-weight:500">${esc(t.desc)}</div>${t.link ? `<div class="sm" style="margin-top:3px">${codeChip(t.link)}</div>` : t.payee ? `<div class="sm mut2">${esc(t.payee)}</div>` : ''}${t.bankId || t.payoutId ? `<div class="sm" style="margin-top:3px;color:#5FE6AC">✓ in the bank</div>` : ''}</td><td><span class="tag">${esc(t.category)}</span></td><td>${esc(ownerName(t.by))}</td><td class="mut">${esc(t.method || '—')}</td><td class="mono r ${num(t.amount) >= 0 ? 'em' : 'cor'}">${money(t.amount, 1)}</td><td class="r"><button class="btn ic sm" style="width:32px" data-act="txEdit" data-code="${esc(t.code)}" aria-label="Edit ${esc(t.code)}">${ic('edit', 14)}</button></td></tr>`).join('')}</tbody></table></div>` : emptyState('No transactions match this view. Log an expense or record an intake.')}</section>`;
+      ${view.length ? `<div class="tblwrap"><table><thead><tr><th>Date</th><th>Code</th><th>Description</th><th>Category</th><th>Who</th><th>Method</th><th class="r">Amount</th><th></th></tr></thead><tbody>${view.map(t => `<tr><td class="mono mut">${fmtShort(t.date)}</td><td>${codeChip(t.code)}</td><td><div style="font-weight:500">${esc(t.desc)}</div>${t.link ? `<div class="sm" style="margin-top:3px">${codeChip(t.link)}</div>` : t.payee ? `<div class="sm mut2">${esc(t.payee)}</div>` : ''}${t.bankId ? `<div class="sm" style="margin-top:3px;color:#5FE6AC">✓ in the bank</div>` : isRecordOnly(t) ? `<div class="sm mut2" style="margin-top:3px">Sale record · the cash comes in with the eBay payout</div>` : ''}</td><td><span class="tag">${esc(t.category)}</span></td><td>${esc(ownerName(t.by))}</td><td class="mut">${esc(t.method || '—')}</td><td class="mono r ${isRecordOnly(t) ? 'mut2' : num(t.amount) >= 0 ? 'em' : 'cor'}" ${isRecordOnly(t) ? 'style="text-decoration:line-through" title="Not counted: the payout is"' : ''}>${money(t.amount, 1)}</td><td class="r"><button class="btn ic sm" style="width:32px" data-act="txEdit" data-code="${esc(t.code)}" aria-label="Edit ${esc(t.code)}">${ic('edit', 14)}</button></td></tr>`).join('')}</tbody></table></div>` : emptyState('No transactions match this view. Log an expense or record an intake.')}</section>`;
 }
 
 // ── ACTIVITY ──────────────────────────────────────────────────────
