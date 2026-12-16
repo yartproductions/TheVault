@@ -28,6 +28,8 @@ const SHOPIFY_CLIENT_ID = defineSecret('SHOPIFY_CLIENT_ID');
 const SHOPIFY_CLIENT_SECRET = defineSecret('SHOPIFY_CLIENT_SECRET');
 const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY');
+const MERCURY_API_TOKEN = defineSecret('MERCURY_API_TOKEN');
+const bank = require('./bank');
 const llm = require('./llm');
 const LISTING_MODEL = llm.DEFAULT_MODELS.anthropic;
 
@@ -1923,6 +1925,62 @@ exports.ebayPromote = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 }, logg
   await appendActivity({ type: 'SYS', verb: 'promoted', code, obj: it.title || code, detail: `${rate}% ad rate (paid only when it sells through the ad)` }).catch(() => {});
   return { on: true, pct: Number(rate) };
 }));
+
+// ── Mercury (read-only): bank balances and transactions → bankTx/{id}, bank/summary ──
+// The token lives in Secret Manager (firebase functions:secrets:set MERCURY_API_TOKEN). It is a Read Only token,
+// so nothing here can move money. Only owners can read what this writes (firestore.rules).
+async function mercuryGet(path) {
+  const token = MERCURY_API_TOKEN.value().trim();
+  if (!token || /^none$/i.test(token)) throw new HttpsError('failed-precondition', 'Mercury isn’t connected yet. Add a Read Only token: firebase functions:secrets:set MERCURY_API_TOKEN');
+  const r = await fetch(`https://api.mercury.com/api/v1${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = json.errors ? JSON.stringify(json.errors).slice(0, 200) : (json.message || `HTTP ${r.status}`); const err = new HttpsError(r.status === 401 || r.status === 403 ? 'failed-precondition' : 'internal', r.status === 401 || r.status === 403 ? 'Mercury refused the token. Make a new Read Only token and set it again.' : `Mercury: ${m}`); err.status = r.status; throw err; }
+  return json;
+}
+async function mercurySyncNow(by = 'system') {
+  const start = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  const acc = await mercuryGet('/accounts');
+  const accounts = (acc.accounts || []).filter(a => a.status !== 'archived').map(a => ({ id: a.id, name: a.nickname || a.name || 'Mercury', kind: a.kind || a.type || '', last4: String(a.accountNumber || '').slice(-4), available: Number(a.availableBalance) || 0, current: Number(a.currentBalance) || 0 }));
+  const all = [];
+  for (const a of accounts) {
+    const seen = new Set();
+    for (let offset = 0; offset < 5000; offset += 500) {
+      const r = await mercuryGet(`/account/${encodeURIComponent(a.id)}/transactions?${new URLSearchParams({ start, limit: '500', offset: String(offset) })}`);
+      const list = r.transactions || []; let fresh = 0;
+      for (const m of list) { if (seen.has(m.id)) continue; seen.add(m.id); fresh++; all.push(bank.normTx(m, { id: a.id, name: `${a.name}${a.last4 ? ' ••' + a.last4 : ''}` })); }
+      if (list.length < 500 || !fresh) break;
+    }
+  }
+  // Keep the matches people (or earlier syncs) made; match the rest.
+  const prev = new Map((await db.collection('bankTx').get()).docs.map(d => [d.id, d.data()]));
+  const txSnap = await db.collection('txs').get(); const vault = txSnap.docs.map(d => ({ code: d.id, ...d.data() }));
+  const rows = all.map(t => ({ ...t, match: (prev.get(t.id) || {}).match || null, suggest: bank.suggest(t) }));
+  const exact = bank.matchExact(rows, vault);
+  const payouts = bank.matchPayouts(rows.map(r => (exact[r.id] ? { ...r, match: exact[r.id] } : r)), vault);
+  let batch = db.batch(), n = 0, matched = 0;
+  const flush = async () => { if (n) { await batch.commit(); batch = db.batch(); n = 0; } };
+  for (const r of rows) {
+    const m = r.match || exact[r.id] || payouts[r.id] || (bank.isOwnTransfer(r) ? { ignored: 'transfer', how: 'auto' } : null);
+    if (!r.match && m) { matched++; m.at = new Date().toISOString(); m.by = 'auto'; }
+    batch.set(db.doc(`bankTx/${r.id}`), { ...r, match: m, syncedAt: new Date().toISOString() }, { merge: true }); n++;
+    if (!r.match && m && m.tx) { batch.set(db.doc(`txs/${m.tx}`), { bankId: r.id }, { merge: true }); n++; }
+    if (!r.match && m && m.payout) for (const c of m.sales) { batch.set(db.doc(`txs/${c}`), { payoutId: r.id }, { merge: true }); n++; }
+    if (n >= 400) await flush();
+  }
+  await flush();
+  const balance = accounts.reduce((a, x) => a + x.current, 0);
+  const summary = { accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
+  await db.doc('bank/summary').set(summary);
+  return summary;
+}
+exports.mercurySync = onCall({ secrets: [MERCURY_API_TOKEN], timeoutSeconds: 120 }, logged('mercurySync', async request => {
+  const me = await ownerFor(request);
+  const s = await mercurySyncNow(me.email || me.uid);
+  return { balance: s.balance, count: s.count, newlyMatched: s.newlyMatched, accounts: s.accounts.length, syncedAt: s.syncedAt };
+}));
+exports.mercurySyncScheduled = onSchedule({ schedule: 'every 30 minutes', timeZone: 'America/New_York', secrets: [MERCURY_API_TOKEN], timeoutSeconds: 120 }, async () => {
+  try { await mercurySyncNow('system'); } catch (e) { if (!/isn’t connected/.test(String(e.message))) await writeSyslog('warn', 'mercurySync', 'Mercury sync failed', String(e.message || e)).catch(() => {}); }
+});
 
 // ── Listing health: eBay's traffic for each live listing (last 30 days) ──
 // Needs sell.analytics.readonly: after this update, reconnect eBay once in Settings.

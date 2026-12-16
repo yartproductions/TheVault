@@ -299,3 +299,26 @@ Pick a listing on **Listing health** and the side panel (or the panel under the 
 - **Cover photo:** a reminder that one item on white sells better than a pile of units.
 
 Callables: `ebayCompetition`, `ebayOfferWatchers`, `ebayPromote`. These use scopes the Vault already has (sell.inventory and sell.marketing), so there's no need to reconnect.
+
+## Bookkeeping with Mercury
+
+**Bookkeeping** has three tabs:
+
+- **Overview:**
+  - Bank balance (Mercury, each account), books (the ledger added up), and **Bank vs. books**, which shows the gap and what explains it.
+  - The month's **profit & loss**: sales after eBay fees, minus the buy price of what sold, minus running costs = net profit. Money that isn't profit is listed under it: stock bought, owner money in and out, taxes.
+  - A chart of net profit by month.
+- **Bank:** every Mercury line from the last 120 days.
+  - Lines are matched automatically. An exact amount within 4 days pairs with a ledger line. An **eBay payout** pairs with the eBay sales it pays out, and the part eBay kept (labels, ad fees) can be booked as fees in one tap.
+  - Transfers between your own Mercury accounts are ignored automatically.
+  - Everything else waits under **Needs you**, with a suggested category, **Add to books** and **Ignore** (personal, duplicate).
+  - Once every line is booked, any gap left is the money that was in the bank before the Vault kept books. Book it once as the **starting balance** and the two match.
+- **Ledger:** the old transaction list. Lines that are in the bank show "✓ in the bank".
+
+**Connecting it:**
+
+1. In Mercury, go to Settings → API Tokens and create a **Read Only** token. It can't move money and needs no IP allowlist.
+2. Run `firebase functions:secrets:set MERCURY_API_TOKEN` and paste the token there.
+3. Deploy the functions.
+
+`mercurySyncScheduled` runs every 30 minutes, and owners can press **Sync Mercury** at any time. The data goes to `bankTx/{id}` and `bank/summary`, which only owners can read (firestore.rules). The only change the app itself makes there is how a line was booked. Code: `functions/bank.js`, tested in `bank.test.js`.

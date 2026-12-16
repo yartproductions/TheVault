@@ -145,6 +145,11 @@ tr.click{cursor:pointer}
 .ph .phwork{position:absolute;inset:0;display:grid;place-items:center;background:#0B0E0Dcc;font-size:11px;color:var(--mut)}
 .ph .cover{position:absolute;left:6px;top:6px;font-size:10px;padding:2px 6px;border-radius:4px;background:var(--em);color:#06120D;font-weight:600}
 .drop{border:1.5px dashed #2E3B36;border-radius:12px;display:grid;place-items:center;color:var(--mut);font-size:12px;cursor:pointer;aspect-ratio:1/1;background:transparent;text-align:center;padding:8px}
+.bktabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}.bktabs button{background:none;border:0;color:var(--mut);font:inherit;font-size:14px;padding:10px 14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.bktabs button.on{color:var(--tx);font-weight:600;box-shadow:inset 0 -2px 0 var(--em)}.bktabs b{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--soft);font-family:'JetBrains Mono',monospace;font-weight:500}
+.pl{display:flex;flex-direction:column}.plrow{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--soft);font-size:14px}.plrow em{font-style:normal;color:var(--mut2);font-size:12px;margin-left:8px}.plrow.sub{font-weight:600;border-bottom-color:var(--line2)}.plrow.total{font-weight:700;font-size:16px;border-bottom:0;padding-top:12px}.plrow.total.pos b{color:var(--em2)}.plrow.total.neg b{color:var(--cor)}.plrow.inc b{color:var(--em2)}
+.pltrend{display:flex;align-items:flex-end;gap:10px;height:130px;padding-top:6px}.pltrend>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}.pltrend i{display:block;width:100%;max-width:34px;border-radius:5px 5px 0 0}.pltrend span{font-size:11px;color:var(--mut2)}
+.bkrow{padding:12px 16px;border-bottom:1px solid var(--soft);display:flex;flex-direction:column;gap:8px}.bkrow-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bkd{width:56px;font-size:12px}.bkrow-t{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}.bkrow-t b{font-weight:600;font-size:14px}.bkrow-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-left:68px}.bkrow-a .sel{max-width:230px}
+@media (max-width:700px){.bkrow-a{padding-left:0}}
 .skkit{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
 .skstep{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
 .skstep>b{font-size:13px}
@@ -180,6 +185,7 @@ tr.click{cursor:pointer}
 .tl .rail::before{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
 .tl .pt{position:relative;margin-top:18px;width:11px;height:11px;border-radius:50%}
 .fchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--mut);font:500 12px 'Inter Tight',sans-serif;cursor:pointer}
+.fchip.on{color:#06120D;background:#3DDC97;border-color:#3DDC97}
 .fchip b{font:500 11px 'JetBrains Mono',monospace}
 .key{height:56px;border-radius:14px;border:1px solid #222C28;background:linear-gradient(180deg,#151C1A,#111715);box-shadow:inset 0 1px 0 #ffffff0d,0 2px 0 #00000055;color:var(--tx);font:500 20px 'JetBrains Mono',monospace;cursor:pointer}
 .key:hover{background:#18201D}.key:active{transform:translateY(1px)}.key.g{font:500 13px 'Inter Tight',sans-serif;color:var(--mut)}
@@ -751,6 +757,8 @@ async function boot() {
   if (S.mode === 'firebase') {
     S.db.collection('market').limit(200).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); S.market = m; renderSoon(); }, () => {});
     ref('meta/market').onSnapshot(s => { S.marketMeta = s.exists ? s.data() : {}; renderSoon(); }, () => {});
+    S.db.collection('bankTx').limit(2000).onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); S.bankTx = m; renderSoon(); }, () => {});
+    ref('bank/summary').onSnapshot(s => { S.bankSummary = s.exists ? s.data() : null; renderSoon(); }, () => {});
     ref('meta/photoCleanup').onSnapshot(s => { S.photoCleanup = s.exists ? s.data() : null; renderSoon(); }, () => {});
     ref('meta/photoCleanupPreview').onSnapshot(s => { S.photoPreview = s.exists ? s.data() : null; renderSoon(); }, () => {});
   }
@@ -1158,7 +1166,7 @@ function pMoney() {
   const mf = (k, label, o = {}) => `<div class="fld"><label for="mf-${k}">${label}</label>${o.money ? '<div class="money"><span>$</span>' : ''}<input class="in mono" id="mf-${k}" data-mfield="${k}" value="${esc(m[k] ?? '')}" ${o.num !== false ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" ${owner ? '' : 'disabled'}>${o.money ? '</div>' : ''}</div>`;
   return head('Where every dollar has to go before anyone gets paid.', 'Money', '', 'OBSIDIAN GADGET / MONEY') +
     `<section class="grid g-auto">
-      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">everything in Bookkeeping</span></div>
+      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">everything in Bookkeeping${S.mode === 'firebase' && S.bankSummary ? ` · Mercury ${money0(S.bankSummary.balance)}${Math.abs(S.bankSummary.balance - st.cash) >= 1 ? ` (<a href="#/books" onclick="bkUI().tab='overview'">check</a>)` : ' ✓'}` : ''}</span></div>
       <div class="card kpi"><span class="mut" style="font-size:13px">Profit so far</span><span class="v mono ${st.profit >= 0 ? 'em' : 'cor'}">${money0(st.profit)}</span><span class="sm mut2">sales after fees − item costs − running costs</span></div>
       <div class="${st.locked ? 'card' : 'glow'} kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="v mono ${st.locked ? 'cor' : 'em'}">${st.locked ? money0(st.short.gap) : money0(st.withdrawable)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : money0(share) + ' each if paid out'}</span></div></section>
     <div class="cols"><div class="col-main">
@@ -3089,7 +3097,137 @@ const LH_ACT = {
   }
 };
 
+/* ---------- Bookkeeping: Overview (bank vs books, profit & loss), Bank (Mercury feed), Ledger ---------- */
+const bkUI = () => S.ui.bk || (S.ui.bk = { tab: 'overview', bf: 'open', month: localISO().slice(0, 7), cat: {}, busy: '' });
+const BANK_IGNORE = [['transfer', 'Transfer between our accounts'], ['personal', 'Personal, not the business'], ['dup', 'Already in the books another way']];
+// Local mode has no bank: a believable sample built from the books so the page can be tried.
+function bankSample() {
+  if (S.bankSampleCache && S.bankSampleCache.n) return S.bankSampleCache.v;   // built once, so booked lines don't reappear as bank lines
+  const txs = Object.values(S.txs).sort((a, b) => (a.date || '').localeCompare(b.date || '')); const rows = []; const sales = txs.filter(t => t.category === 'Sales');
+  const ago = k => localISO(new Date(Date.now() - k * 864e5));
+  txs.filter(t => t.category !== 'Sales').forEach((t, i) => rows.push({ id: 'smp-' + t.code, account: 'chk', accountName: 'Checking ••4821', amount: num(t.amount), date: t.date, counterparty: t.payee || (t.category === 'Owner funding' ? 'Owner 1' : t.desc), desc: t.desc, kind: t.method === 'Card' ? 'debitCardTransaction' : 'externalTransfer', status: 'sent', match: { tx: t.code, how: 'exact', by: 'auto' } }));
+  if (sales.length) { const tot = sales.reduce((a, t) => a + num(t.amount), 0); rows.push({ id: 'smp-payout', account: 'chk', accountName: 'Checking ••4821', amount: +(tot - 23.1).toFixed(2), date: ago(1), counterparty: 'eBay', desc: 'EBAY COMUS PAYOUT', kind: 'externalTransfer', status: 'sent', match: { payout: true, sales: sales.map(t => t.code), salesTotal: +tot.toFixed(2), kept: 23.1, how: 'payout', by: 'auto' } }); }
+  rows.push({ id: 'smp-usps', account: 'chk', accountName: 'Checking ••4821', amount: -18.65, date: ago(2), counterparty: 'USPS', desc: 'USPS PO 3405700026 GARFIELD NJ', kind: 'debitCardTransaction', status: 'sent', match: null, suggest: { category: 'Shipping', method: 'Card' } });
+  rows.push({ id: 'smp-google', account: 'chk', accountName: 'Checking ••4821', amount: -2.99, date: ago(4), counterparty: 'Google', desc: 'GOOGLE *Google One', kind: 'debitCardTransaction', status: 'sent', match: null, suggest: { category: 'Software & subscriptions', method: 'Card' } });
+  rows.push({ id: 'smp-zelle', account: 'chk', accountName: 'Checking ••4821', amount: -120, date: ago(6), counterparty: 'Zelle to D. Moore', desc: 'Zelle payment', kind: 'externalTransfer', status: 'sent', match: null, suggest: { category: 'Inventory acquisition', method: 'Zelle' } });
+  rows.push({ id: 'smp-tax', account: 'sav', accountName: 'Tax savings ••7710', amount: 150, date: ago(3), counterparty: 'Checking ••4821', desc: 'Transfer from Checking', kind: 'internalTransfer', status: 'sent', match: { ignored: 'transfer', by: 'auto' }, suggest: { category: 'Transfers', method: 'Transfer' } });
+  rows.push({ id: 'smp-tax2', account: 'chk', accountName: 'Checking ••4821', amount: -150, date: ago(3), counterparty: 'Tax savings ••7710', desc: 'Transfer to Tax savings', kind: 'internalTransfer', status: 'sent', match: { ignored: 'transfer', by: 'auto' }, suggest: { category: 'Transfers', method: 'Transfer' } });
+  const bal = acc => +rows.filter(r => !acc || r.account === acc).reduce((a, r) => a + num(r.amount), 0).toFixed(2);
+  const v = { rows, summary: { sample: true, accounts: [{ id: 'chk', name: 'Checking', last4: '4821', current: bal('chk') }, { id: 'sav', name: 'Tax savings', last4: '7710', current: bal('sav') }], balance: bal(), syncedAt: nowISO(), count: rows.length, since: localISO(new Date(Date.now() - 120 * 864e5)) } };
+  S.bankSampleCache = { n: Object.keys(S.txs).length, v }; return v;
+}
+function bankData() {
+  if (S.mode !== 'firebase') { const v = bankSample(); const over = S.bankLocal || {}; return { rows: v.rows.map(r => (r.id in over ? { ...r, match: over[r.id] } : r)), summary: v.summary }; }
+  return { rows: Object.values(S.bankTx || {}), summary: S.bankSummary || null };
+}
+const bankOpen = r => !r.match && r.status !== 'failed' && r.status !== 'cancelled';
+const bankSuggest = r => r.suggest || { category: r.amount > 0 ? 'Owner funding' : 'Other', method: 'Transfer' };
+function bankStatus(r) {
+  const m = r.match;
+  if (!m) return r.status === 'pending' ? ['Pending at the bank', '#8EC3FF', '#13243A'] : ['Needs booking', '#F2C063', '#2B2312'];
+  if (m.ignored) return [`Ignored · ${(BANK_IGNORE.find(x => x[0] === m.ignored) || [0, m.ignored])[1]}`, '#9AA9A2', '#1E2026'];
+  if (m.payout) return [`eBay payout · ${m.sales.length} sale${m.sales.length === 1 ? '' : 's'}`, '#5FE6AC', '#0F2A1F'];
+  return ['In the books', '#5FE6AC', '#0F2A1F'];
+}
+// Profit and loss for one month, from the books (cash basis) plus the buy price of what sold that month.
+function booksPL(month) {
+  const txs = Object.values(S.txs).filter(t => (t.date || '').startsWith(month));
+  const sum = f => txs.filter(f).reduce((a, t) => a + num(t.amount), 0);
+  const sales = sum(t => t.category === 'Sales');
+  const cogs = itemsArr().filter(i => i.status === 'sold' && i.sale && (i.sale.date || '').startsWith(month)).reduce((a, i) => a + num(i.cost), 0);
+  const exp = {}; txs.filter(t => !NON_OPEX.includes(t.category) && num(t.amount) < 0).forEach(t => { exp[t.category] = (exp[t.category] || 0) - num(t.amount); });
+  const expenses = Object.values(exp).reduce((a, x) => a + x, 0);
+  const other = [['Bought stock', -sum(t => t.category === 'Inventory acquisition')], ['Owners put in', sum(t => t.category === 'Owner funding')], ['Owners took out', -sum(t => t.category === 'Owner payout')], ['Taxes paid', -sum(t => t.category === 'Taxes & filing')]].filter(x => Math.abs(x[1]) > 0.004);
+  return { sales, cogs, gross: sales - cogs, exp: Object.entries(exp).sort((a, b) => b[1] - a[1]), expenses, net: sales - cogs - expenses, other };
+}
+function booksOverview() {
+  const U = bkUI(); const { rows, summary } = bankData(); const vaultCash = Object.values(S.txs).reduce((a, t) => a + num(t.amount), 0);
+  const open = rows.filter(bankOpen); const openTot = open.reduce((a, r) => a + num(r.amount), 0);
+  const kept = rows.filter(r => r.match && r.match.payout && num(r.match.kept) > 0 && !r.match.feesTx);
+  const keptTot = kept.reduce((a, r) => a + num(r.match.kept), 0);
+  const ignoredSum = rows.filter(r => r.match && r.match.ignored && r.match.ignored !== 'transfer').reduce((a, r) => a + num(r.amount), 0);
+  const gap = summary ? +(summary.balance - vaultCash - ignoredSum).toFixed(2) : 0;
+  const months = [...new Set(Object.values(S.txs).map(t => (t.date || '').slice(0, 7)).filter(Boolean).concat([localISO().slice(0, 7)]))].sort().reverse();
+  const P = booksPL(U.month); const mLabel = m => new Date(m + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const trend = months.slice(0, 6).reverse().map(m => ({ m, net: booksPL(m).net })); const tmax = Math.max(1, ...trend.map(x => Math.abs(x.net)));
+  const line = (l, v, cls = '', sub = '') => `<div class="plrow ${cls}"><span>${l}${sub ? `<em>${sub}</em>` : ''}</span><b class="mono">${money(v, 1)}</b></div>`;
+  const bankCard = summary ? `<div class="card kpi"><span class="mut" style="font-size:13px">In the bank${summary.sample ? ' (sample)' : ''}</span><span class="v mono">${money(summary.balance)}</span><span class="sm mut2">${(summary.accounts || []).map(a => `${esc(a.name)}${a.last4 ? ' ••' + esc(a.last4) : ''} ${money0(a.current)}`).join(' · ')}</span><span class="sm mut2">Mercury · updated ${agoText(summary.syncedAt)}</span></div>`
+    : `<div class="card kpi"><span class="mut" style="font-size:13px">In the bank</span><span class="v mono mut2">—</span><span class="sm mut2">Connect Mercury on the Bank tab.</span></div>`;
+  const gapCard = summary ? `<div class="card kpi" style="${Math.abs(gap) < 0.01 ? '' : 'border-color:#4A3A1C'}"><span class="mut" style="font-size:13px">Bank vs. books</span><span class="v mono ${Math.abs(gap) < 0.01 ? 'em' : ''}" style="${Math.abs(gap) < 0.01 ? '' : 'color:#F2C063'}">${Math.abs(gap) < 0.01 ? 'Matches' : money(gap, 1)}</span>
+      <span class="sm mut2">${Math.abs(gap) < 0.01 ? 'Every dollar in the bank is in the books.' : [open.length ? `${open.length} bank line${open.length === 1 ? '' : 's'} not booked (${money(openTot, 1)})` : '', kept.length ? `${money(keptTot)} kept by eBay from payouts` : ''].filter(Boolean).join(' · ') || 'Something in the books isn’t in the bank yet.'}</span>
+      ${open.length || kept.length ? `<button class="btn sm" style="align-self:flex-start;margin-top:4px" data-act="bkTab" data-v="bank">Review ${open.length + kept.length}</button>` : Math.abs(gap) >= 0.01 ? `<span class="sm mut2">Every bank line is booked, so the rest is money that was in the bank before the Vault kept books.</span><button class="btn sm" style="align-self:flex-start;margin-top:4px" data-act="bkOpening" data-v="${gap}">Book ${money(gap, 1)} as the starting balance</button>` : ''}</div>` : '';
+  return `<section class="grid g-auto">${bankCard}<div class="card kpi"><span class="mut" style="font-size:13px">In the books</span><span class="v mono">${money(vaultCash)}</span><span class="sm mut2">Every transaction in the ledger added up</span></div>${gapCard}</section>
+    <div class="cols"><section class="card pad col-main" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Profit & loss</h2><select class="sel sm" data-bind="ui.bk.month" aria-label="Month">${months.map(m => `<option value="${m}" ${U.month === m ? 'selected' : ''}>${mLabel(m)}</option>`).join('')}</select></div>
+      <div class="pl">${line('Sales', P.sales, 'inc', 'after eBay fees')}${line('Cost of what sold', -P.cogs, '', 'buy price of units sold this month')}${line('Gross profit', P.gross, 'sub')}
+        ${P.exp.length ? P.exp.map(([c, v]) => line(c, -v)).join('') : '<div class="plrow"><span class="mut2">No running costs this month</span><b></b></div>'}
+        ${line('Net profit', P.net, 'total ' + (P.net >= 0 ? 'pos' : 'neg'))}</div>
+      ${P.other.length ? `<div class="sm mut2" style="margin-top:6px">Not profit or loss: ${P.other.map(([l, v]) => `${l} ${money(Math.abs(v))}`).join(' · ')}</div>` : ''}
+    </section><div class="col-side" style="display:flex;flex-direction:column;gap:12px">
+      <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Net profit by month</h2>
+        <div class="pltrend" role="img" aria-label="Net profit for the last ${trend.length} months">${trend.map(x => `<div title="${mLabel(x.m)}: ${money(x.net, 1)}"><i style="height:${Math.max(2, Math.abs(x.net) / tmax * 100)}%;background:${x.net >= 0 ? '#3DDC97' : '#F2A08A'}"></i><span>${new Date(x.m + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short' })}</span></div>`).join('')}</div></section>
+      <section class="card pad" style="display:flex;flex-direction:column;gap:8px"><h2>How this page works</h2><span class="sm mut2" style="line-height:1.6">Mercury is the record of what actually moved. Each bank line is matched to a line in the books, or booked with one tap. When the two match, the books are right. Profit & loss reads only the books.</span></section>
+    </div></div>`;
+}
+function booksBank() {
+  const U = bkUI(); const { rows, summary } = bankData(); const owner = isOwnerProfile(S.owner);
+  if (S.mode === 'firebase' && !summary) return `<section class="card pad" style="display:flex;flex-direction:column;gap:12px;max-width:760px"><h2>Connect Mercury</h2>
+      <span class="sm mut2" style="line-height:1.6">The Vault reads your Mercury accounts with a <b>Read Only</b> token. It can see balances and transactions, never move money. Only owners see bank data.</span>
+      <ol class="sm" style="line-height:1.8;margin:0;padding-left:18px"><li>In Mercury: <b>Settings → API Tokens → Add token → Read Only</b>.</li><li>On your Mac, in Terminal: <code class="mono">cd ~/TheVault && firebase functions:secrets:set MERCURY_API_TOKEN</code> and paste the token there (not in a chat or here).</li><li><code class="mono">firebase deploy --only functions</code>, then press <b>Sync now</b>.</li></ol>
+      <div>${owner ? `<button class="btn pri" data-act="bkSync" ${U.busy ? 'disabled' : ''}>${ic('sync', 16)}${U.busy === 'sync' ? 'Syncing…' : 'Sync now'}</button>` : '<span class="sm mut2">An owner connects Mercury.</span>'}</div></section>`;
+  const sorted = rows.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  const groups = { open: sorted.filter(bankOpen), fees: sorted.filter(r => r.match && r.match.payout && num(r.match.kept) > 0 && !r.match.feesTx), done: sorted.filter(r => r.match && !r.match.ignored), ignored: sorted.filter(r => r.match && r.match.ignored), all: sorted };
+  const view = U.bf === 'open' ? sorted.filter(r => groups.open.includes(r) || groups.fees.includes(r)) : groups[U.bf] || sorted;
+  const chips = [['open', 'Needs you', groups.open.length + groups.fees.length], ['done', 'In the books', groups.done.length], ['ignored', 'Ignored', groups.ignored.length], ['all', 'All', sorted.length]];
+  const row = r => { const [st, sc, sb] = bankStatus(r); const m = r.match || {}; const sg = bankSuggest(r); const cat = (U.cat || {})[r.id] || sg.category; const busy = U.busy === r.id;
+    let act = '';
+    if (!r.match && r.status !== 'pending') act = `<select class="sel sm" data-bkcat="${esc(r.id)}" aria-label="Category for ${esc(r.counterparty)}">${TX_CATS.map(c => `<option ${c === cat ? 'selected' : ''}>${c}</option>`).join('')}</select><button class="btn sm pri" data-act="bkBook" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''}>${busy ? 'Booking…' : 'Add to books'}</button><select class="sel sm" data-bkignore="${esc(r.id)}" aria-label="Ignore this line"><option value="">Ignore…</option>${BANK_IGNORE.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`;
+    else if (m.payout && num(m.kept) > 0 && !m.feesTx) act = `<span class="sm mut2">Sales ${money(m.salesTotal)} − payout ${money(r.amount)} = ${money(m.kept)} kept by eBay (labels, ad fees)</span><button class="btn sm pri" data-act="bkFees" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''}>Book ${money(m.kept)} as eBay fees</button>`;
+    else if (m.payout) act = `<span class="sm mut2">${m.sales.map(c => codeChip(c)).join(' ')}${m.feesTx ? ` · fees ${codeChip(m.feesTx)}` : ''}</span>`;
+    else if (m.tx) act = `<span class="sm mut2">${codeChip(m.tx)} ${m.how === 'exact' ? '· matched automatically' : m.by && m.by !== 'auto' ? `· booked by ${esc(ownerName(m.by))}` : ''}</span>`;
+    if (m.ignored || (m.tx && m.how !== 'exact' && !m.payout)) act += `<button class="btn sm" data-act="bkUndo" data-id="${esc(r.id)}">Undo</button>`;
+    return `<div class="bkrow"><div class="bkrow-h"><span class="mono mut2 bkd">${fmtShort(r.date)}</span><div class="bkrow-t"><b>${esc(r.counterparty || r.desc || 'Bank line')}</b><span class="sm mut2">${esc(r.desc && r.desc !== r.counterparty ? r.desc : '')}${r.desc && r.desc !== r.counterparty ? ' · ' : ''}${esc(r.accountName || '')}${!r.match && sg.why ? ` · ${esc(sg.why)}` : ''}</span></div><b class="mono ${num(r.amount) >= 0 ? 'em' : 'cor'}">${money(r.amount, 1)}</b><span class="tag" style="color:${sc};background:${sb};border-color:transparent">${esc(st)}</span></div>${act ? `<div class="bkrow-a">${act}</div>` : ''}</div>`; };
+  return `<section class="card" style="overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${chips.map(([k, l, n]) => `<button class="fchip ${U.bf === k ? 'on' : ''}" data-act="bkFilter" data-v="${k}">${l} <b class="mono">${n}</b></button>`).join('')}</div>
+      <span class="sm mut2">${summary && summary.sample ? 'Sample bank lines (local mode)' : summary ? `Mercury · ${summary.count || rows.length} lines since ${fmtShort(summary.since || '')} · updated ${agoText(summary.syncedAt)}` : ''}</span></div>
+    ${view.length ? view.map(row).join('') : `<div style="padding:22px">${emptyState(U.bf === 'open' ? 'Nothing to book. The bank and the books agree.' : 'Nothing here.')}</div>`}</section>`;
+}
 function pBooks() {
+  const U = bkUI(); const { rows, summary } = bankData(); const owner = isOwnerProfile(S.owner);
+  const need = rows.filter(bankOpen).length + rows.filter(r => r.match && r.match.payout && num(r.match.kept) > 0 && !r.match.feesTx).length;
+  const tabs = [['overview', 'Overview', ''], ['bank', 'Bank', need ? String(need) : ''], ['ledger', 'Ledger', String(Object.keys(S.txs).length)]];
+  return head('Bank, books and profit, in one place.', 'Bookkeeping', `${S.mode === 'firebase' && owner && summary ? `<button class="btn" data-act="bkSync" ${U.busy ? 'disabled' : ''}>${ic('sync', 16)}${U.busy === 'sync' ? 'Syncing…' : 'Sync Mercury'}</button>` : ''}<button class="btn" data-act="csvTx">${ic('down', 16)}Export CSV</button><button class="btn pri" data-act="txNew">${ic('plus', 16, 2.2)}Log transaction</button>`, 'OBSIDIAN GADGET / FINANCES') +
+    `<nav class="bktabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="bkTab" data-v="${k}">${l}${n ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>` +
+    (U.tab === 'bank' ? booksBank() : U.tab === 'ledger' ? booksLedger() : booksOverview());
+}
+async function bankSetMatch(id, match) {
+  if (S.mode !== 'firebase') { S.bankLocal = { ...(S.bankLocal || {}), [id]: match }; renderSoon(); return; }
+  await write(() => ref('bankTx/' + id).update({ match }));
+}
+const BK_ACT = {
+  bkTab: el => { bkUI().tab = el.dataset.v; render(); },
+  bkFilter: el => { bkUI().bf = el.dataset.v; render(); },
+  bkSync: async () => { const U = bkUI(); U.busy = 'sync'; render(); try { const r = await S.fb.call('mercurySync', {}); toast(`Mercury synced: ${r.count} lines, ${r.newlyMatched} newly matched. Balance ${money(r.balance)}.`); } catch (e) { toast((e && e.message) || 'Mercury sync failed.', 'err'); } U.busy = ''; render(); },
+  bkBook: async el => { const U = bkUI(); const r = bankData().rows.find(x => x.id === el.dataset.id); if (!r) return; const sg = bankSuggest(r); const category = (U.cat || {})[r.id] || sg.category;
+    U.busy = r.id; render();
+    try { const code = await nextCode('TX'); await write(() => ref('txs/' + code).set({ code, date: r.date, desc: r.counterparty || r.desc || 'Bank line', amount: num(r.amount), category, method: sg.method || 'Transfer', by: S.owner, payee: r.counterparty || '', ref: '', link: '', tags: '', notes: r.desc || '', bankId: r.id, createdAt: nowISO() }), code);
+      await bankSetMatch(r.id, { tx: code, how: 'manual', by: S.owner, at: nowISO() }); logAct('TX', 'booked a bank line as', code, r.counterparty || r.desc, `${category} · ${money(r.amount, 1)}`); toast(`Booked as ${category}: ${code}.`); }
+    catch (e) { toast((e && e.message) || 'Couldn’t book it.', 'err'); } U.busy = ''; render(); },
+  bkFees: async el => { const U = bkUI(); const r = bankData().rows.find(x => x.id === el.dataset.id); if (!r || !r.match) return; const kept = num(r.match.kept);
+    U.busy = r.id; render();
+    try { const code = await nextCode('TX'); await write(() => ref('txs/' + code).set({ code, date: r.date, desc: 'Kept by eBay from a payout (labels, ad fees)', amount: -kept, category: 'Marketplace fees', method: 'Payout', by: S.owner, payee: 'eBay', ref: '', link: '', tags: '', notes: `Payout ${money(r.amount)} for sales ${money(r.match.salesTotal)}`, bankId: r.id, createdAt: nowISO() }), code);
+      await bankSetMatch(r.id, { ...r.match, feesTx: code }); logAct('TX', 'booked eBay’s cut of a payout as', code, 'eBay', money(-kept, 1)); toast(`Booked ${money(kept)} as eBay fees.`); }
+    catch (e) { toast((e && e.message) || 'Couldn’t book it.', 'err'); } U.busy = ''; render(); },
+  bkOpening: async el => { const v = num(el.dataset.v); if (!v) return;
+    if (!await confirmBox({ title: `Book ${money(v, 1)} as the starting balance?`, body: 'One line in the ledger, category Transfers, so it doesn’t count as profit or loss. After it, the books and the bank match.', ok: 'Book it' })) return;
+    const code = await nextCode('TX'); const first = Object.values(S.txs).map(t => t.date).filter(Boolean).sort()[0] || localISO();
+    await write(() => ref('txs/' + code).set({ code, date: first, desc: 'Starting balance (money in the bank before the Vault kept books)', amount: v, category: 'Transfers', method: 'Transfer', by: S.owner, payee: 'Mercury', ref: '', link: '', tags: '', notes: '', createdAt: nowISO() }), code);
+    logAct('TX', 'booked the bank starting balance as', code, 'Mercury', money(v, 1)); toast('Books and bank lined up.'); },
+  bkUndo: async el => { const r = bankData().rows.find(x => x.id === el.dataset.id); if (!r || !r.match) return;
+    if (r.match.tx && r.match.how !== 'exact' && !await confirmBox({ title: 'Undo this booking?', body: `The bank line goes back to “Needs booking”. The ledger line ${esc(r.match.tx)} stays; delete it there if it was wrong.`, ok: 'Undo' })) return;
+    await bankSetMatch(r.id, null); toast('Back to Needs booking.'); }
+};
+function booksLedger() {
   const U = S.ui.books; const all = Object.values(S.txs).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.code || '').localeCompare(a.code || ''));
   const months = [...new Set(all.map(t => (t.date || '').slice(0, 7)).filter(Boolean).concat([localISO().slice(0, 7)]))].sort().reverse();
   const view = all.filter(t => (U.month === 'all' || (t.date || '').startsWith(U.month)) && (U.dir === 'all' || (U.dir === 'in' ? num(t.amount) > 0 : num(t.amount) < 0)) && (U.cat === 'all' || t.category === U.cat) && (U.who === 'all' || t.by === U.who));
@@ -3097,7 +3235,7 @@ function pBooks() {
   const days = Array.from({ length: 14 }, (_, i) => localISO(new Date(Date.now() - (13 - i) * 864e5)));
   const dayOut = days.map(d => -all.filter(t => t.date === d && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0)); const mx = Math.max(1, ...dayOut);
   const mLabel = m => m === 'all' ? 'All time' : new Date(m + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  return head('Inventory purchases and the other costs of running the company.', 'Bookkeeping', `<button class="btn" data-act="csvTx">${ic('down', 16)}Export CSV</button><button class="btn pri" data-act="txNew">${ic('plus', 16, 2.2)}Log transaction</button>`, 'OBSIDIAN GADGET / FINANCES') +
+  return 
     `<section class="grid g-auto"><div class="card kpi"><span class="mut" style="font-size:13px">Money in</span><span class="v mono em">${money0(inn)}</span><span class="sm mut2">${mLabel(U.month)}</span></div><div class="card kpi"><span class="mut" style="font-size:13px">Money out</span><span class="v mono cor">${money0(out)}</span><span class="sm mut2">${money0(-view.filter(t => t.category === 'Inventory acquisition').reduce((a, t) => a + num(t.amount), 0))} of it inventory</span></div><div class="glow kpi"><span style="font-size:13px;color:#9EE7BC">Net recorded movement</span><span class="v mono">${money0(inn + out)}</span><span class="sm" style="color:#9EE7BC">${mLabel(U.month)}</span></div></section>
     <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div><h2>Money timeline</h2><div class="sm mut2" style="margin-top:4px">Daily outflows · last 14 days</div></div><span class="mono sm mut2">${fmtShort(days[0])} – ${fmtShort(days[13])}</span></div>
       <div role="img" aria-label="Daily outflows bar chart" style="display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1px solid #24302B;padding:0 4px">${dayOut.map((v, i) => `<div title="${fmtShort(days[i])}: ${money(-v)}" style="flex:1 1 0;min-width:6px;border-radius:4px 4px 0 0;background:${i === 13 ? '#F6C2B3' : '#F2A08A'};height:${v ? Math.max(3, v / mx * 100) : 0}%"></div>`).join('')}</div></section>
@@ -3106,7 +3244,7 @@ function pBooks() {
       <select class="sel sm" id="b-dir" data-bind="ui.books.dir" aria-label="Direction"><option value="all">All transactions</option><option value="in" ${U.dir === 'in' ? 'selected' : ''}>Money in</option><option value="out" ${U.dir === 'out' ? 'selected' : ''}>Money out</option></select>
       <select class="sel sm" id="b-cat" data-bind="ui.books.cat" aria-label="Category"><option value="all">All categories</option>${TX_CATS.map(c => `<option ${U.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
       <select class="sel sm" id="b-who" data-bind="ui.books.who" aria-label="Who"><option value="all">Anyone</option>${['o1', 'o2'].map(o => `<option value="${o}" ${U.who === o ? 'selected' : ''}>${esc(ownerName(o))}</option>`).join('')}</select></div>
-      ${view.length ? `<div class="tblwrap"><table><thead><tr><th>Date</th><th>Code</th><th>Description</th><th>Category</th><th>Who</th><th>Method</th><th class="r">Amount</th><th></th></tr></thead><tbody>${view.map(t => `<tr><td class="mono mut">${fmtShort(t.date)}</td><td>${codeChip(t.code)}</td><td><div style="font-weight:500">${esc(t.desc)}</div>${t.link ? `<div class="sm" style="margin-top:3px">${codeChip(t.link)}</div>` : t.payee ? `<div class="sm mut2">${esc(t.payee)}</div>` : ''}</td><td><span class="tag">${esc(t.category)}</span></td><td>${esc(ownerName(t.by))}</td><td class="mut">${esc(t.method || '—')}</td><td class="mono r ${num(t.amount) >= 0 ? 'em' : 'cor'}">${money(t.amount, 1)}</td><td class="r"><button class="btn ic sm" style="width:32px" data-act="txEdit" data-code="${esc(t.code)}" aria-label="Edit ${esc(t.code)}">${ic('edit', 14)}</button></td></tr>`).join('')}</tbody></table></div>` : emptyState('No transactions match this view. Log an expense or record an intake.')}</section>`;
+      ${view.length ? `<div class="tblwrap"><table><thead><tr><th>Date</th><th>Code</th><th>Description</th><th>Category</th><th>Who</th><th>Method</th><th class="r">Amount</th><th></th></tr></thead><tbody>${view.map(t => `<tr><td class="mono mut">${fmtShort(t.date)}</td><td>${codeChip(t.code)}</td><td><div style="font-weight:500">${esc(t.desc)}</div>${t.link ? `<div class="sm" style="margin-top:3px">${codeChip(t.link)}</div>` : t.payee ? `<div class="sm mut2">${esc(t.payee)}</div>` : ''}${t.bankId || t.payoutId ? `<div class="sm" style="margin-top:3px;color:#5FE6AC">✓ in the bank</div>` : ''}</td><td><span class="tag">${esc(t.category)}</span></td><td>${esc(ownerName(t.by))}</td><td class="mut">${esc(t.method || '—')}</td><td class="mono r ${num(t.amount) >= 0 ? 'em' : 'cor'}">${money(t.amount, 1)}</td><td class="r"><button class="btn ic sm" style="width:32px" data-act="txEdit" data-code="${esc(t.code)}" aria-label="Edit ${esc(t.code)}">${ic('edit', 14)}</button></td></tr>`).join('')}</tbody></table></div>` : emptyState('No transactions match this view. Log an expense or record an intake.')}</section>`;
 }
 
 // ── ACTIVITY ──────────────────────────────────────────────────────
@@ -4312,7 +4450,7 @@ const LB_ACT = {
   lbClear() { const U = lbUI(); if (U.url) URL.revokeObjectURL(U.url); S.ui.labels = null; render(); },
   lbPrint() { const U = lbUI(); if (!U.url) return; const w = window.open(U.url, '_blank'); if (!w) toast('Pop-up blocked. Use Download instead.'); }
 };
-Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT, SK_ACT);
+Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT, SK_ACT, BK_ACT);
 document.addEventListener('input', ev => {
   S.lastAct = Date.now(); const el = ev.target;
   if (el.dataset.bind) {
@@ -4346,6 +4484,8 @@ document.addEventListener('change', ev => {
   if (el.dataset.ebaspect) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).ebayAspects || {}; write(() => ref('items/' + code).update({ packet: { ebayAspects: { ...cur, [el.dataset.ebaspect]: el.value.trim() } }, updatedAt: nowISO() }), code); }
   if (el.dataset.ebloc) { S.ui.ebLoc = { ...(S.ui.ebLoc || {}), [el.dataset.ebloc]: el.value.trim() }; }
   if (el.dataset.upload) { uploadPhotos(el.dataset.upload, el.files); el.value = ''; }
+  if (el.dataset.bkcat) { const U = bkUI(); U.cat = { ...(U.cat || {}), [el.dataset.bkcat]: el.value }; }
+  if (el.dataset.bkignore && el.value) { const id = el.dataset.bkignore, why = el.value; bankSetMatch(id, { ignored: why, by: S.owner, at: nowISO() }).then(() => toast('Ignored. It won’t count against the books.')).catch(() => {}); }
   if (el.dataset.skoffer) { S.ui.skOffer = { ...(S.ui.skOffer || {}), [el.dataset.skoffer]: num(el.value) }; renderSoon(); }
   if (el.dataset.skpct) { S.ui.skPct = { ...(S.ui.skPct || {}), [el.dataset.skpct]: num(el.value) }; renderSoon(); }
   if (el.dataset.lbfile) { const fs = [...el.files]; el.value = ''; lbAdd(fs); }

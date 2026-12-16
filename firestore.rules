@@ -64,6 +64,18 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // ── Mercury bank feed: written by the backend (read-only token); owners read it and record how each line is booked ──
+    match /bankTx/{id} {
+      allow read: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['match']);
+      allow create, delete: if false;
+    }
+    match /bank/{id} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+
     // ── admin board: legal / tax / bank tasks and a dated log ──
     match /admin/{id} {
       allow read: if isVaultUser();
