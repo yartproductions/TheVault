@@ -324,3 +324,16 @@ Callables: `ebayCompetition`, `ebayOfferWatchers`, `ebayPromote`. These use scop
 3. Deploy the functions.
 
 `mercurySyncScheduled` runs every 30 minutes, and owners can press **Sync Mercury** at any time. The data goes to `bankTx/{id}` and `bank/summary`, which only owners can read (firestore.rules). The only change the app itself makes there is how a line was booked. Code: `functions/bank.js`, tested in `bank.test.js`.
+
+## Next buy rounds (Money)
+
+**Next buy** works in rounds with two pots:
+
+- **Goal:** what the round should spend on stock. This is the "Next buy goal" under Rules.
+- **Ready to spend:** money that came in since the round started (eBay payouts, other sales), up to the goal, minus the stock bought since then (Inventory acquisition).
+
+Payouts fill Next buy first. Only money beyond the goal goes on to tax, running costs and the float, so stock buying never uses their money.
+
+The bar shows **spent · ready · still to come**. When the goal has come in and been spent, **Start round N+1** closes the round and logs it in the round history (in, spent, dates).
+
+Within 30 days of an estimated-tax date, a notice says how short the tax jar is. Because Next buy gets payouts first, keep some aside for tax.
