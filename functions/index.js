@@ -1980,8 +1980,11 @@ async function mercurySyncNow(by = 'system') {
   // eBay's own report for each payout (fees, labels, ads, which orders), read with the sell.finances permission.
   let ebayFinances = 'ok';
   try { ebayFinances = await attachPayoutReports(rows.map(r => ({ ...r, match: r.match || exact[r.id] || payouts[r.id] || null }))); } catch (e) { ebayFinances = 'error'; await writeSyslog('warn', 'mercurySync', 'eBay payout report failed', String(e.message || e)).catch(() => {}); }
+  // Money still at eBay (sold, not yet paid out), as eBay reports it.
+  let ebayFunds = null;
+  if (ebayFinances === 'ok') try { const f = await ebayFinancesGet('/seller_funds_summary'); const v = x => +Number((x && x.value) || 0).toFixed(2); ebayFunds = { total: v(f.totalFunds), available: v(f.availableFunds), processing: v(f.processingFunds), onHold: v(f.fundsOnHold), at: new Date().toISOString() }; } catch (e) { if (e.status === 401 || e.status === 403) ebayFinances = 'reconnect'; }
   const balance = accounts.reduce((a, x) => a + x.current, 0);
-  const summary = { ebayFinances, accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
+  const summary = { ebayFunds, ebayFinances, accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
   await db.doc('bank/summary').set(summary);
   return summary;
 }

@@ -1139,7 +1139,11 @@ function roundState() {
 }
 function moneyState() {
   const m = moneyCfg(), txs = cashTxs();
-  const cash = txs.reduce((a, t) => a + num(t.amount), 0);
+  const books = txs.reduce((a, t) => a + num(t.amount), 0);
+  // With Mercury connected, cash is the real money: every Mercury account plus what eBay still holds for you
+  // (as eBay reports it). The ledger total is shown beside it; Bookkeeping explains any gap.
+  const bs = S.mode === 'firebase' ? S.bankSummary : null; const atEbay = bs && bs.ebayFunds ? num(bs.ebayFunds.total) : 0;
+  const cash = bs ? num(bs.balance) + atEbay : books;
   const sales = txs.filter(t => t.category === 'Sales').reduce((a, t) => a + num(t.amount), 0);              // payouts after fees, minus refunds
   const soldCost = itemsArr().filter(i => i.status === 'sold' && i.sale).reduce((a, i) => a + num(i.cost), 0);
   const opex = -txs.filter(t => !NON_OPEX.includes(t.category) && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
@@ -1159,7 +1163,7 @@ function moneyState() {
     b.have = Math.min(b.need, left); left -= b.have; b.full = b.have >= b.need - 0.005;
   }
   const firstShort = buckets.find(b => !b.full);
-  return { cash, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.key === 'acq' ? rs.toCome : firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null, round: rs };
+  return { cash, books, bank: bs ? num(bs.balance) : null, atEbay, real: !!bs, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.key === 'acq' ? rs.toCome : firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null, round: rs };
 }
 /* Deadlines: dates move to the next business day when they land on a weekend. */
 function nextBizDay(d) { const x = new Date(d + 'T12:00:00'); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return localISO(x); }
@@ -1212,7 +1216,7 @@ function pMoney() {
   const mf = (k, label, o = {}) => `<div class="fld"><label for="mf-${k}">${label}</label>${o.money ? '<div class="money"><span>$</span>' : ''}<input class="in mono" id="mf-${k}" data-mfield="${k}" value="${esc(m[k] ?? '')}" ${o.num !== false ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" ${owner ? '' : 'disabled'}>${o.money ? '</div>' : ''}</div>`;
   return head('Where every dollar has to go before anyone gets paid.', 'Money', '', 'OBSIDIAN GADGET / MONEY') + taxHeadsUp(st) +
     `<section class="grid g-auto">
-      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">everything in Bookkeeping${S.mode === 'firebase' && S.bankSummary ? ` · Mercury ${money0(S.bankSummary.balance)}${Math.abs(S.bankSummary.balance - st.cash) >= 1 ? ` (<a href="#/books" onclick="bkUI().tab='overview'">check</a>)` : ' ✓'}` : ''}</span></div>
+      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">${st.real ? `Mercury ${money0(st.bank)}${st.atEbay ? ` + at eBay ${money0(st.atEbay)}` : ''} · real money` : 'everything in Bookkeeping'}</span>${st.real && Math.abs(st.books - st.cash) >= 1 ? `<span class="sm mut2">Books say ${money0(st.books)} · <a href="#/books">see why</a></span>` : ''}</div>
       <div class="card kpi"><span class="mut" style="font-size:13px">Profit so far</span><span class="v mono ${st.profit >= 0 ? 'em' : 'cor'}">${money0(st.profit)}</span><span class="sm mut2">sales after fees − item costs − running costs</span></div>
       <div class="${st.locked ? 'card' : 'glow'} kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="v mono ${st.locked ? 'cor' : 'em'}">${st.locked ? money0(st.short.gap) : money0(st.withdrawable)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : money0(share) + ' each if paid out'}</span></div></section>
     <div class="cols"><div class="col-main">
