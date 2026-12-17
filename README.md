@@ -337,3 +337,20 @@ Payouts fill Next buy first. Only money beyond the goal goes on to tax, running 
 The bar shows **spent · ready · still to come**. When the goal has come in and been spent, **Start round N+1** closes the round and logs it in the round history (in, spent, dates).
 
 Within 30 days of an estimated-tax date, a notice says how short the tax jar is. Because Next buy gets payouts first, keep some aside for tax.
+
+## Exports (serial log for every order)
+
+**Exports** (side menu, next to eBay orders) records which exact unit left in each order, by serial number. That way, if a buyer returns a different unit, you can prove it.
+
+- **To export:** orders from the last 14 days that don't have serials yet, with units of the same order grouped.
+  - Scan or type each unit's serial and press Enter. A USB or Bluetooth barcode scanner types straight into the field. On phones whose browser supports it, **Scan** uses the camera. On iPhone, use the keyboard's Scan Text.
+  - If the serial was recorded at intake, it's offered in one tap.
+  - **Log export** saves it.
+  - A serial already used in another order, or on another unit, is refused.
+  - Older orders without serials are folded away underneath.
+- **Exported:** every order with its serials. Search by serial, order, buyer or item, and export to CSV.
+- **Return check:** scan the serial on the unit that came back (the order number is optional).
+  - The Vault says **Match**, **Not the unit we sent** (and which order that serial actually went out in, if any), or **Not found**.
+  - It writes the text for the eBay return or case in one tap, and can save the check to the order.
+
+Saved on the sale as `export: { serials, at, by }` and `returnCheck: { serial, result, at, by }`.
