@@ -354,3 +354,17 @@ Within 30 days of an estimated-tax date, a notice says how short the tax jar is.
   - It writes the text for the eBay return or case in one tap, and can save the check to the order.
 
 Saved on the sale as `export: { serials, at, by }` and `returnCheck: { serial, result, at, by }`.
+
+## Shipments (Exports → Shipments)
+
+**Shipments** is the first tab of Exports and shows where each eBay order from the last 45 days is:
+
+**Paid → Serials logged → Shipped → On the way → Expected [eBay's delivery window]**
+
+- **Filters:** Open · To ship · On the way · Past expected · All.
+- **To ship:** shows the ship-by date. Orders due within 24 hours say **Ship today**; orders past it are marked **Late**.
+- **Shipped:** shows the carrier and tracking number (opens USPS, UPS or FedEx tracking) and the ship date.
+- **Past expected delivery:** shipped orders more than a day past eBay's latest delivery date, for one week, with a nudge to check tracking and message the buyer before a case. After that they're shown as history.
+- **Serials:** each order shows whether its serials are logged, with a shortcut to **To export**.
+
+All of it comes from eBay's Fulfillment API (callable `ebayShipments`, `functions/shipments.js`, tested). Carrier delivery scans aren't read; USPS/UPS tracking keys can be added later.

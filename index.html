@@ -154,6 +154,9 @@ tr.click{cursor:pointer}
 .mround{gap:10px}.rbar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#1B2420}.rbar i{display:block;height:100%}.rbar .sp{background:#7C8B84}.rbar .rd{background:#3DDC97}.rbar .tc{background:repeating-linear-gradient(135deg,#1F2A25 0 6px,#18201C 6px 12px)}
 .rpots{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.rpots>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}.rpots b{font-size:18px;font-weight:500}
 .rhist{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut2);padding-top:6px;border-top:1px solid var(--soft)}
+.trrow{padding:14px 16px;border-bottom:1px solid var(--soft);display:flex;flex-direction:column;gap:10px}.trrow-h{display:flex;gap:10px;align-items:flex-start}.trt{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trrow-h>div{display:flex;flex-direction:column;gap:3px}
+.trsteps{display:flex;align-items:center;gap:0;flex-wrap:nowrap;overflow-x:auto}.trsteps span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--mut2);white-space:nowrap;min-width:64px}.trsteps span b{width:12px;height:12px;border-radius:999px;border:2px solid #36463F;background:var(--card)}.trsteps span.on{color:var(--tx)}.trsteps span.on b{background:#3DDC97;border-color:#3DDC97}.trsteps i{flex:1 1 30px;min-width:16px;height:2px;background:#26312C;margin-bottom:18px}.trsteps i.on{background:#3DDC97}
+.trrow-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .exorder{padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}.exorder-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.exorder-h>div{display:flex;flex-direction:column;gap:3px}
 .exunit{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}.exunit-h{display:flex;gap:10px;align-items:center}.exunit-t{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exser{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.exser .in{flex:1 1 220px;min-width:0}.exchip{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;border-radius:8px;background:#0F2A1F;color:#5FE6AC;font-size:13px}.exchip button{background:none;border:0;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
@@ -3312,7 +3315,7 @@ const BK_ACT = {
 /* ---------- Exports: every unit that leaves is logged by serial number, so a return can be checked against it ----------
    Each sale is one unit; units of the same order are grouped. Serials are scanned (barcode scanner or camera) or typed.
    Saved on the sale as export: { serials, at, by }. A return check is saved as returnCheck on the order's first sale. */
-const exUI = () => S.ui.ex || (S.ui.ex = { tab: 'ship', q: '', draft: {}, busy: '', ret: { order: '', serial: '', result: null } });
+const exUI = () => S.ui.ex || (S.ui.ex = { tab: 'track', q: '', draft: {}, busy: '', ret: { order: '', serial: '', result: null } });
 const normSerial = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function exOrders() {
   const groups = new Map();
@@ -3364,16 +3367,66 @@ function exReturnCheck() {
       <div class="fld"><label for="ex-rs">Serial on the returned unit</label><input class="in mono" id="ex-rs" data-exret="1" value="${esc(R.serial)}" placeholder="Scan or type, then Enter" autocapitalize="characters" spellcheck="false"></div></div>
     <div class="acts" style="justify-content:flex-start">${'BarcodeDetector' in window ? `<button class="btn" data-act="exScan" data-code="__ret">${ic('photo', 16)}Scan</button>` : ''}<button class="btn pri" data-act="exCheck">Check</button></div>${out}</section>`;
 }
+/* ---------- Shipments: where each order is (eBay data: paid → serials → shipped → on the way → expected by) ---------- */
+const trUI = () => S.ui.tr || (S.ui.tr = { list: null, loading: false, err: '', f: 'open', at: '', sample: false });
+function trSample() {
+  const now = Date.now(); const d = k => new Date(now - k * 864e5).toISOString(); const out = [];
+  Object.values(S.sales || {}).filter(s => s.channel === 'eBay').forEach((s, i) => { const it = S.items[s.item] || {}; const age = Math.max(0, Math.round((now - Date.parse(s.date + 'T12:00:00')) / 864e5));
+    const shipped = age >= 2; const estMax = new Date(Date.parse(s.date + 'T12:00:00') + 7 * 864e5).toISOString();
+    const over = (now - Date.parse(estMax)) / 864e5; const stage = !shipped ? 'toship' : over > 8 ? 'past' : over > 1 ? 'check' : 'transit';
+    out.push({ orderId: s.order || s.code, created: s.date + 'T12:00:00Z', buyer: s.buyer || 'buyer', shipTo: ['Orange, CA', 'Murfreesboro, TN', 'Woodland Hills, CA', 'Austin, TX'][i % 4], items: [{ title: it.title || s.item, qty: 1 }], total: num(s.price), stage, flags: stage === 'check' ? ['pastWindow'] : [], shipBy: new Date(Date.parse(s.date + 'T12:00:00') + 2 * 864e5).toISOString(), estMin: new Date(Date.parse(s.date + 'T12:00:00') + 4 * 864e5).toISOString(), estMax, shippedAt: shipped ? d(age - 1) : '', tracking: shipped ? [{ number: i % 2 ? '1ZAC98180397471108' : '9300111047400033456265', carrier: i % 2 ? 'UPS' : 'USPS', url: '#' }] : [], serials: { units: 1, logged: s.export ? 1 : 0 } }); });
+  // one order still to ship, due today
+  out.unshift({ orderId: '05-14290-77120', created: d(1), buyer: 'r***n', shipTo: 'Bayamon, PR', items: [{ title: 'SK hynix 64GB DDR4-2933 ECC RDIMM', qty: 1 }], total: 349.99, stage: 'toship', flags: ['shipToday'], shipBy: new Date(now + 6 * 3600e3).toISOString(), estMin: new Date(now + 3 * 864e5).toISOString(), estMax: new Date(now + 6 * 864e5).toISOString(), shippedAt: '', tracking: [], serials: { units: 1, logged: 0 } });
+  return out;
+}
+async function trLoad() {
+  const U = trUI(); U.loading = true; U.err = ''; render();
+  try { if (S.mode !== 'firebase' || !S.fb) { U.list = trSample(); U.sample = true; } else { const r = await S.fb.call('ebayShipments', { days: 45 }); U.list = r.shipments || []; U.sample = false; } U.at = nowISO(); }
+  catch (e) { U.err = (e && e.message) || 'Couldn’t read eBay orders.'; }
+  U.loading = false; render();
+}
+const TR_STAGE = { toship: ['To ship', '#F2C063', '#2B2312'], transit: ['On the way', '#8EC3FF', '#13243A'], check: ['Past expected delivery', '#F2A08A', '#2E1B16'], past: ['Window passed · no scan data', '#9AA9A2', '#1E2026'], cancelled: ['Cancelled', '#9AA9A2', '#1E2026'], refunded: ['Refunded', '#9AA9A2', '#1E2026'] };
+const dShort = iso => iso ? fmtShort(String(iso).slice(0, 10)) : '';
+function trRow(s) {
+  const [sl, sc, sb] = TR_STAGE[s.stage] || TR_STAGE.transit; const ser = s.serials; const serOk = ser && ser.units && ser.logged >= ser.units;
+  const sent = ['transit', 'check', 'past'].includes(s.stage); const steps = [['Paid', true], ['Serials', serOk], ['Shipped', sent], ['On the way', sent], [s.estMax ? `Expected ${dShort(s.estMin) && dShort(s.estMin) !== dShort(s.estMax) ? dShort(s.estMin) + '–' : ''}${dShort(s.estMax)}` : 'Delivered', false]];
+  const flag = s.flags.includes('lateShip') ? `<div class="sm" style="color:#F2A08A"><b>Late:</b> ship-by date was ${dShort(s.shipBy)}. Ship it now and add the tracking number.</div>`
+    : s.flags.includes('shipToday') ? `<div class="sm" style="color:#F2C063"><b>Ship today</b> · ship-by ${new Date(s.shipBy).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>`
+    : s.flags.includes('pastWindow') ? `<div class="sm" style="color:#F2A08A"><b>Should have arrived by ${dShort(s.estMax)}.</b> Open the tracking to see where it is; if it’s stuck, message the buyer before they open a case.</div>` : '';
+  return `<div class="trrow"><div class="trrow-h"><div style="flex:1;min-width:0"><b class="trt">${esc((s.items[0] || {}).title || 'Order')}${s.items.length > 1 ? ` <span class="mut2">+${s.items.length - 1} more</span>` : (s.items[0] || {}).qty > 1 ? ` <span class="mut2">× ${s.items[0].qty}</span>` : ''}</b>
+      <span class="sm mut2"><span class="mono">${esc(s.orderId)}</span> · ${dShort(s.created)} · ${esc(s.buyer)}${s.shipTo ? ' · to ' + esc(s.shipTo) : ''} · ${money(s.total)}</span></div><span class="tag" style="color:${sc};background:${sb};border-color:transparent">${sl}</span></div>
+    ${s.stage === 'cancelled' || s.stage === 'refunded' ? '' : `<div class="trsteps">${steps.map(([l, on], i) => `${i ? `<i class="${on ? 'on' : ''}"></i>` : ''}<span class="${on ? 'on' : ''}"><b></b>${esc(l)}</span>`).join('')}</div>`}
+    ${flag}
+    <div class="trrow-a">${s.tracking.map(t => `<a class="btn sm" href="${esc(t.url || '#')}" target="_blank" rel="noopener">${esc(t.carrier)} <span class="mono">${esc(t.number)}</span> ↗</a>`).join('')}${s.shippedAt ? `<span class="sm mut2">shipped ${dShort(s.shippedAt)}</span>` : s.shipBy && s.stage === 'toship' ? `<span class="sm mut2">ship by ${dShort(s.shipBy)}</span>` : ''}
+      ${s.stage === 'cancelled' || s.stage === 'refunded' || s.stage === 'past' ? '' : ser && ser.units ? (serOk ? '<span class="sm" style="color:#5FE6AC">✓ serials logged</span>' : '<button class="btn sm" data-act="exTab" data-v="ship">Log serials</button>') : ''}</div></div>`;
+}
+function exShipments() {
+  const U = trUI(); if (!U.list && !U.loading && !U.err) setTimeout(trLoad, 0);
+  const all = U.list || []; const open = all.filter(s => s.stage === 'toship' || s.stage === 'transit' || s.stage === 'check');
+  const groups = { open, toship: all.filter(s => s.stage === 'toship'), transit: all.filter(s => s.stage === 'transit'), check: all.filter(s => s.stage === 'check'), all };
+  const chips = [['open', 'Open', open.length], ['toship', 'To ship', groups.toship.length], ['transit', 'On the way', groups.transit.length], ['check', 'Past expected', groups.check.length], ['all', 'All 45 days', all.length]];
+  groups.check = all.filter(s => s.stage === 'check');
+  const late = groups.toship.filter(s => s.flags.includes('lateShip')).length;
+  const view = (groups[U.f] || open).slice().sort((a, b) => { const r = { toship: 0, check: 1, transit: 2 }; return (r[a.stage] ?? 3) - (r[b.stage] ?? 3) || (a.shipBy || '').localeCompare(b.shipBy || ''); });
+  return (U.err ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(U.err)}</div></div>` : '') +
+    `<section class="card" style="overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${chips.map(([k, l, n]) => `<button class="fchip ${U.f === k ? 'on' : ''}" data-act="trFilter" data-v="${k}">${l} <b class="mono">${n}</b></button>`).join('')}</div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="sm mut2">${U.sample ? 'Sample orders (local mode)' : U.at ? `From eBay · ${agoText(U.at)}` : ''}${late ? ` · <b style="color:#F2A08A">${late} late to ship</b>` : ''}</span><button class="btn sm" data-act="trLoad" ${U.loading ? 'disabled' : ''}>${ic('sync', 14)}${U.loading ? 'Loading…' : 'Refresh'}</button></div></div>
+      ${U.loading && !U.list ? '<div style="padding:22px" class="sm mut2">Reading your eBay orders…</div>' : view.length ? view.map(trRow).join('') : `<div style="padding:22px">${emptyState(U.f === 'open' ? 'Nothing to ship or on the way.' : 'Nothing here.')}</div>`}</section>
+    <div class="sm mut2" style="margin-top:10px">Stages come from eBay: paid, shipped (tracking number and date), and the delivery window eBay gave the buyer. Delivery scans aren’t read yet, so “Past expected delivery” means check the tracking link.</div>`;
+}
+const TR_ACT = { trLoad: () => trLoad(), trFilter: el => { trUI().f = el.dataset.v; render(); } };
 function pExports() {
   const U = exUI(); const all = exOrders(); const since = localISO(new Date(Date.now() - 14 * 864e5));
   const todo = all.filter(o => !o.done && (o.date || '') >= since); const old = all.filter(o => !o.done && (o.date || '') < since); const done = all.filter(o => o.done);
   const q = normSerial(U.q); const qText = String(U.q || '').toLowerCase().trim();
   const doneView = done.filter(o => !qText || (o.order || '').toLowerCase().includes(qText) || (o.buyer || '').toLowerCase().includes(qText) || o.units.some(u => (u.sale.export.serials || []).some(x => normSerial(x).includes(q)) || ((u.item || {}).title || '').toLowerCase().includes(qText)));
-  const tabs = [['ship', 'To export', todo.length], ['done', 'Exported', done.length], ['returns', 'Return check', '']];
-  return head('Every unit that leaves is logged by serial, so a return can be checked against what you sent.', 'Exports',
+  const tr = trUI(); const trOpen = (tr.list || []).filter(x => x.stage === 'toship' || x.stage === 'check').length;
+  const tabs = [['track', 'Shipments', tr.list ? trOpen || '' : ''], ['ship', 'To export', todo.length], ['done', 'Exported', done.length], ['returns', 'Return check', '']];
+  return head('Where every order is, and which exact unit went in each box.', 'Exports',
       U.tab === 'done' ? `<button class="btn" data-act="exCsv">${ic('down', 16)}CSV</button>` : '') +
     `<nav class="bktabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" class="${U.tab === k ? 'on' : ''}" data-act="exTab" data-v="${k}">${l}${n !== '' ? `<b>${n}</b>` : ''}</button>`).join('')}</nav>` +
-    (U.tab === 'returns' ? exReturnCheck()
+    (U.tab === 'track' ? exShipments() : U.tab === 'returns' ? exReturnCheck()
       : U.tab === 'done' ? `<div style="display:flex;margin-bottom:12px"><label class="search" style="flex:0 1 460px">${ic('search', 16)}<input type="search" data-bind="ui.ex.q" value="${esc(U.q)}" placeholder="Search a serial, order, buyer or item"></label></div>${doneView.length ? doneView.map(o => exOrderCard(o, true)).join('') : `<section class="card pad">${emptyState(done.length ? 'Nothing matches.' : 'Exported orders show up here once their serials are logged.')}</section>`}`
       : (todo.length ? `<div class="sm mut2" style="margin-bottom:10px">Scan each unit before it goes in the box. A USB or Bluetooth barcode scanner works in the field too; on iPhone, tap the field and use Scan Text.</div>${todo.map(o => exOrderCard(o, true)).join('')}` : `<section class="card pad">${emptyState('Every order from the last 14 days has its serials logged.')}</section>`)
         + (old.length ? `<details class="exold"><summary class="sm mut2">${old.length} older order${old.length === 1 ? '' : 's'} without serials (shipped before Exports). Log them if you still know the serials.</summary>${old.map(o => exOrderCard(o, true)).join('')}</details>` : ''));
@@ -4652,7 +4705,7 @@ const LB_ACT = {
   lbClear() { const U = lbUI(); if (U.url) URL.revokeObjectURL(U.url); S.ui.labels = null; render(); },
   lbPrint() { const U = lbUI(); if (!U.url) return; const w = window.open(U.url, '_blank'); if (!w) toast('Pop-up blocked. Use Download instead.'); }
 };
-Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT, SK_ACT, BK_ACT, EX_ACT);
+Object.assign(ACT, ORD_ACT, LH_ACT, LB_ACT, SK_ACT, BK_ACT, EX_ACT, TR_ACT);
 document.addEventListener('input', ev => {
   S.lastAct = Date.now(); const el = ev.target;
   if (el.dataset.bind) {

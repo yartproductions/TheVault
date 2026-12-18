@@ -30,6 +30,7 @@ const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const OPENAI_API_KEY = defineSecret('OPENAI_API_KEY');
 const MERCURY_API_TOKEN = defineSecret('MERCURY_API_TOKEN');
 const bank = require('./bank');
+const shipments = require('./shipments');
 const llm = require('./llm');
 const LISTING_MODEL = llm.DEFAULT_MODELS.anthropic;
 
@@ -2083,6 +2084,30 @@ exports.ebayRecentOrders = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 60 },
     snaps.forEach(sn => { if (sn.exists) asks[sn.id] = { sentAt: sn.data().sentAt || '', by: sn.data().by || '' }; });
   }
   return { orders: rows.map(r => ({ ...r, asked: asks[r.orderId.replace(/\//g, '_')] || null, blocked: reviews.blockReason(r) })), defaultText: reviews.DEFAULT_TEXT, fetchedAt: new Date().toISOString() };
+}));
+
+// Shipment tracker: recent eBay orders with their stage (to ship / on the way / past the window), ship-by date,
+// delivery window and tracking, plus whether the Vault has the serials logged (Exports).
+exports.ebayShipments = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 }, logged('ebayShipments', async request => {
+  await memberFor(request);
+  if (!(await ebaySettings()).connected) throw new HttpsError('failed-precondition', 'Connect eBay in Settings first.');
+  const days = Math.min(90, Math.max(7, Math.round(+((request.data || {}).days) || 45)));
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  let next = `/sell/fulfillment/v1/order?filter=${encodeURIComponent(`creationdate:[${since}..]`)}&limit=50`;
+  const orders = [];
+  for (let page = 0; next && page < 6; page++) { const r = await ebaySell('GET', next); orders.push(...(r.orders || [])); next = r.next ? r.next.replace(/^https:\/\/api(\.sandbox)?\.ebay\.com/, '') : ''; }
+  const out = [];
+  for (const o of orders) {
+    let f = [];
+    if (String(o.orderFulfillmentStatus || '') !== 'NOT_STARTED') { try { const r = await ebaySell('GET', `/sell/fulfillment/v1/order/${encodeURIComponent(o.orderId)}/shipping_fulfillment`); f = r.fulfillments || []; } catch (e) {} }
+    out.push(shipments.shipmentOf(o, f));
+  }
+  // Serials logged in Exports, by eBay order number.
+  const sales = await db.collection('sales').where('channel', '==', 'eBay').get(); const ex = {};
+  sales.docs.forEach(d => { const x = d.data(); const k = x.ebayOrderId || x.order; if (!k) return; const e = ex[k] || (ex[k] = { units: 0, logged: 0 }); e.units++; if (x.export && (x.export.serials || []).length) e.logged++; });
+  out.forEach(s => { s.serials = ex[s.orderId] || null; });
+  out.sort((a, b) => b.created.localeCompare(a.created));
+  return { shipments: out, fetchedAt: new Date().toISOString(), days };
 }));
 
 exports.ebayMessageBuyers = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 300 }, logged('ebayMessageBuyers', async request => {
