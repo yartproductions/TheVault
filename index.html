@@ -1170,18 +1170,21 @@ function moneyState() {
   ];
   // Two places money sits: the bank, and the eBay balance (where the float is kept). The float jar is filled from
   // the eBay balance first; everything else comes from the bank. Without Mercury, it's all one pool (the books).
-  const floatB = buckets.find(b => b.key === 'float');
-  const floatFromEbay = Math.min(floatB.need, Math.max(0, atEbay));
-  // The rest of the eBay balance is real money too, so it joins the bank for every other jar.
-  let left = Math.max(0, (bs ? num(bs.balance) : cash) + Math.max(0, atEbay) - floatFromEbay);
-  for (const b of buckets) {
-    if (b.key === 'acq') { b.have = Math.max(0, Math.min(rs.ready, left)); left -= b.have; b.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; continue; }   // ready-to-spend money is held for stock
-    if (b.key === 'float') { const fromBank = Math.min(b.need - floatFromEbay, left); left -= fromBank; b.have = floatFromEbay + fromBank; b.atEbay = floatFromEbay; b.full = b.have >= b.need - 0.005; continue; }
-    b.have = Math.min(b.need, left); left -= b.have; b.full = b.have >= b.need - 0.005;
-  }
-  // Whatever is left after tax, running costs and the float goes into Next buy automatically, up to the goal.
-  const acqB = buckets.find(b => b.key === 'acq'); const topUp = Math.max(0, Math.min(left, rs.toCome));
-  if (topUp > 0) { left -= topUp; acqB.have += topUp; rs.topUp = topUp; rs.funded += topUp; rs.ready += topUp; rs.toCome -= topUp; acqB.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; }
+  // Two kinds of money: spendable now (bank + what eBay has available) and held (eBay funds on hold or still
+  // processing, which can't pay anything yet). The float sits at eBay, so held money fills it first. Next buy,
+  // tax and running costs use spendable money first; any held money left over only counts once eBay releases it.
+  const ef = bs && bs.ebayFunds ? bs.ebayFunds : null;
+  let held = ef ? Math.max(0, num(ef.onHold) + num(ef.processing)) : 0;
+  let spend = Math.max(0, (bs ? num(bs.balance) + Math.max(0, atEbay) - held : cash));
+  const take = need => { const a = Math.min(need, spend); spend -= a; const h = Math.min(need - a, held); held -= h; return [a, h]; };
+  const floatB = buckets.find(b => b.key === 'float'), acqB = buckets.find(b => b.key === 'acq');
+  { const h = Math.min(floatB.need, held); held -= h; const [a] = take(floatB.need - h); floatB.have = h + a; floatB.atEbay = Math.min(floatB.have, atEbay); floatB.full = floatB.have >= floatB.need - 0.005; }
+  { const [a, h] = take(Math.max(0, rs.ready)); acqB.have = a + h; rs.readyNow = a; rs.readyHeld = h; acqB.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; }
+  for (const b of buckets) { if (b.key === 'acq' || b.key === 'float') continue; const [a, h] = take(b.need); b.have = a + h; b.held = h; b.full = b.have >= b.need - 0.005; }
+  // What's left goes into Next buy automatically, up to the goal.
+  { const room = Math.max(0, rs.toCome); const a = Math.min(room, spend); spend -= a; const h = Math.min(room - a, held); held -= h; const t = a + h;
+    if (t > 0) { acqB.have += t; rs.topUp = t; rs.funded += t; rs.ready += t; rs.toCome -= t; rs.readyNow = (rs.readyNow || 0) + a; rs.readyHeld = (rs.readyHeld || 0) + h; acqB.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; } }
+  let left = spend + held;
   const free = Math.max(0, left);
   const firstShort = buckets.find(b => !b.full);
   return { cash, books, bank: bs ? num(bs.balance) : null, atEbay, ebayFunds: bs ? bs.ebayFunds || null : null, ebayPerm: bs ? bs.ebayFinances || '' : '', real: !!bs, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, free, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.key === 'acq' ? rs.toCome : firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null, round: rs };
@@ -1217,7 +1220,7 @@ function roundBlock(rs, num1, owner, free = 0) {
   const hist = (moneyCfg().rounds || []).slice(-4).reverse();
   return `<div class="mbucket mround"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-weight:600">${num1}. Next buy · Round ${rs.n}</span><span class="sm mut2">since ${fmtShort(rs.start)} · goal <b class="mono">${money0(g)}</b></span></div>
     ${g ? `<div class="rbar" role="img" aria-label="Spent ${money0(rs.spent)}, ready ${money0(Math.max(0, rs.ready))}, still to come ${money0(rs.toCome)}"><i class="sp" style="width:${spentW}%"></i><i class="rd" style="width:${readyW}%"></i><i class="tc" style="width:${comeW}%"></i></div>
-    <div class="rpots"><div><span class="sm mut2">Ready to spend on stock</span><b class="mono em">${money(Math.max(0, rs.ready))}</b></div><div><span class="sm mut2">Spent this round</span><b class="mono">${money(rs.spent)}</b></div><div><span class="sm mut2">Still to come from payouts</span><b class="mono mut2">${money(rs.toCome)}</b></div></div>
+    <div class="rpots"><div><span class="sm mut2">Ready to spend on stock</span><b class="mono em">${money(Math.max(0, rs.readyNow ?? rs.ready))}</b>${rs.readyHeld > 0.5 ? `<span class="sm mut2">+ ${money(rs.readyHeld)} when eBay releases its hold</span>` : ''}</div><div><span class="sm mut2">Spent this round</span><b class="mono">${money(rs.spent)}</b></div><div><span class="sm mut2">Still to come from payouts</span><b class="mono mut2">${money(rs.toCome)}</b></div></div>
     ${rs.over > 0.004 ? `<div class="sm" style="color:#F2A08A">Spent ${money(rs.over)} more than has come in this round, so it came out of the other jars.</div>` : ''}
     ${rs.ins.length || rs.added || rs.topUp ? `<div class="sm mut2">Came in this round: ${rs.ins.slice(-4).map(t => `${fmtShort(t.date)} ${money(t.amount)}`).join(' · ')}${rs.added ? ` · moved in by hand ${money(rs.added)}` : ''}${rs.topUp ? ` · ${money(rs.topUp)} from money left after the other jars` : ''}${rs.ins.length > 4 ? ` · +${rs.ins.length - 4} more` : ''}${rs.extra > 0.004 ? ` · ${money(rs.extra)} past the goal went on to the other jars` : ''}</div>` : '<div class="sm mut2">Nothing has come in since the round started. The next payout lands here first.</div>'}
     ${owner && free >= 1 && rs.toCome >= 1 ? `<div class="mdue"><span>${money(free)} is free after every jar is covered.</span><button class="btn sm pri" data-act="roundAdd" data-v="${Math.min(free, rs.toCome).toFixed(2)}">Move ${money(Math.min(free, rs.toCome))} into this round</button></div>` : ''}
@@ -1244,7 +1247,7 @@ function pMoney() {
       <div class="${st.locked ? 'card' : 'glow'} kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="v mono ${st.locked ? 'cor' : 'em'}">${st.locked ? money0(st.short.gap) : money0(st.withdrawable)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : money0(share) + ' each if paid out'}</span></div></section>
     <div class="cols"><div class="col-main">
     <section class="card pad" style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Before anyone gets paid</h2><span class="sm mut2">payouts fill Next buy first, then the rest top to bottom</span></div>
-      ${st.buckets.map((b, i) => b.key === 'acq' ? roundBlock(b.round, i + 1, owner, st.free) : `<div class="mbucket"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font-weight:600">${i + 1}. ${esc(b.name)} ${b.full ? '<span class="tag" style="color:#5FE6AC">full</span>' : ''}</span><span class="mono">${money0(b.have)} <span class="mut2">of ${money0(b.need)}</span></span></div>${blocksBar(b.have, b.need, b.mark)}<div class="sm mut2">${esc(b.why)}${b.key === 'float' && st.real ? (st.ebayFunds ? ` ${money0(b.atEbay || 0)} of it is the eBay balance.` : ' Kept in the eBay balance: connect eBay finances to count it (Settings → Connect eBay).') : ''}</div></div>`).join('')}
+      ${st.buckets.map((b, i) => b.key === 'acq' ? roundBlock(b.round, i + 1, owner, st.free) : `<div class="mbucket"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font-weight:600">${i + 1}. ${esc(b.name)} ${b.full ? '<span class="tag" style="color:#5FE6AC">full</span>' : ''}</span><span class="mono">${money0(b.have)} <span class="mut2">of ${money0(b.need)}</span></span></div>${blocksBar(b.have, b.need, b.mark)}<div class="sm mut2">${esc(b.why)}${b.held > 0.5 ? ` ${money0(b.held)} of it is still held by eBay, so it isn’t usable yet.` : ''}${b.key === 'float' && st.real ? (st.ebayFunds ? ` ${money0(b.atEbay || 0)} of it is the eBay balance${num(st.ebayFunds.onHold) ? ', held money first' : ''}.` : ' Kept in the eBay balance: connect eBay finances to count it (Settings → Connect eBay).') : ''}</div></div>`).join('')}
       <div class="mbucket ${st.locked ? '' : 'open'}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">5. Withdrawable</span><span class="mono ${st.locked ? 'mut2' : 'em'}">${money0(st.withdrawable)}</span></div>
         ${st.locked ? `<div class="sm" style="color:#F2C063">${st.short.unset ? 'Payouts locked until the next-buy goal is set (Rules, below).' : `Payouts locked until the ${esc(st.short.name)} is full · ${money0(st.short.gap)} to go.`}</div>` : `<div class="sm mut2">Reinvest adds it to the next buy. Pay out splits it ${ppl.length} ways (${money0(share)} each) and logs it in Bookkeeping.</div>
         <div class="acts" style="justify-content:flex-start"><button class="btn pri" data-act="moneyReinvest" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Reinvest ${money0(st.withdrawable)}</button><button class="btn" data-act="moneyPayout" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Pay out ${money0(st.withdrawable)}</button></div>`}</div></section>
