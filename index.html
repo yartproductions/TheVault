@@ -1158,13 +1158,17 @@ function moneyState() {
   const sales = txs.filter(t => t.category === 'Sales').reduce((a, t) => a + num(t.amount), 0);              // payouts after fees, minus refunds
   const soldCost = itemsArr().filter(i => i.status === 'sold' && i.sale).reduce((a, i) => a + num(i.cost), 0);
   const opex = -txs.filter(t => !NON_OPEX.includes(t.category) && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
-  const profit = sales - soldCost - opex;
+  // Profit counts everything sold, not just what has reached the bank: every sale record (net of eBay fees, minus
+  // refunds), but not the payouts themselves, which are the same money arriving later. Money still sitting at eBay
+  // is already earned and already taxable, so the tax jar has to cover it too.
+  const earned = Object.values(S.txs).filter(t => t.category === 'Sales' && t.method !== 'Payout' && t.tags !== 'eBay payout').reduce((a, t) => a + num(t.amount), 0);
+  const profit = earned - soldCost - opex;
   const taxPaid = -txs.filter(t => t.category === 'Taxes & filing' && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
   const paidOut = -txs.filter(t => t.category === 'Owner payout').reduce((a, t) => a + num(t.amount), 0);
   const rs = roundState();
   const buckets = [
     { key: 'acq', name: 'Next buy', round: rs, why: rs.goal ? `Round ${rs.n}: payouts fill it first, stock buys come out of it.` : 'Set the goal for the next round below.', need: rs.goal },
-    { key: 'tax', name: 'Tax jar', why: `${num(m.taxPct)}% of profit, minus taxes already paid. This is owed — never touch it.`, need: Math.max(0, profit * num(m.taxPct) / 100 - taxPaid) },
+    { key: 'tax', name: 'Tax jar', why: `${num(m.taxPct)}% of profit on everything sold (paid out or still at eBay), minus taxes already paid. This is owed — never touch it.`, need: Math.max(0, profit * num(m.taxPct) / 100 - taxPaid) },
     { key: 'run', name: 'Running costs', why: `${num(m.cushionMonths)} months × ${money0(monthlyRunning())}/month of running costs${oneTimePending() ? ` + ${money0(oneTimePending())} of one-time costs not paid yet` : ''}.`, need: num(m.cushionMonths) * monthlyRunning() + oneTimePending() },
     { key: 'float', name: 'eBay float', why: `Returns & refunds money. ${money0(num(m.floatMin))} first, growing to ${money0(num(m.floatTarget))}.`, need: num(m.floatTarget), mark: num(m.floatMin) },
   ];
