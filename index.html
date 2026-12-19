@@ -1161,7 +1161,7 @@ function moneyState() {
   // Profit counts everything sold, not just what has reached the bank: every sale record (net of eBay fees, minus
   // refunds), but not the payouts themselves, which are the same money arriving later. Money still sitting at eBay
   // is already earned and already taxable, so the tax jar has to cover it too.
-  const earned = Object.values(S.txs).filter(t => t.category === 'Sales' && t.method !== 'Payout' && t.tags !== 'eBay payout').reduce((a, t) => a + num(t.amount), 0);
+  const earned = Object.values(S.txs).filter(t => t.category === 'Sales' && !isPayoutTx(t)).reduce((a, t) => a + num(t.amount), 0);
   const profit = earned - soldCost - opex;
   const taxPaid = -txs.filter(t => t.category === 'Taxes & filing' && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
   const paidOut = -txs.filter(t => t.category === 'Owner payout').reduce((a, t) => a + num(t.amount), 0);
@@ -3217,6 +3217,9 @@ function ebayPayoutMode() {
   const exact = Object.values(S.txs).some(t => t.paidIn);   // eBay's payout reports have linked sale records
   return { first: p[0], cutoff: localISO(new Date(Date.parse(p[0] + 'T12:00:00') - 10 * 864e5)), last: p[p.length - 1], exact };
 }
+// A payout landing in the bank (auto-booked, or booked by hand from a bank line). Sale records also say method
+// 'Payout', so the tag / bank link is what tells them apart.
+const isPayoutTx = t => t.tags === 'eBay payout' || (!!t.bankId && t.method === 'Payout');
 const isEbaySaleRecord = t => t.category === 'Sales' && t.tags === 'eBay' && !t.bankId;
 // With eBay's reports: a sale record stops counting as cash when a payout paid it, or once payouts reach the bank.
 // Without them: from 10 days before the first payout in the bank.
