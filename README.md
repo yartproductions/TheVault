@@ -1,6 +1,6 @@
 # Obsidian Vault
 
-The Obsidian Gadget internal app covers intake, the Inventory Vault, the Master Vault, Shopify listing packets with photos, sales, the Customer Vault, bookkeeping and an activity log of who did what. It is a static site: one `index.html` plus `config.js`, with no build step.
+The Gadget Flippers internal app covers intake, the Inventory Vault, the Master Vault, Shopify listing packets with photos, sales, the Customer Vault, bookkeeping and an activity log of who did what. It is a static site: one `index.html` plus `config.js`, with no build step.
 
 ## Files
 

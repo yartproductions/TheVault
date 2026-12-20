@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Obsidian Vault</title>
+<title>Gadget Flippers · Vault</title>
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -785,11 +786,15 @@ async function boot() {
   render();
 }
 
+const LOGO_SRC = 'icons/gf-logo.png';
+let LOGO_DATA = '';   // the logo as a data URL, so receipts carry it inside the page (works offline / in print)
+fetch(LOGO_SRC).then(r => r.blob()).then(b => { const fr = new FileReader(); fr.onload = () => { LOGO_DATA = fr.result; }; fr.readAsDataURL(b); }).catch(() => {});
+const LOGO_IMG = h => `<img class="logo" src="${LOGO_SRC}" alt="Gadget Flippers" style="height:${h}px;width:auto;display:block">`;
 // ── Firebase sign-in screen (only in Firebase mode, once per device) ──
 function signInScreen() {
   const L = S.login || (S.login = { email: '', pw: '', err: '', busy: false, info: '' });
   return `<div style="min-height:100vh;display:grid;place-items:center;padding:40px 16px"><div class="card" style="width:100%;max-width:420px;padding:32px;display:flex;flex-direction:column;gap:18px">
-    <div class="brand" style="padding:0"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span>Obsidian Gadget</div>
+    <div class="brand" style="padding:0">${LOGO_IMG(60)}</div>
     <div><div class="eyebrow">SIGN IN THIS DEVICE</div><h1 style="margin:8px 0 0;font-size:26px;letter-spacing:-.6px">Connect to the vault</h1><p class="mut2" style="margin:8px 0 0;font-size:14px">Use the vault account created in Firebase. You stay signed in on this device; owner PINs still lock the workspace.</p></div>
     <div class="fld"><label for="lg-e">Email</label><input class="in" id="lg-e" type="email" autocomplete="username" data-bind="login.email" value="${esc(L.email)}"></div>
     <div class="fld"><label for="lg-p">Password</label><input class="in" id="lg-p" type="password" autocomplete="current-password" data-bind="login.pw" value="${esc(L.pw)}"></div>
@@ -996,7 +1001,7 @@ function lockScreen() {
   if (!S.pinsLoaded || !S.loaded.settings) return '<div class="skel">Opening the vault…</div>';
   const L = S.lock; const first = !(S.pins && S.pins.o1 && S.pins.o2);
   const h = new Date().getHours(); const greet = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const brand = `<div class="brand" style="padding:0"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span>Obsidian Gadget</div>`;
+  const brand = `<div class="brand" style="padding:0">${LOGO_IMG(60)}</div>`;
   const themeBtn = `<button type="button" class="btn ic lk-theme" data-act="themeToggle" aria-label="${isLight() ? 'Switch to dark mode' : 'Switch to light mode'}">${ic(isLight() ? 'moon' : 'sun', 18)}</button>`;
   let card;
   if (first) {
@@ -1050,7 +1055,7 @@ function pMore(member) {
 function shell() {
   const requested = S.route.page; const p = requested === 'settings' && !isOwnerProfile(S.owner) ? 'dashboard' : requested; const on = NAV_ALIAS[p] || p; const o = S.owner; const member = !isOwnerProfile(o);
   const side = `<aside class="side">
-    <div class="brand"><span class="gem" style="color:#3DDC97">${ic('gem', 20, 1.6)}</span>Obsidian Gadget</div>
+    <div class="brand">${LOGO_IMG(44)}</div>
     <a class="btn pri" href="#/intake" style="height:42px">${ic('plus', 16, 2.2)}New Intake</a>
     <nav class="nav">${NAV.filter(([k]) => k !== 'settings' || !member).map(([k, l, i]) => `<a href="#/${k}" class="${on === k ? 'on' : ''}">${ic(i)}${l}</a>`).join('')}</nav>
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? MEMBER_COLORS[0] : OWNER_COLORS[o][0]};color:${member ? MEMBER_COLORS[1] : OWNER_COLORS[o][1]}">${esc((ownerName(o)[0] || '?').toUpperCase())}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}" title="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 16)}</button><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
@@ -1062,7 +1067,7 @@ function shell() {
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
   const tabs = [['dashboard', 'Home', 'dash'], ['inventory', 'Inventory', 'box'], ['intake', 'Intake', 'plus'], ['money', 'Money', 'wallet'], ['more', 'More', 'sliders']];
   const tabOn = k => k === 'intake' ? p === 'intake' : k === 'inventory' ? on === 'inventory' && p !== 'intake' : k === 'more' ? !['dashboard', 'inventory', 'money', 'intake', 'item', 'sell'].includes(p) : on === k;
-  const phone = `<header class="ptop"><span class="gem" style="color:#3DDC97">${ic('gem', 18, 1.6)}</span><span style="font-weight:600">Obsidian Gadget</span><span class="ptop-r"><span class="sync" id="syncline-p"></span><button class="btn sm" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 15)}</button><button class="btn sm" data-act="lock" aria-label="Lock">${ic('lock', 15)}</button></span></header>
+  const phone = `<header class="ptop">${LOGO_IMG(28)}<span class="ptop-r"><span class="sync" id="syncline-p"></span><button class="btn sm" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 15)}</button><button class="btn sm" data-act="lock" aria-label="Lock">${ic('lock', 15)}</button></span></header>
     <nav class="tabbar">${tabs.map(([k, l, i]) => `<a href="#/${k}" class="${k === 'intake' ? 'tb-pri ' : ''}${tabOn(k) ? 'on' : ''}" aria-label="${l}">${ic(i, k === 'intake' ? 22 : 20, k === 'intake' ? 2.2 : 1.8)}<span>${l}</span></a>`).join('')}</nav>`;
   const page = p === 'more' ? pMore(member) : (PAGES[p] || pDashboard)();
   return `<div class="shell">${side}${phone}<main class="main">${notLive}${loading || page}</main></div>`;
@@ -1556,6 +1561,7 @@ function pItem() {
     <div class="acts">${codeChip(it.code, false)}${it.purchaseId ? codeChip(it.purchaseId) : ''}${it.sale && it.sale.code ? codeChip(it.sale.code) : ''}${chip(st)}<span class="sm mut2">Bought ${fmtDate(it.acquired)} by ${esc(ownerName(it.by))}</span></div>
     <input class="in" id="if-title" data-ifield="title" data-code="${esc(it.code)}" value="${esc(ival(it, 'title'))}" aria-label="Item title" style="font-size:28px;font-weight:600;letter-spacing:-.8px;height:auto;padding:4px 8px;margin-left:-9px;background:transparent;border-color:transparent">
   </div><div class="acts">
+    ${it.purchaseId && S.purchases[it.purchaseId] ? `<button class="btn" data-act="puReceipt" data-code="${esc(it.purchaseId)}">${ic('printer', 16)}Receipt PDF</button>` : ''}
     ${st !== 'sold' && st !== 'arch' ? `<a class="btn" href="#/sell/${encodeURIComponent(it.code)}">${ic('cash', 16)}Record sale</a>` : ''}
     ${st === 'arch' ? `<button class="btn" data-act="unarchive" data-code="${esc(it.code)}">Restore to stock</button>` : st !== 'sold' ? `<button class="btn" data-act="archive" data-code="${esc(it.code)}">Archive</button>` : ''}
     ${nextSt && nextSt !== 'sold' && st !== 'arch' ? `<button class="btn pri" data-act="advance" data-code="${esc(it.code)}">Advance to ${STATUS[nextSt][0]}${ic('right', 16, 2)}</button>` : ''}
@@ -2292,7 +2298,7 @@ function pIntake() {
         ${prof ? `<ul style="margin:0;padding-left:18px;font-size:13px;color:#C9D4CF;line-height:1.6">${prof.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</div>
       <div class="fld"><label for="n-trait">Set it yourself</label>${prof ? `<select class="sel" id="n-trait" data-cfield="trait" data-code="${esc(prof.c.code)}">` : `<select class="sel" id="n-trait" data-bind="ui.intake.c.trait">`}<option value="auto">Auto (from their history)</option>${['easy', 'fair', 'tough', 'careful'].map(k => `<option value="${k}" ${(prof ? prof.c.trait : N.c.trait) === k ? 'selected' : ''}>${TRAITS[k][0]}</option>`).join('')}</select></div>
       ${prof ? `<div class="grid g3" style="gap:8px"><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Bought</div><div class="mono" style="font-size:15px;margin-top:4px">${money0(prof.total)}</div></div><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Deals</div><div class="mono" style="font-size:15px;margin-top:4px">${prof.buys.length}</div></div><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Duds</div><div class="mono" style="font-size:15px;margin-top:4px">${prof.duds}</div></div></div>
-      <div style="display:flex;flex-direction:column"><b style="font-size:13px;color:#C9D4CF;margin-bottom:4px">Past buys</b>${prof.buys.slice(0, 6).map(p => { const n = (p.items || []).length; const it0 = S.items[(p.items || [])[0]]; return `<div style="display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="mono mut2" style="width:52px;flex:none">${fmtShort(p.date)}</span><span style="flex:1;min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n > 1 ? n + ' × ' : ''}${esc(it0 ? it0.title : p.code)}</span>${DEALS[p.deal] ? `<span class="mut2">${esc(DEALS[p.deal][0])}</span>` : ''}</span><span class="mono">${money0(p.total)}</span></div>`; }).join('') || '<span class="sm mut2">No purchases yet.</span>'}</div>` : ''}
+      <div style="display:flex;flex-direction:column"><b style="font-size:13px;color:#C9D4CF;margin-bottom:4px">Past buys</b>${prof.buys.slice(0, 6).map(p => { const n = (p.items || []).length; const it0 = S.items[(p.items || [])[0]]; return `<div style="display:flex;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="mono mut2" style="width:52px;flex:none">${fmtShort(p.date)}</span><span style="flex:1;min-width:0"><span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n > 1 ? n + ' × ' : ''}${esc(it0 ? it0.title : p.code)}</span>${DEALS[p.deal] ? `<span class="mut2">${esc(DEALS[p.deal][0])}</span>` : ''}</span><span class="mono">${money0(p.total)}</span><button type="button" class="btn sm ic" data-act="puReceipt" data-code="${esc(p.code)}" aria-label="Receipt PDF for ${esc(p.code)}" title="Receipt PDF">${ic('printer', 14)}</button></div>`; }).join('') || '<span class="sm mut2">No purchases yet.</span>'}</div>` : ''}
     </aside>`;
   };
 
@@ -2880,7 +2886,7 @@ async function adCreate(doc) {
 /* Orders come from eBay through the ebayRecentOrders function (nothing is stored in the Vault except which
    orders were already asked, in reviewAsks). eBay lets a seller politely ask for feedback; it doesn't allow
    asking only for positive feedback or giving anything in return, so the default message does neither. */
-const REVIEW_TEXT = 'Hi {name}, thanks for buying {item} from us! We hope it arrived safely and works great. If everything went well, we’d really appreciate it if you left us feedback on eBay. It helps a small shop like ours a lot. If anything isn’t right, just message us here and we’ll sort it out. Thanks again! Obsidian Gadget';
+const REVIEW_TEXT = 'Hi {name}, thanks for buying {item} from us! We hope it arrived safely and works great. If everything went well, we’d really appreciate it if you left us feedback on eBay. It helps a small shop like ours a lot. If anything isn’t right, just message us here and we’ll sort it out. Thanks again! Gadget Flippers';
 const SAMPLE_ORDERS = () => { const d = n => new Date(Date.now() - n * 864e5).toISOString(); return [
   { orderId: '01-00001-00001', created: d(1), buyer: 'sample_buyer1', name: 'Alex', items: [{ title: 'Apple iPod nano 7th Gen 16GB Silver', itemId: '100000000001', qty: 1 }], total: 84.5, shipped: false, cancelled: false, refunded: false, asked: null, blocked: '' },
   { orderId: '01-00001-00002', created: d(6), buyer: 'sample_buyer2', name: 'Sam', items: [{ title: 'SK hynix 64GB DDR4-2933 ECC RDIMM', itemId: '100000000002', qty: 4 }], total: 520, shipped: true, cancelled: false, refunded: false, asked: null, blocked: '' },
@@ -3942,7 +3948,7 @@ async function backup() {
 async function restore(file) {
   let data; try { data = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t a valid backup.', 'err'); return; }
   const legacy = !data.app && Array.isArray(data.items);
-  if (!legacy && data.app !== 'obsidian-vault') { toast('That file isn’t an Obsidian Vault backup.', 'err'); return; }
+  if (!legacy && data.app !== 'obsidian-vault') { toast('That file isn’t a Vault backup.', 'err'); return; }
   const n = legacy ? data.items.length : Object.keys(data.items || {}).length;
   const ok = await confirmBox({ title: legacy ? 'Import old Obsidian Vault backup?' : 'Restore this backup?', body: legacy ? `${n} items from the old site will be added as new vault records with fresh VR codes. Nothing existing is deleted.` : `${n} items plus customers, transactions and activity will be written into the vault. Records with the same code are replaced; nothing else is deleted.`, ok: legacy ? 'Import' : 'Restore' });
   if (!ok) return;
@@ -4041,7 +4047,62 @@ function openTx(t) { S.modal = { kind: 'tx', d: t ? { ...t, dir: num(t.amount) <
 
 // ── event handling ────────────────────────────────────────────────
 const setPath = (path, v) => { const ks = path.split('.'); let o = ks[0] === 'lock' ? S : ks[0] === 'modal' ? S : S; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; };
+/* Purchase receipt: an internal record of one buy (what, from whom, for how much), opened as a print page so it
+   can be saved as a PDF from the print dialog. Nothing is sent to the seller. */
+function receiptHTML(pu) {
+  const p = S.purchases[pu]; if (!p) return '';
+  const c = S.customers[p.customerId] || {}; const its = (p.items || []).map(k => S.items[k]).filter(Boolean);
+  const t = S.txs[p.txCode]; const logo = LOGO_DATA || new URL(LOGO_SRC, location.href).href;
+  const m2 = v => '$' + num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const long = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '—';
+  const ph = String(c.phone || '').replace(/\D/g, ''); const phone = ph.length >= 10 ? `(${ph.slice(-10, -7)}) •••-${ph.slice(-4)}` : '';
+  const sum = its.reduce((a, i) => a + num(i.cost), 0); const total = num(p.total);
+  const rows = its.map(i => `<tr><td><span class="code">${esc(i.code)}</span></td><td><div class="t">${esc(i.title || 'Untitled item')}</div><div class="s">${esc([i.specs ? String(i.specs).split(' · ')[0] : '', i.serial ? 'S/N ' + i.serial : 'S/N not recorded'].filter(Boolean).join(' · '))}</div></td><td>${i.grade ? `<span class="gr">${esc(i.grade)}</span>` : esc(i.condition || '—')}</td><td class="num">${m2(i.cost)}</td></tr>`).join('');
+  const notes = [DEALS[p.deal] ? DEALS[p.deal][0] : '', c.source ? 'Source: ' + c.source : ''].filter(Boolean).join(' · ');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ${esc(pu)}</title><style>
+@page{size:Letter;margin:0}*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#14171A;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:8.5in;min-height:11in;padding:.6in .65in .5in;display:flex;flex-direction:column;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center}.top img{height:64px;width:auto}
+.doc{text-align:right}.doc h1{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#4FA80F;font-weight:700}
+.mono,.num,.code,.doc .no,.amt,.s{font-family:"SF Mono",Menlo,Consolas,monospace}
+.doc .no{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-top:4px}.doc .dt{font-size:11.5px;color:#6B7471;margin-top:4px}
+.band{margin-top:26px;background:#0F1513;color:#fff;border-radius:14px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
+.band .l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8FA39B}.amt{font-size:34px;font-weight:700;letter-spacing:-1px;color:#7CF21A;margin-top:4px}
+.band .r{text-align:right;font-size:12px;line-height:1.7;color:#C9D4CF}.band .r b{color:#fff;font-weight:600}
+.paid{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#0F1513;background:#7CF21A;border-radius:999px;padding:3px 10px;text-transform:uppercase}
+.parties,.terms{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.card{border:1px solid #E3E8E6;border-radius:12px;padding:14px 16px}.k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8A938F;font-weight:600}
+.card .nm{font-size:14px;font-weight:600;margin-top:6px}.card .ln{font-size:11.5px;color:#525B57;margin-top:3px}.card p{font-size:10.5px;color:#525B57;line-height:1.55;margin-top:6px}
+table{width:100%;border-collapse:collapse;margin-top:24px}th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8A938F;font-weight:600;text-align:left;padding:0 10px 9px;border-bottom:1.5px solid #14171A}
+th:last-child,td:last-child{text-align:right}td{font-size:12px;padding:12px 10px;border-bottom:1px solid #ECEFEE;vertical-align:top}
+td .t{font-weight:600;line-height:1.35}td .s{font-size:10.5px;color:#7A837F;margin-top:3px}.code{font-size:11px;color:#3F8A0C;font-weight:700;white-space:nowrap}
+.gr{display:inline-block;font-size:10.5px;font-weight:700;border:1px solid #D6EFC2;background:#F2FBEA;color:#3F7A12;border-radius:6px;padding:1px 7px}.num{white-space:nowrap}
+.tot{margin-left:auto;width:260px;margin-top:12px}.tot div{display:flex;justify-content:space-between;font-size:12px;padding:5px 10px;color:#525B57}
+.tot .g{border-top:1.5px solid #14171A;margin-top:4px;padding-top:9px;font-size:14px;font-weight:700;color:#14171A}.warn{color:#B4620A!important}
+.foot{margin-top:auto;padding-top:16px;border-top:1px solid #ECEFEE;display:flex;justify-content:space-between;font-size:10.5px;color:#7A837F}.foot b{color:#14171A;font-weight:600}
+@media screen{body{background:#E9EDEB}.page{background:#fff;margin:24px auto;box-shadow:0 10px 40px -12px #0003}}
+</style></head><body><div class="page">
+<div class="top"><img src="${logo}" alt="Gadget Flippers"><div class="doc"><h1>Purchase receipt</h1><div class="no">${esc(pu)}</div><div class="dt">${long(p.date)}</div></div></div>
+<div class="band"><div><div class="l">Paid to seller</div><div class="amt">${m2(total)}</div><span class="paid">${total > 0 ? 'Paid' : 'No cost'}${p.method ? ' · ' + esc(p.method) : ''}</span></div>
+<div class="r">${its.length} item${its.length === 1 ? '' : 's'} bought<br>Paid <b>${esc(fmtDate(p.date))}</b>${p.ref ? `<br>Payment ref <b>${esc(p.ref)}</b>` : ''}</div></div>
+<div class="parties"><div class="card"><div class="k">Sold by</div><div class="nm">${esc(c.name || 'Unknown seller')}</div><div class="ln">Customer ${esc(p.customerId || '—')}${c.source ? ' · ' + esc(c.source) : ''}</div>${phone ? `<div class="ln">${phone}</div>` : ''}</div>
+<div class="card"><div class="k">Bought by</div><div class="nm">Gadget Flippers LLC</div><div class="ln">Received by ${esc(ownerName(p.by) || '—')}</div><div class="ln">${esc(fmtDate(p.date))}</div></div></div>
+<table><thead><tr><th style="width:74px">Item</th><th>Description</th><th style="width:70px">Condition</th><th style="width:96px">Price paid</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="tot"><div><span>Items</span><span class="num">${its.length}</span></div><div><span>Item costs</span><span class="num">${m2(sum)}</span></div>${Math.abs(sum - total) > 0.005 ? `<div class="warn"><span>Doesn’t match total</span><span class="num">${m2(total - sum)}</span></div>` : ''}<div class="g"><span>Total paid</span><span class="num">${m2(total)}</span></div></div>
+<div class="terms"><div class="card"><div class="k">In the books</div><p>${p.txCode ? `Paid out as <b class="code">${esc(p.txCode)}</b> · ${esc(t ? t.category : 'Inventory acquisition')}${p.method ? ' · ' + esc(p.method) : ''}` : 'No payment booked'}<br>Customer record <b class="code">${esc(p.customerId || '—')}</b>${c.lastDeal ? ' · last deal ' + esc(fmtDate(c.lastDeal)) : ''}</p></div>
+<div class="card"><div class="k">Notes</div><p>${esc(notes || '—')}</p></div></div>
+<div class="foot"><span><b>Internal record.</b> Kept for inventory and bookkeeping.</span><span>Generated by the Vault · Receipt ${esc(pu)}</span></div>
+</div><script>(function go(n){const im=[...document.images];if(n<40&&im.some(i=>!i.complete))return setTimeout(()=>go(n+1),100);setTimeout(()=>window.print(),200)})(0)<\/script></body></html>`;
+}
+function openReceipt(pu) {
+  const html = receiptHTML(pu); if (!html) return toast('That purchase wasn’t found.', 'err');
+  const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for the Vault to open the receipt.', 'err');
+  w.document.open(); w.document.write(html); w.document.close();
+}
+
 const ACT = {
+  puReceipt: el => openReceipt(el.dataset.code),
   goto: el => gotoCode(el.dataset.code),
   open: el => go('#/item/' + encodeURIComponent(el.dataset.code)),
   // Inventory rows: a click opens the unit (after a beat, so a double-click can start grouping instead);
