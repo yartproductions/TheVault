@@ -1187,7 +1187,11 @@ function moneyState() {
   let spend = Math.max(0, (bs ? num(bs.balance) + Math.max(0, atEbay) - held : cash));
   const take = need => { const a = Math.min(need, spend); spend -= a; const h = Math.min(need - a, held); held -= h; return [a, h]; };
   const floatB = buckets.find(b => b.key === 'float'), acqB = buckets.find(b => b.key === 'acq');
-  { const h = Math.min(floatB.need, held); held -= h; const [a] = take(floatB.need - h); floatB.have = h + a; floatB.atEbay = Math.min(floatB.have, atEbay); floatB.full = floatB.have >= floatB.need - 0.005; }
+  { const h = Math.min(floatB.need, held); held -= h;
+    // The float lives in the eBay balance: with Mercury connected it only takes eBay money (held first, then what eBay
+    // has available), never bank money. Bank money goes to tax, running costs and Next buy.
+    const ebAvail = bs ? Math.max(0, Math.min(spend, atEbay - (h + held))) : spend;
+    const a = Math.min(floatB.need - h, ebAvail); spend -= a; floatB.have = h + a; floatB.atEbay = Math.min(floatB.have, atEbay); floatB.full = floatB.have >= floatB.need - 0.005; }
   { const [a, h] = take(Math.max(0, rs.ready)); acqB.have = a + h; rs.readyNow = a; rs.readyHeld = h; acqB.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; }
   for (const b of buckets) { if (b.key === 'acq' || b.key === 'float') continue; const [a, h] = take(b.need); b.have = a + h; b.held = h; b.full = b.have >= b.need - 0.005; }
   // What's left goes into Next buy automatically, up to the goal.
@@ -1196,7 +1200,7 @@ function moneyState() {
   let left = spend + held;
   const free = Math.max(0, left);
   const firstShort = buckets.find(b => !b.full);
-  return { cash, books, bank: bs ? num(bs.balance) : null, atEbay, ebayFunds: bs ? bs.ebayFunds || null : null, ebayPerm: bs ? bs.ebayFinances || '' : '', real: !!bs, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, free, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.key === 'acq' ? rs.toCome : firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null, round: rs };
+  return { cash, books, earned, bank: bs ? num(bs.balance) : null, atEbay, ebayFunds: bs ? bs.ebayFunds || null : null, ebayPerm: bs ? bs.ebayFinances || '' : '', real: !!bs, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, free, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.key === 'acq' ? rs.toCome : firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null, round: rs };
 }
 /* Deadlines: dates move to the next business day when they land on a weekend. */
 function nextBizDay(d) { const x = new Date(d + 'T12:00:00'); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return localISO(x); }
@@ -1252,7 +1256,7 @@ function pMoney() {
     `<section class="grid g-auto">
       <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">${st.real ? `Mercury ${money0(st.bank)}${st.atEbay ? ` + at eBay ${money0(st.atEbay)}` : ''} · real money` : 'everything in Bookkeeping'}</span>${st.real && Math.abs(st.books - st.cash) >= 1 ? `<span class="sm mut2">Books say ${money0(st.books)} · <a href="#/books">see why</a></span>` : ''}</div>
       ${st.real ? `<div class="card kpi"><span class="mut" style="font-size:13px">eBay balance</span>${st.ebayFunds ? `<span class="v mono">${money(st.ebayFunds.total)}</span><span class="sm mut2">available ${money0(st.ebayFunds.available)} · processing ${money0(st.ebayFunds.processing)}${st.ebayFunds.onHold ? ` · on hold ${money0(st.ebayFunds.onHold)}` : ''}</span><span class="sm mut2">from eBay · ${agoText(st.ebayFunds.at)}</span>` : `<span class="v mono mut2">—</span><span class="sm mut2">${st.ebayPerm === 'reconnect' || !st.ebayPerm ? 'Press <b>Connect eBay</b> again in <a href="#/settings">Settings</a> to show it, then Sync Mercury.' : 'Shows after the next sync.'}</span>`}</div>` : ''}
-      <div class="card kpi"><span class="mut" style="font-size:13px">Profit so far</span><span class="v mono ${st.profit >= 0 ? 'em' : 'cor'}">${money0(st.profit)}</span><span class="sm mut2">sales after fees − item costs − running costs</span></div>
+      <div class="card kpi"><span class="mut" style="font-size:13px">Profit so far</span><span class="v mono ${st.profit >= 0 ? 'em' : 'cor'}">${money0(st.profit)}</span><span class="sm mut2">sales after fees ${money0(st.earned)} − item costs ${money0(st.soldCost)} − running costs ${money0(st.opex)}</span></div>
       <div class="${st.locked ? 'card' : 'glow'} kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="v mono ${st.locked ? 'cor' : 'em'}">${st.locked ? money0(st.short.gap) : money0(st.withdrawable)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : money0(share) + ' each if paid out'}</span></div></section>
     <div class="cols"><div class="col-main">
     <section class="card pad" style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Before anyone gets paid</h2><span class="sm mut2">payouts fill Next buy first, then the rest top to bottom</span></div>
