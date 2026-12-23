@@ -92,4 +92,20 @@ function findPayout(payouts, bankLine) {
   return hits.length === 1 ? hits[0] : null;
 }
 
-module.exports = { payoutBreakdown, findPayout, normTx, suggest, matchExact, reconcile, isEbay, isOwnTransfer, isEbayPayout, payoutTx };
+// eBay payouts that eBay has sent but that haven't landed in Mercury yet (no posted eBay deposit of the same amount
+// on or after the payout date). Failed or reversed payouts don't count. Only the last 10 days are considered.
+function payoutsInTransit(payouts, bankRows, today) {
+  const now = today || new Date().toISOString().slice(0, 10);
+  const cents = v => Math.round(Number(v) * 100);
+  const posted = (bankRows || []).filter(r => isEbayPayout(r) && r.status !== 'pending');
+  const used = new Set();
+  return (payouts || []).filter(p => {
+    const st = String(p.payoutStatus || '').toUpperCase(); if (/FAIL|REVERS/.test(st)) return false;
+    const d = String(p.payoutDate || '').slice(0, 10); if (!d || daysApart(d, now) > 10) return false;
+    const hit = posted.find(r => !used.has(r.id) && cents(r.amount) === cents((p.amount || {}).value) && r.date >= d && daysApart(d, r.date) <= 10);
+    if (hit) { used.add(hit.id); return false; }
+    return true;
+  }).map(p => ({ payoutId: p.payoutId, amount: +Number((p.amount || {}).value || 0).toFixed(2), payoutDate: String(p.payoutDate || '').slice(0, 10), status: p.payoutStatus || '' }));
+}
+
+module.exports = { payoutsInTransit, payoutBreakdown, findPayout, normTx, suggest, matchExact, reconcile, isEbay, isOwnTransfer, isEbayPayout, payoutTx };

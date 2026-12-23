@@ -48,3 +48,21 @@ test('finds the one eBay payout for a deposit', () => {
   assert.equal(b.findPayout(ps.concat({ payoutId: 'C', amount: { value: '625.20' }, payoutDate: '2026-12-15T08:00:00Z' }), line), null);   // two candidates: don't pick
   assert.equal(b.findPayout([{ payoutId: 'D', amount: { value: '625.20' }, payoutDate: '2026-12-01T08:00:00Z' }], line), null);
 });
+
+test('payoutsInTransit: sent but not landed counts; landed or failed does not', () => {
+  const payouts = [
+    { payoutId: 'A', amount: { value: '4313.59' }, payoutDate: '2026-12-22T10:00:00Z', payoutStatus: 'SUCCEEDED' },
+    { payoutId: 'B', amount: { value: '625.20' }, payoutDate: '2026-12-15T10:00:00Z', payoutStatus: 'SUCCEEDED' },
+    { payoutId: 'C', amount: { value: '99.00' }, payoutDate: '2026-12-21T10:00:00Z', payoutStatus: 'TERMINAL_FAILED' },
+    { payoutId: 'D', amount: { value: '50.00' }, payoutDate: '2026-11-01T10:00:00Z', payoutStatus: 'SUCCEEDED' },
+  ];
+  const rows = [
+    { id: 'm1', date: '2026-12-16', amount: 625.20, counterparty: 'EBAY COMUS', desc: 'eBay payout', status: 'sent' },
+    { id: 'm2', date: '2026-12-23', amount: 4313.59, counterparty: 'EBAY COMUS', desc: 'eBay payout', status: 'pending' },
+  ];
+  const t = require("./bank").payoutsInTransit(payouts, rows, '2026-12-23');
+  assert.deepEqual(t.map(x => x.payoutId), ['A']);
+  assert.equal(t[0].amount, 4313.59);
+  const landed = require("./bank").payoutsInTransit(payouts, [...rows, { id: 'm3', date: '2026-12-24', amount: 4313.59, counterparty: 'EBAY COMUS', status: 'sent' }], '2026-12-24');
+  assert.deepEqual(landed.map(x => x.payoutId), []);
+});

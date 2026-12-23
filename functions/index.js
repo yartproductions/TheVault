@@ -1984,8 +1984,15 @@ async function mercurySyncNow(by = 'system') {
   // Money still at eBay (sold, not yet paid out), as eBay reports it.
   let ebayFunds = null;
   if (ebayFinances === 'ok') try { const f = await ebayFinancesGet('/seller_funds_summary'); const v = x => +Number((x && x.value) || 0).toFixed(2); ebayFunds = { total: v(f.totalFunds), available: v(f.availableFunds), processing: v(f.processingFunds), onHold: v(f.fundsOnHold), at: new Date().toISOString() }; } catch (e) { if (e.status === 401 || e.status === 403) ebayFinances = 'reconnect'; }
+  // Payouts eBay has sent that haven't landed in Mercury yet: still our money, just between the two.
+  let ebayInTransit = [];
+  if (ebayFinances === 'ok') try {
+    const since = new Date(Date.now() - 10 * 864e5).toISOString();
+    const pl = await ebayFinancesGet(`/payout?filter=${encodeURIComponent(`payoutDate:[${since}..${new Date().toISOString()}]`)}&limit=50`);
+    ebayInTransit = bank.payoutsInTransit(pl.payouts || [], rows);
+  } catch (e) { if (e.status === 401 || e.status === 403) ebayFinances = 'reconnect'; }
   const balance = accounts.reduce((a, x) => a + x.current, 0);
-  const summary = { ebayFunds, ebayFinances, accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
+  const summary = { ebayFunds, ebayInTransit, ebayFinances, accounts, balance: +balance.toFixed(2), syncedAt: new Date().toISOString(), by, count: rows.length, newlyMatched: matched, since: start };
   await db.doc('bank/summary').set(summary);
   return summary;
 }
