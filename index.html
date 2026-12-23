@@ -499,7 +499,7 @@ const S = {
   route: { page: 'dashboard', arg: '' },
   ui: {
     inv: { tab: 'all', q: '', grp: null, showGrouped: false, cat: 'all', kind: 'all' }, master: { tab: 'all', bin: 'all', cat: 'all', q: '', sel: {}, page: 0 },
-    cust: { q: '', src: 'all', sel: null }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO(), kind: 'amt', pct: '', of: 'sales', from: 'cash', cat: 'Software & subscriptions' },
+    cust: { q: '', src: 'all', sel: null, sort: 'recent' }, books: { dir: 'all', cat: 'all', who: 'all', month: localISO().slice(0, 7) }, money: { name: '', amount: '', every: 'month', next: localISO(), kind: 'amt', pct: '', of: 'sales', from: 'cash', cat: 'Software & subscriptions' },
     act: { type: 'all', who: 'all', q: '' }, admin: { area: 'all', col: 'todo', open: '', allDone: false, allNotes: false, new: { kind: 'task', title: '', area: 'Legal', due: '', who: '' } }, intake: null, sale: null, edit: {}, memberInvite: null
   },
   modal: null, toasts: [], lastAct: Date.now()
@@ -2311,7 +2311,7 @@ function pIntake() {
   const stepCustomer = () => {
     const q = N.custQ.toLowerCase();
     const all = Object.values(S.customers).sort((a, b) => (b.lastDeal || b.createdAt || '').localeCompare(a.lastDeal || a.createdAt || ''));
-    const list = (q ? all.filter(c => [c.name, c.phone, c.email, c.code].some(v => String(v || '').toLowerCase().includes(q))) : all).slice(0, 6);
+    const list = (q ? all.filter(c => [c.name, c.phone, c.email, c.code, c.address].some(v => String(v || '').toLowerCase().includes(q))) : all).slice(0, 6);
     const digits = s => String(s || '').replace(/\D/g, ''); const dup = N.custMode === 'new' && digits(N.c.phone).length >= 7 ? Object.values(S.customers).find(c => digits(c.phone) === digits(N.c.phone)) : null;
     return `<section class="card pad" style="display:flex;flex-direction:column;gap:14px">
       <h2 style="font-size:20px">Who are you buying from?</h2>
@@ -2771,23 +2771,33 @@ function pSell() {
 }
 
 // ── CUSTOMERS ─────────────────────────────────────────────────────
+// Customer value = lifetime value brought over from before the Vault (ltv) + everything paid them in the Vault since.
+function custValues() {
+  const paid = {}; Object.values(S.purchases).forEach(p => { if (p.customerId) paid[p.customerId] = (paid[p.customerId] || 0) + num(p.total); });
+  const list = Object.values(S.customers).map(c => ({ code: c.code, value: num(c.ltv) + (paid[c.code] || 0) })).filter(x => x.value > 0).sort((a, b) => b.value - a.value);
+  const m = {}; list.forEach((x, i) => { m[x.code] = { value: x.value, rank: i + 1 }; }); return m;
+}
+function custValueLine(c, V) {
+  const v = V[c.code]; if (!v) return '';
+  return `<div class="card pad-s" style="background:var(--card2);display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div class="sm mut2">Customer value</div><div class="mono" style="font-size:18px;margin-top:4px">${money0(v.value)}</div></div><span class="tag" style="color:#5FE6AC;background:#0F2A1F;border-color:transparent">#${v.rank} most valuable</span></div>${c.ltv ? `<div class="sm mut2">Includes ${money0(c.ltv)} lifetime value from before the Vault${c.location ? ' · ' + esc(c.location) : ''}.</div>` : ''}`;
+}
 function pCustomers() {
-  const U = S.ui.cust; const all = Object.values(S.customers);
+  const U = S.ui.cust; const all = Object.values(S.customers); const V = custValues();
   const deals = c => Object.values(S.purchases).filter(p => p.customerId === c.code);
-  const q = U.q.toLowerCase(); const view = all.filter(c => (U.src === 'all' || c.source === U.src) && (!q || [c.name, c.phone, c.email, c.code].some(v => String(v || '').toLowerCase().includes(q)))).sort((a, b) => (b.lastDeal || b.createdAt || '').localeCompare(a.lastDeal || a.createdAt || ''));
+  const q = U.q.toLowerCase(); const view = all.filter(c => (U.src === 'all' || c.source === U.src) && (!q || [c.name, c.phone, c.email, c.code].some(v => String(v || '').toLowerCase().includes(q)))).sort(U.sort === 'value' ? (a, b) => ((V[a.code] || {}).rank || 1e9) - ((V[b.code] || {}).rank || 1e9) : (a, b) => (b.lastDeal || b.createdAt || '').localeCompare(a.lastDeal || a.createdAt || ''));
   const sel = S.customers[U.sel] || null;
   const cf = (c, f, l, o = {}) => `<div class="fld ${o.cls || ''}"><label for="cf-${f}">${l}</label>${o.ta ? `<textarea class="ta" id="cf-${f}" data-cfield="${f}" data-code="${esc(c.code)}" rows="3">${esc(c[f] || '')}</textarea>` : `<input class="in ${o.mono ? 'mono' : ''}" id="cf-${f}" data-cfield="${f}" data-code="${esc(c.code)}" value="${esc(c[f] || '')}">`}</div>`;
   const panel = sel ? (() => { const ds = deals(sel); const paid = ds.reduce((a, p) => a + num(p.total), 0); const its = itemsArr().filter(i => i.customerId === sel.code); return `<aside class="card pad col-side" style="gap:16px" aria-label="Selected customer">
     <div style="display:flex;align-items:center;gap:14px"><span class="av mono" style="width:52px;height:52px;background:#3DDC97;color:#06120D;font-size:13px">CU</span><div style="min-width:0"><div style="font-size:18px;font-weight:600">${esc(sel.name || 'Unnamed')}</div><div class="sm mut2">${codeChip(sel.code, false)} · since ${fmtDate((sel.createdAt || '').slice(0, 10))}</div></div></div>
     <div class="grid g2" style="gap:10px"><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Deals</div><div class="mono" style="font-size:22px;margin-top:6px">${ds.length}</div></div><div class="card pad-s" style="background:var(--card2)"><div class="sm mut2">Paid out</div><div class="mono" style="font-size:22px;margin-top:6px">${money0(paid)}</div></div></div>
-    ${cf(sel, 'name', 'Full name')}${cf(sel, 'phone', 'Phone', { mono: 1 })}${cf(sel, 'email', 'Email')}
+    ${cf(sel, 'name', 'Full name')}${cf(sel, 'phone', 'Phone', { mono: 1 })}${cf(sel, 'email', 'Email')}${cf(sel, 'address', 'Address')}${custValueLine(sel, V)}
     <div class="fld"><label for="cf-source">Lead source</label><select class="sel" id="cf-source" data-cfield="source" data-code="${esc(sel.code)}">${SOURCES.map(s => `<option ${sel.source === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     ${cf(sel, 'notes', 'Notes', { ta: 1 })}
     <div style="display:flex;flex-direction:column;gap:8px"><div style="font-size:13px;font-weight:600">Items bought from them</div>${its.length ? its.sort(byNewest).map(i => `<a href="#/item/${encodeURIComponent(i.code)}" class="pickrow" style="justify-content:space-between">${catTile(i.category, 28, 8)}<span style="flex-grow:1;font-size:13px">${esc(i.title)} <span class="mono mut2">· ${esc(i.code)}</span></span><span class="mono" style="font-size:13px">${money0(i.cost)}</span></a>`).join('') : '<div class="sm mut2">No items yet.</div>'}</div>
     <button class="btn pri" data-act="custIntake" data-code="${esc(sel.code)}">Start purchase with this customer</button></aside>`; })() : `<aside class="card pad col-side"><div class="empty" style="padding:24px">${ic('users', 26, 1.4)}<div>Select a customer to see and edit their details.</div></div></aside>`;
-  return head('Everyone you have bought from', 'Customer Vault', `<button class="btn" data-act="csvCust">${ic('down', 16)}Export CSV</button><button class="btn pri" data-act="custNew">${ic('plus', 16, 2.2)}New contact</button>`) +
-    `<div class="acts"><label class="search">${ic('search', 16)}<input id="c-q" type="search" placeholder="Name, phone, email or CU code" data-bind="ui.cust.q" value="${esc(U.q)}" aria-label="Search customers"></label><select class="sel sm" id="c-src" data-bind="ui.cust.src" aria-label="Lead source"><option value="all">All lead sources</option>${SOURCES.map(s => `<option ${U.src === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-    <div class="cols"><section class="card col-main" style="gap:0;overflow:hidden">${view.length ? `<div class="tblwrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Lead source</th><th class="r">Deals</th><th class="r">Total paid</th></tr></thead><tbody>${view.map(c => { const ds = deals(c); return `<tr class="click" data-act="custSel" data-code="${esc(c.code)}" ${U.sel === c.code ? 'style="background:#0F1F18"' : ''}><td><div class="cell-item"><span class="av mono" style="width:34px;height:34px;font-size:11px;background:#1C2622">CU</span><div><div style="font-weight:500">${esc(c.name || 'Unnamed')}</div><div class="mono sm mut2">${esc(c.code)}</div></div></div></td><td class="mut">${esc([c.phone, c.email].filter(Boolean).join(' · ') || '—')}</td><td><span class="tag">${esc(c.source || '—')}</span></td><td class="mono r">${ds.length}</td><td class="mono r">${money0(ds.reduce((a, p) => a + num(p.total), 0))}</td></tr>`; }).join('')}</tbody></table></div>` : emptyState(all.length ? 'No customers match.' : 'Customers are added automatically during intake.')}</section>${panel}</div>`;
+  return head('Everyone you have bought from', 'Customer Vault', `<label class="btn">${ic('up', 16)}Import CSV<input type="file" accept=".csv,text/csv" data-custcsv="1" style="display:none"></label><button class="btn" data-act="csvCust">${ic('down', 16)}Export CSV</button><button class="btn pri" data-act="custNew">${ic('plus', 16, 2.2)}New contact</button>`) +
+    `<div class="acts"><label class="search">${ic('search', 16)}<input id="c-q" type="search" placeholder="Name, phone, email or CU code" data-bind="ui.cust.q" value="${esc(U.q)}" aria-label="Search customers"></label><select class="sel sm" id="c-src" data-bind="ui.cust.src" aria-label="Lead source"><option value="all">All lead sources</option>${SOURCES.map(s => `<option ${U.src === s ? 'selected' : ''}>${s}</option>`).join('')}</select><select class="sel sm" id="c-sort" data-bind="ui.cust.sort" aria-label="Sort customers"><option value="recent" ${U.sort !== 'value' ? 'selected' : ''}>Most recent</option><option value="value" ${U.sort === 'value' ? 'selected' : ''}>Most valuable</option></select></div>
+    <div class="cols"><section class="card col-main" style="gap:0;overflow:hidden">${view.length ? `<div class="tblwrap"><table><thead><tr><th>Customer</th><th>Contact</th><th>Lead source</th><th class="r">Deals</th><th class="r">Value</th></tr></thead><tbody>${view.map(c => { const ds = deals(c); return `<tr class="click" data-act="custSel" data-code="${esc(c.code)}" ${U.sel === c.code ? 'style="background:#0F1F18"' : ''}><td><div class="cell-item"><span class="av mono" style="width:34px;height:34px;font-size:11px;background:#1C2622">CU</span><div><div style="font-weight:500">${esc(c.name || 'Unnamed')}</div><div class="mono sm mut2">${esc(c.code)}</div></div></div></td><td class="mut">${esc([c.phone, c.email].filter(Boolean).join(' · ') || '—')}</td><td><span class="tag">${esc(c.source || '—')}</span></td><td class="mono r">${ds.length}</td><td class="mono r">${V[c.code] ? `${money0(V[c.code].value)} <span class="mut2">#${V[c.code].rank}</span>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>` : emptyState(all.length ? 'No customers match.' : 'Customers are added automatically during intake.')}</section>${panel}</div>`;
 }
 
 // ── BOOKKEEPING ───────────────────────────────────────────────────
@@ -3638,7 +3648,7 @@ function pSettings() {
       ${S.mode === 'firebase' ? '<div class="acts"><button class="btn" data-act="fbSignOut">Sign this device out</button></div>' : ''}
       <div class="grid g3 stack" style="gap:12px">
         <div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:10px"><b style="font-size:14px">Full backup</b><span class="sm mut2">All records as one JSON file (photos stay in the vault).</span><button class="btn" data-act="backup">${ic('down', 16)}Download backup</button></div>
-        <div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:10px"><b style="font-size:14px">Restore / import</b><span class="sm mut2">A vault backup, or a backup from the old Obsidian Vault site.</span><label class="btn">${ic('up', 16)}Choose file<input type="file" accept="application/json,.json" data-restore="1" style="display:none"></label></div>
+        <div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:10px"><b style="font-size:14px">Restore / import</b><span class="sm mut2">A vault backup, or a backup from the old Obsidian Vault site.</span><label class="btn">${ic('up', 16)}Choose file<input type="file" accept="application/json,.json" data-restore="1" style="display:none"></label><span class="sm mut2" style="margin-top:4px">Customers from a spreadsheet (CSV with Customer and Phone columns).</span><label class="btn">${ic('users', 16)}Import customers CSV<input type="file" accept=".csv,text/csv" data-custcsv="1" style="display:none"></label></div>
         <div class="card pad-s" style="background:var(--card2);display:flex;flex-direction:column;gap:10px"><b style="font-size:14px">Spreadsheet exports</b><span class="sm mut2">Open in Google Sheets or Excel.</span><div class="acts"><button class="btn sm" data-act="csvItems">Items</button><button class="btn sm" data-act="csvTx">Transactions</button><button class="btn sm" data-act="csvCust">Customers</button></div></div></div>
       <div class="sm mut2" id="usage">${S.assets && S.assets.list ? '<button class="btn sm" data-act="usage">Check photo storage</button>' : ''}</div></section>
     <section class="card pad" style="display:flex;flex-direction:column;gap:12px;grid-column:1/-1"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h2>Photo backgrounds</h2><div class="sm mut2" style="margin-top:4px">New photos taken on a solid-colour backdrop get it replaced with pure white as they upload. Busy backgrounds are left alone. The original is kept: the ↺ button on a photo restores it.</div></div>
@@ -3943,6 +3953,55 @@ function shopifyCSV(it) {
 }
 let zipLib = null;
 function loadZip() { if (zipLib) return zipLib; zipLib = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = () => res(window.JSZip); s.onerror = () => { zipLib = null; rej(new Error('zip')); }; document.head.appendChild(s); }); return zipLib; }
+
+// ── customer CSV import ───────────────────────────────────────────
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(c => c.trim())) rows.push(row); row = []; }
+    else cell += ch; }
+  row.push(cell); if (row.some(c => c.trim())) rows.push(row); return rows;
+}
+const csvMoney = v => { const s = String(v || '').trim(); if (!s || /^n\/?a$/i.test(s)) return null; const n = parseFloat(s.replace(/[$,\s]/g, '')); return isFinite(n) ? n : null; };
+// Light clean-up of typed addresses: a 9-digit ZIP becomes ZIP+4, and a ZIP starting 07/08 means NJ (fixes "NE" typos).
+function cleanAddress(a) {
+  let s = String(a || '').trim().replace(/\s+/g, ' '); if (!s) return '';
+  s = s.replace(/\b(\d{5})(\d{4})$/, '$1-$2');
+  s = s.replace(/,\s*([A-Z]{2}),\s*(0[78]\d{3}(?:-\d{4})?)$/, (m, st, zip) => `, NJ, ${zip}`);
+  return s;
+}
+function custRowsFromCSV(text) {
+  const rows = parseCSV(text); if (rows.length < 2) return { err: 'That file has no rows.' };
+  const h = rows[0].map(x => x.trim().toLowerCase()); const col = (...names) => h.findIndex(x => names.includes(x));
+  const iN = col('customer', 'name', 'full name'), iP = col('phone', 'phone number'), iE = col('email', 'e-mail'), iA = col('address'), iL = col('location', 'store'),
+    iLtv = col('ltv', 'lifetime value', 'total paid');
+  if (iN < 0 || iP < 0) return { err: 'The file needs at least a Customer (or Name) column and a Phone column.' };
+  const out = rows.slice(1).map(r => {
+    const g = i => (i >= 0 ? String(r[i] || '').trim() : '');
+    const email = g(iE).replace(/^www\./i, '');
+    return { name: g(iN), phone: g(iP), email: /@/.test(email) ? email : '', address: cleanAddress(g(iA)), location: g(iL), ltv: csvMoney(g(iLtv)) };
+  }).filter(x => x.name || x.phone);
+  return { rows: out };
+}
+async function importCustomersCSV(file) {
+  const r = custRowsFromCSV(await file.text()); if (r.err) return toast(r.err, 'err');
+  const byPhone = {}; Object.values(S.customers).forEach(c => { const d = String(c.phone || '').replace(/\D/g, '').slice(-10); if (d) byPhone[d] = c; });
+  const plan = r.rows.map(x => ({ x, ex: byPhone[x.phone.replace(/\D/g, '').slice(-10)] || null }));
+  const nNew = plan.filter(p => !p.ex).length, nUp = plan.length - nNew;
+  if (!await confirmBox({ title: `Import ${plan.length} customers?`, body: `${nNew} new contact${nNew === 1 ? '' : 's'}${nUp ? ` and ${nUp} already in the Vault (matched by phone; only empty fields and their lifetime value are filled in)` : ''}. Contact details only, plus lifetime value (LTV) to rank your most valuable customers. Nothing is deleted.`, ok: 'Import' })) return;
+  toast('Importing… keep this tab open.'); let done = 0;
+  try {
+    for (const { x, ex } of plan) {
+      const extra = { ...(x.ltv != null ? { ltv: x.ltv } : {}), ...(x.location ? { location: x.location } : {}) };
+      if (ex) { const up = { ...extra, updatedAt: nowISO() }; if (!ex.email && x.email) up.email = x.email; if (!ex.address && x.address) up.address = x.address; if (!ex.name && x.name) up.name = x.name; await write(() => ref('customers/' + ex.code).update(up)); }
+      else { const cu = await nextCode('CU'); await write(() => ref('customers/' + cu).set({ code: cu, name: x.name || 'Unnamed', phone: x.phone, email: x.email, address: x.address, ...extra, source: 'Direct / Referral', trait: 'auto', notes: '', createdAt: nowISO(), by: S.owner }), cu); }
+      done++;
+    }
+    toast(`Imported ${done} customers.`); logAct('CU', 'imported customers from', 'CSV', file.name, `${nNew} new · ${nUp} updated`);
+  } catch (e) { toast(`Stopped after ${done}. Run it again — matching by phone makes it safe to repeat.`, 'err'); }
+}
 
 // ── backup / restore / CSV ────────────────────────────────────────
 async function backup() {
@@ -4826,6 +4885,7 @@ document.addEventListener('change', ev => {
   if (el.dataset.skpct) { S.ui.skPct = { ...(S.ui.skPct || {}), [el.dataset.skpct]: num(el.value) }; renderSoon(); }
   if (el.dataset.lbfile) { const fs = [...el.files]; el.value = ''; lbAdd(fs); }
   if (el.dataset.restore) { const f = el.files[0]; el.value = ''; if (f) restore(f); }
+  if (el.dataset.custcsv) { const f = el.files[0]; el.value = ''; if (f) importCustomersCSV(f); }
 });
 document.addEventListener('keydown', ev => {
   S.lastAct = Date.now();
