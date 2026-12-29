@@ -377,7 +377,7 @@ tr:hover .genrow-x{opacity:1}.genrow-x:hover{color:#C0392B;border-color:#C0392B}
 .bm-w{font-family:'Russo One','Inter Tight',sans-serif;font-size:calc(var(--h) * .52);line-height:1;color:var(--tx);letter-spacing:.01em;white-space:nowrap}
 .bm-w b{font-weight:400;color:var(--em)}
 .bm-brand{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
-.bm-by{display:inline-flex;align-items:center;gap:7px;font:600 9.5px 'JetBrains Mono',monospace;letter-spacing:.18em;color:var(--mut2);padding-left:2px}
+.bm-by{display:inline-flex;align-items:center;gap:9px;font:500 11px/1.35 'Inter Tight',sans-serif;color:var(--mut2);padding-left:2px}.bm-by b{font-weight:600;color:var(--tx2)}
 .head h1,.lk h1{font-family:'Russo One','Inter Tight',sans-serif;font-weight:400;letter-spacing:0}
 .eyebrow{font-family:'JetBrains Mono',monospace;font-weight:500;letter-spacing:.16em}
 .eyebrow::before{content:'[ ';opacity:.7}.eyebrow::after{content:' ]';opacity:.7}
@@ -798,6 +798,8 @@ async function boot() {
 
 const LOGO_SRC = 'icons/gf-logo.png';
 let LOGO_DATA = '';   // the logo as a data URL, so receipts carry it inside the page (works offline / in print)
+let FONT_DATA = '';   // Russo One (the ByteMarket wordmark font) as a data URL, for receipts
+fetch('fonts/russo-one.woff2').then(r => r.blob()).then(b => { const fr = new FileReader(); fr.onload = () => { FONT_DATA = fr.result; }; fr.readAsDataURL(b); }).catch(() => {});
 fetch(LOGO_SRC).then(r => r.blob()).then(b => { const fr = new FileReader(); fr.onload = () => { LOGO_DATA = fr.result; }; fr.readAsDataURL(b); }).catch(() => {});
 const LOGO_IMG = h => `<img class="logo" src="${LOGO_SRC}" alt="Gadget Flippers" style="height:${h}px;width:auto;display:block">`;
 // ByteMarket brand: the pixel [ B ] mark + wordmark, with the company (Gadget Flippers LLC) underneath.
@@ -808,7 +810,7 @@ const BM_MARK = (h, bc = 'var(--tx)', pc = 'var(--em)') => {
   return `<svg class="bm-mark" viewBox="0 0 ${W} ${H}" height="${h}" style="width:auto;display:block;flex:none" aria-hidden="true"><g fill="none" style="stroke:${bc}" stroke-width="${t}"><path d="M${bw} ${t / 2}H${t / 2}V${H - t / 2}H${bw}"/><path d="M${W - bw} ${t / 2}H${W - t / 2}V${H - t / 2}H${W - bw}"/></g>${o}</svg>`;
 };
 const BM_LOGO = h => `<span class="bm" style="--h:${h}px" role="img" aria-label="ByteMarket">${BM_MARK(h)}<span class="bm-w">BYTE<b>MARKET</b></span></span>`;
-const BM_BY = h => `<span class="bm-by"><span>BY</span><img src="${LOGO_SRC}" alt="Gadget Flippers" style="height:${h}px;width:auto;display:block"><span>LLC</span></span>`;
+const BM_BY = h => `<span class="bm-by"><img src="${LOGO_SRC}" alt="Gadget Flippers" style="height:${h}px;width:auto;display:block"><span>Operated by<br><b>Gadget Flippers LLC</b></span></span>`;
 const BRAND = (h, byH) => `<div class="bm-brand">${BM_LOGO(h)}${BM_BY(byH || Math.round(h * .42))}</div>`;
 // ── Firebase sign-in screen (only in Firebase mode, once per device) ──
 function signInScreen() {
@@ -1075,7 +1077,7 @@ function pMore(member) {
 function shell() {
   const requested = S.route.page; const p = requested === 'settings' && !isOwnerProfile(S.owner) ? 'dashboard' : requested; const on = NAV_ALIAS[p] || p; const o = S.owner; const member = !isOwnerProfile(o);
   const side = `<aside class="side">
-    <div class="brand">${BRAND(36, 24)}</div>
+    <div class="brand">${BRAND(36, 26)}</div>
     <a class="btn pri" href="#/intake" style="height:42px">${ic('plus', 16, 2.2)}New Intake</a>
     <nav class="nav">${NAV.filter(([k]) => k !== 'settings' || !member).map(([k, l, i]) => `<a href="#/${k}" class="${on === k ? 'on' : ''}">${ic(i)}${l}</a>`).join('')}</nav>
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? MEMBER_COLORS[0] : OWNER_COLORS[o][0]};color:${member ? MEMBER_COLORS[1] : OWNER_COLORS[o][1]}">${esc((ownerName(o)[0] || '?').toUpperCase())}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}" title="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 16)}</button><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
@@ -4164,47 +4166,48 @@ function receiptHTML(pu) {
   const p = S.purchases[pu]; if (!p) return '';
   const c = S.customers[p.customerId] || {}; const its = (p.items || []).map(k => S.items[k]).filter(Boolean);
   const t = S.txs[p.txCode]; const logo = LOGO_DATA || new URL(LOGO_SRC, location.href).href;
+  const mark = BM_MARK(54, '#14171A', '#E3202D').replace(' height="54" style="width:auto;display:block;flex:none"', '');
   const m2 = v => '$' + num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const long = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '—';
   const ph = String(c.phone || '').replace(/\D/g, ''); const phone = ph.length >= 10 ? `(${ph.slice(-10, -7)}) •••-${ph.slice(-4)}` : '';
   const sum = its.reduce((a, i) => a + num(i.cost), 0); const total = num(p.total);
-  const rows = its.map(i => `<tr><td><span class="code">${esc(i.code)}</span></td><td><div class="t">${esc(i.title || 'Untitled item')}</div><div class="s">${esc([i.specs ? String(i.specs).split(' · ')[0] : '', i.serial ? 'S/N ' + i.serial : 'S/N not recorded'].filter(Boolean).join(' · '))}</div></td><td>${i.grade ? `<span class="gr">${esc(i.grade)}</span>` : esc(i.condition || '—')}</td><td class="num">${m2(i.cost)}</td></tr>`).join('');
+  const rows = its.map(i => `<tr><td><span class="code">#${esc(i.code)}</span></td><td><div class="t">${esc(i.title || 'Untitled item')}</div><div class="s">${esc([i.specs ? String(i.specs).split(' · ')[0] : '', i.serial ? 'S/N ' + i.serial : 'S/N not recorded'].filter(Boolean).join(' · '))}</div></td><td>${i.grade ? `<span class="gr">${esc(i.grade)}</span>` : esc(i.condition || '—')}</td><td class="num">${m2(i.cost)}</td></tr>`).join('');
   const notes = [DEALS[p.deal] ? DEALS[p.deal][0] : '', c.source ? 'Source: ' + c.source : ''].filter(Boolean).join(' · ');
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ${esc(pu)}</title><style>
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt #${esc(pu)}</title><style>@font-face{font-family:'Russo One';src:url(${FONT_DATA || new URL('fonts/russo-one.woff2', location.href).href}) format('woff2')}
 @page{size:Letter;margin:0}*{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:#14171A;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:8.5in;min-height:11in;padding:.6in .65in .5in;display:flex;flex-direction:column;margin:0 auto}
-.top{display:flex;justify-content:space-between;align-items:center}.top img{height:64px;width:auto}
-.doc{text-align:right}.doc h1{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#4FA80F;font-weight:700}
+.top{display:flex;justify-content:space-between;align-items:center}.bm{display:flex;align-items:center;gap:14px}.bm svg{height:54px;width:auto;display:block}.bm span{font-family:"Russo One",Inter,Arial,sans-serif;font-size:30px;line-height:1;color:#14171A;letter-spacing:.01em}.bm span b{font-weight:400;color:#E3202D}
+.doc{text-align:right}.doc h1{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#E3202D;font-weight:700}
 .mono,.num,.code,.doc .no,.amt,.s{font-family:"SF Mono",Menlo,Consolas,monospace}
-.doc .no{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-top:4px}.doc .dt{font-size:11.5px;color:#6D6D72;margin-top:4px}
+.doc .rl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8C8C91;font-weight:600;margin-top:8px}.doc .no{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-top:2px}.doc .dt{font-size:13px;color:#6D6D72;margin-top:6px}
 .band{margin-top:26px;background:#111113;color:#fff;border-radius:14px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
-.band .l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#94949D}.amt{font-size:34px;font-weight:700;letter-spacing:-1px;color:#7CF21A;margin-top:4px}
-.band .r{text-align:right;font-size:12px;line-height:1.7;color:#CCCCD1}.band .r b{color:#fff;font-weight:600}
-.paid{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#111113;background:#7CF21A;border-radius:999px;padding:3px 10px;text-transform:uppercase}
+.band .l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#94949D}.amt{font-size:34px;font-weight:700;letter-spacing:-1px;color:#FF2E3B;margin-top:4px}
+.band .r{text-align:right;font-size:12px;line-height:1.7;color:#CCCCD1}.band .rno{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:-1px;color:#fff;line-height:1.1;margin:4px 0 6px}.band .r b{color:#fff;font-weight:600}
+.paid{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#fff;background:#FF2E3B;border-radius:999px;padding:3px 10px;text-transform:uppercase}
 .parties,.terms{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
 .card{border:1px solid #E4E4E7;border-radius:12px;padding:14px 16px}.k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8C8C91;font-weight:600}
 .card .nm{font-size:14px;font-weight:600;margin-top:6px}.card .ln{font-size:11.5px;color:#545459;margin-top:3px}.card p{font-size:10.5px;color:#545459;line-height:1.55;margin-top:6px}
 table{width:100%;border-collapse:collapse;margin-top:24px}th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8C8C91;font-weight:600;text-align:left;padding:0 10px 9px;border-bottom:1.5px solid #14171A}
 th:last-child,td:last-child{text-align:right}td{font-size:12px;padding:12px 10px;border-bottom:1px solid #EDEDEE;vertical-align:top}
-td .t{font-weight:600;line-height:1.35}td .s{font-size:10.5px;color:#7C7C81;margin-top:3px}.code{font-size:11px;color:#3F8A0C;font-weight:700;white-space:nowrap}
-.gr{display:inline-block;font-size:10.5px;font-weight:700;border:1px solid #D6EFC2;background:#F2FBEA;color:#3F7A12;border-radius:6px;padding:1px 7px}.num{white-space:nowrap}
+td .t{font-weight:600;line-height:1.35}td .s{font-size:10.5px;color:#7C7C81;margin-top:3px}.code{font-size:11px;color:#C8121E;font-weight:700;white-space:nowrap}
+.gr{display:inline-block;font-size:10.5px;font-weight:700;border:1px solid #F6C9CC;background:#FDF0F1;color:#B3121D;border-radius:6px;padding:1px 7px}.num{white-space:nowrap}
 .tot{margin-left:auto;width:260px;margin-top:12px}.tot div{display:flex;justify-content:space-between;font-size:12px;padding:5px 10px;color:#545459}
 .tot .g{border-top:1.5px solid #14171A;margin-top:4px;padding-top:9px;font-size:14px;font-weight:700;color:#14171A}.warn{color:#B4620A!important}
-.foot{margin-top:auto;padding-top:16px;border-top:1px solid #EDEDEE;display:flex;justify-content:space-between;font-size:10.5px;color:#7C7C81}.foot b{color:#14171A;font-weight:600}
+.foot{margin-top:auto;padding-top:16px;border-top:1px solid #EDEDEE;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:10.5px;color:#7C7C81}.co{display:flex;align-items:center;gap:10px}.co img{height:26px;width:auto;display:block}.foot b{color:#14171A;font-weight:600}
 @media screen{body{background:#EAEAEC}.page{background:#fff;margin:24px auto;box-shadow:0 10px 40px -12px #0003}}
 </style></head><body><div class="page">
-<div class="top"><img src="${logo}" alt="Gadget Flippers"><div class="doc"><h1>Purchase receipt</h1><div class="no">${esc(pu)}</div><div class="dt">${long(p.date)}</div></div></div>
+<div class="top"><div class="bm">${mark}<span>BYTE<b>MARKET</b></span></div><div class="doc"><h1>Purchase receipt</h1><div class="dt">${long(p.date)}</div></div></div>
 <div class="band"><div><div class="l">Paid to seller</div><div class="amt">${m2(total)}</div><span class="paid">${total > 0 ? 'Paid' : 'No cost'}${p.method ? ' · ' + esc(p.method) : ''}</span></div>
-<div class="r">${its.length} item${its.length === 1 ? '' : 's'} bought<br>Paid <b>${esc(fmtDate(p.date))}</b>${p.ref ? `<br>Payment ref <b>${esc(p.ref)}</b>` : ''}</div></div>
+<div class="r"><div class="l">Record no.</div><div class="rno">#${esc(pu)}</div>${its.length} item${its.length === 1 ? '' : 's'} bought<br>Paid <b>${esc(fmtDate(p.date))}</b>${p.ref ? `<br>Payment ref <b>${esc(p.ref)}</b>` : ''}</div></div>
 <div class="parties"><div class="card"><div class="k">Sold by</div><div class="nm">${esc(c.name || 'Unknown seller')}</div><div class="ln">Customer ${esc(p.customerId || '—')}${c.source ? ' · ' + esc(c.source) : ''}</div>${phone ? `<div class="ln">${phone}</div>` : ''}</div>
-<div class="card"><div class="k">Bought by</div><div class="nm">Gadget Flippers LLC</div><div class="ln">Received by ${esc(ownerName(p.by) || '—')}</div><div class="ln">${esc(fmtDate(p.date))}</div></div></div>
-<table><thead><tr><th style="width:74px">Item</th><th>Description</th><th style="width:70px">Condition</th><th style="width:96px">Price paid</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="card"><div class="k">Bought by</div><div class="nm">ByteMarket</div><div class="ln">Gadget Flippers LLC</div><div class="ln">Received by ${esc(ownerName(p.by) || '—')}</div><div class="ln">${esc(fmtDate(p.date))}</div></div></div>
+<table><thead><tr><th style="width:84px">Item #</th><th>Description</th><th style="width:70px">Condition</th><th style="width:96px">Price paid</th></tr></thead><tbody>${rows}</tbody></table>
 <div class="tot"><div><span>Items</span><span class="num">${its.length}</span></div><div><span>Item costs</span><span class="num">${m2(sum)}</span></div>${Math.abs(sum - total) > 0.005 ? `<div class="warn"><span>Doesn’t match total</span><span class="num">${m2(total - sum)}</span></div>` : ''}<div class="g"><span>Total paid</span><span class="num">${m2(total)}</span></div></div>
 <div class="terms"><div class="card"><div class="k">In the books</div><p>${p.txCode ? `Paid out as <b class="code">${esc(p.txCode)}</b> · ${esc(t ? t.category : 'Inventory acquisition')}${p.method ? ' · ' + esc(p.method) : ''}` : 'No payment booked'}<br>Customer record <b class="code">${esc(p.customerId || '—')}</b>${c.lastDeal ? ' · last deal ' + esc(fmtDate(c.lastDeal)) : ''}</p></div>
 <div class="card"><div class="k">Notes</div><p>${esc(notes || '—')}</p></div></div>
-<div class="foot"><span><b>Internal record.</b> Kept for inventory and bookkeeping.</span><span>Generated by the Vault · Receipt ${esc(pu)}</span></div>
-</div><script>(function go(n){const im=[...document.images];if(n<40&&im.some(i=>!i.complete))return setTimeout(()=>go(n+1),100);setTimeout(()=>window.print(),200)})(0)<\/script></body></html>`;
+<div class="foot"><span class="co"><img src="${logo}" alt="Gadget Flippers"><span>ByteMarket is operated by <b>Gadget Flippers LLC</b></span></span><span><b>Internal record</b> · #${esc(pu)}</span></div>
+</div><script>(function go(n){const im=[...document.images];if(n<40&&(im.some(i=>!i.complete)||(document.fonts&&document.fonts.status!=='loaded')))return setTimeout(()=>go(n+1),100);setTimeout(()=>window.print(),200)})(0)<\/script></body></html>`;
 }
 function openReceipt(pu) {
   const html = receiptHTML(pu); if (!html) return toast('That purchase wasn’t found.', 'err');
