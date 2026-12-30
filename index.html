@@ -372,6 +372,43 @@ tr.click{cursor:pointer}
 tr:hover .genrow-x{opacity:1}.genrow-x:hover{color:#C0392B;border-color:#C0392B}
 /*/keep*/
 
+/* jars + pots (Money, Planner) */
+.jar{display:block;flex:none}.jar .liq{transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.jar .wave{animation:jwave 3.2s linear infinite}.jar .wave2{animation:jwave 4.6s linear infinite reverse;opacity:.55}@keyframes jwave{from{transform:translateX(0)}to{transform:translateX(-200px)}}
+.jar .bub{animation:jbub 3s ease-in infinite;opacity:0}@keyframes jbub{0%{transform:translateY(0);opacity:0}15%{opacity:.7}100%{transform:translateY(-110px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.jar .wave,.jar .wave2,.jar .bub,.plarrow .dash,.plarrow .chipf{animation:none}}
+.mpots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media (max-width:1100px){.mpots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mpot{padding:16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.mpt{font:600 11px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--mut2)}.mpa{font-size:22px;letter-spacing:-.5px}
+.mps{font-size:11.5px;padding:3px 9px;border-radius:999px}.mps.f{background:#0F2A1F;color:#5FE6AC}.mps.p{background:#2B2312;color:#F2C063}.mps.i{background:#1A1A1F;color:var(--mut)}
+.mwf{display:flex;height:44px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.mwf div{display:flex;align-items:center;justify-content:center;font:600 11px 'JetBrains Mono',monospace;color:#FFFFFD;white-space:nowrap;overflow:hidden}
+.mwfl{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.mwfl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.mwfl b{color:var(--tx);font-weight:500;margin-left:5px}
+.mwhere{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media (max-width:800px){.mwhere{grid-template-columns:1fr}}
+.mwhere>div{padding:14px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}.mwhere b{font-size:18px;font-weight:500}
+.mowners{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:900px){.mowners{grid-template-columns:1fr}}
+.mown{padding:20px;display:flex;flex-direction:column;gap:12px}.moh{display:flex;align-items:center;gap:12px}
+.mre{display:flex;flex-direction:column;gap:8px}.mre input[type=range]{width:100%;accent-color:#FF2E3B}.msplit{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#1E1E23}.msplit i{display:block;height:100%}
+.mdraw{display:flex;gap:8px;align-items:center}
+.plgoal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media (max-width:1100px){.plgoal{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:760px){.plgoal{grid-template-columns:1fr}.plbig{font-size:30px}}
+.plflip{display:grid;grid-template-columns:1fr 76px 1fr;align-items:stretch}@media (max-width:1100px){.plflip{grid-template-columns:1fr}.plarrow{flex-direction:row!important;padding:6px 0}.plarrow svg{transform:rotate(-90deg);height:56px!important}}
+.plpot{padding:20px;display:flex;flex-direction:column;gap:14px}.plh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.plh>span{font:500 11px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--mut2)}
+.plwrap{display:grid;grid-template-columns:160px 1fr;gap:18px;align-items:center}@media (max-width:520px){.plwrap{grid-template-columns:1fr;justify-items:center}}
+.plbig{font-size:36px;letter-spacing:-1.5px}.plmult{flex:none}.plmult button{height:30px;padding:0 10px;font-size:12px}
+.pllg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut)}.pllg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hatch.r{background:repeating-linear-gradient(135deg,#FF2E3B 0 3px,#3A1418 3px 6px)}.hatch.g{background:repeating-linear-gradient(135deg,#3DDC97 0 3px,#10261C 3px 6px)}
+.plarrow{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}.plarrow svg{width:56px;height:150px}.plarrow b{font-size:13px;color:var(--em)}.plarrow span{font-size:10px;color:var(--mut2);letter-spacing:.1em;text-transform:uppercase}
+.plarrow .dash{stroke-dasharray:6 8;animation:pldash 1.2s linear infinite}@keyframes pldash{to{stroke-dashoffset:-28}}
+.plarrow .chipf{animation:plfall 2.4s linear infinite}@keyframes plfall{0%{transform:translateY(-10px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(140px);opacity:0}}
+.plfilt{display:flex;gap:6px;flex-wrap:wrap}.plfilt button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--card2);color:var(--mut);font:500 12px 'Inter Tight',sans-serif;cursor:pointer}.plfilt button.on{border-color:var(--em);color:var(--tx);background:#1A0C0E}
+.plsug{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:13px 22px;border-top:1px solid var(--soft)}@media (max-width:700px){.plsug{grid-template-columns:1fr}}
+.plnums{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.plnums>div{text-align:right}.plnums small{display:block;font-size:10.5px;color:var(--mut2);letter-spacing:.06em;text-transform:uppercase}
+.plspd{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line2);color:var(--mut)}.plspd.f{color:#5FE6AC;border-color:#1D4A35}
+.plchk{width:24px;height:24px;border-radius:7px;border:2px solid #3E3E46;display:grid;place-items:center;cursor:pointer;flex:none;background:none;color:#06120D;font-weight:700}.plchk.on{background:#3DDC97;border-color:#3DDC97}
+tr.plgot td{background:#0E1A15}.pl-h{background:var(--emd);color:var(--em2)}
+.plpay{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-bottom:6px}.plpay .money{width:110px}.plpay .in{height:32px}
+.pladd{display:grid;grid-template-columns:2.2fr 1fr 1fr .6fr auto;gap:10px;align-items:end}@media (max-width:820px){.pladd{grid-template-columns:1fr 1fr}}
+.plctl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.plctl label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);min-width:200px}.plctl label b{color:var(--tx);font-size:13px}.plctl input[type=range]{accent-color:#FF2E3B}
+.plsw{flex-direction:row!important;align-items:center;gap:8px!important;font-size:13px!important;min-width:0!important}.plsw input{width:18px;height:18px;accent-color:#FF2E3B}
+.plchart{width:100%;height:260px;display:block}
 /* ByteMarket brand */
 .bm{display:inline-flex;align-items:center;gap:calc(var(--h) * .3)}
 .bm-w{font-family:'Russo One','Inter Tight',sans-serif;font-size:calc(var(--h) * .52);line-height:1;color:var(--tx);letter-spacing:.01em;white-space:nowrap}
@@ -1064,7 +1101,7 @@ function lockScreen() {
 }
 
 // ── shell ─────────────────────────────────────────────────────────
-const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['exports', 'Exports', 'export'], ['labels', 'Label fixer', 'printer'], ['health', 'Listing health', 'target'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
+const NAV = [['dashboard', 'Dashboard', 'dash'], ['inventory', 'Inventory Vault', 'box'], ['master', 'Master Vault', 'db'], ['market', 'Market', 'trend'], ['orders', 'eBay orders', 'shop'], ['exports', 'Exports', 'export'], ['labels', 'Label fixer', 'printer'], ['health', 'Listing health', 'target'], ['customers', 'Customer Vault', 'users'], ['money', 'Money', 'wallet'], ['planner', 'Planner', 'target'], ['books', 'Bookkeeping', 'book'], ['admin', 'Admin board', 'brief'], ['activity', 'Activity', 'pulse'], ['settings', 'Settings', 'sliders']];
 const NAV_ALIAS = { item: 'inventory', sell: 'inventory', intake: 'inventory' };
 /* Phone "More" tab: the rest of the sidebar as big rows. */
 function pMore(member) {
@@ -1083,7 +1120,7 @@ function shell() {
     <div class="who"><span class="av" style="width:36px;height:36px;background:${member ? MEMBER_COLORS[0] : OWNER_COLORS[o][0]};color:${member ? MEMBER_COLORS[1] : OWNER_COLORS[o][1]}">${esc((ownerName(o)[0] || '?').toUpperCase())}</span><div style="flex-grow:1;min-width:0"><div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(ownerName(o))}</div><div class="sm mut2">${member ? 'Member' : 'Owner'}</div></div><button class="btn ic" style="width:36px;height:36px" data-act="themeToggle" aria-label="${isLight() ? 'Dark mode' : 'Light mode'}" title="${isLight() ? 'Dark mode' : 'Light mode'}">${ic(isLight() ? 'moon' : 'sun', 16)}</button><button class="btn ic" style="width:36px;height:36px" data-act="lock" aria-label="Lock / switch user" title="Lock / switch user">${ic('lock', 16)}</button></div>
     <div class="sync" id="syncline"></div>
   </aside>`;
-  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, exports: pExports, labels: pLabels, health: pHealth, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
+  const PAGES = { dashboard: pDashboard, inventory: pInventory, master: pMaster, item: pItem, market: pMarket, orders: pOrders, exports: pExports, labels: pLabels, health: pHealth, intake: pIntake, sell: pSell, customers: pCustomers, money: pMoney, planner: pPlanner, books: pBooks, admin: pAdmin, activity: pActivity, settings: pSettings };
   const notLive = S.backendErr ? `<div class="notice bad">${ic('warn', 18)}<div>${esc(S.backendErr)}</div></div>` : (S.mode === 'local' && (p === 'dashboard' || p === 'settings')) ? `<div class="notice">${ic('warn', 18)}<div><b>Local mode:</b> records are saved in this browser only and won’t reach other devices. Add your Firebase keys to <span class="mono">config.js</span> to sync live everywhere — see the README. Download backups regularly until then.</div></div>` : '';
   const loading = S.live && !(S.loaded.items && S.loaded.customers) ? '<div class="skel">Syncing records…</div>' : '';
   // Phone only (CSS shows these under 760px and hides the sidebar): a slim top bar and an iPhone-style tab bar.
@@ -1117,7 +1154,7 @@ const byNewest = (a, b) => (b.acquired || '').localeCompare(a.acquired || '') ||
    3. eBay float   — returns and refunds money: floatMin first, growing to floatTarget.
    4. Next buy     — the acquisition budget for the next controlled batch.
    Whatever is left is withdrawable: REINVEST (adds to the next buy) or PAY OUT in equal shares. */
-const MONEY_DEFAULTS = { taxPct: 30, cushionMonths: 3, floatMin: 3500, floatTarget: 5000, acqBudget: 0, people: '', llcMonth: '', recurring: [], done: {} };
+const MONEY_DEFAULTS = { taxPct: 30, cushionMonths: 1, floatMin: 600, floatTarget: 600, acqBudget: 0, reinvest: { o1: 100, o2: 100 }, ownerSince: '2026-12-01', people: '', llcMonth: '', recurring: [], done: {} };
 const moneyCfg = () => ({ ...MONEY_DEFAULTS, ...(S.settings.money || {}) });
 const NON_OPEX = ['Inventory acquisition', 'Sales', 'Owner funding', 'Owner payout', 'Taxes & filing', 'Transfers'];
 function moneyPeople() { const m = moneyCfg(); const list = String(m.people || '').split(',').map(x => x.trim()).filter(Boolean); return list.length ? list : [ownerName('o1'), ownerName('o2'), 'Partner 3']; }
@@ -1181,55 +1218,52 @@ function roundState() {
 function moneyState() {
   const m = moneyCfg(), txs = cashTxs();
   const books = txs.reduce((a, t) => a + num(t.amount), 0);
-  // With Mercury connected, cash is the real money: every Mercury account plus what eBay still holds for you
-  // (as eBay reports it). The ledger total is shown beside it; Bookkeeping explains any gap.
+  // With Mercury connected, cash is the real money: every Mercury account, payouts on their way, and what eBay holds.
   const bs = S.mode === 'firebase' ? S.bankSummary : null; const atEbay = bs && bs.ebayFunds ? num(bs.ebayFunds.total) : 0;
-  // eBay payouts already sent but not landed in Mercury yet (1–3 business days): still our money, between the two.
   const transit = bs && Array.isArray(bs.ebayInTransit) ? bs.ebayInTransit : []; const arriving = +transit.reduce((a, p) => a + num(p.amount), 0).toFixed(2);
   const cash = bs ? num(bs.balance) + atEbay + arriving : books;
-  const sales = txs.filter(t => t.category === 'Sales').reduce((a, t) => a + num(t.amount), 0);              // payouts after fees, minus refunds
+  const sales = txs.filter(t => t.category === 'Sales').reduce((a, t) => a + num(t.amount), 0);
   const soldCost = itemsArr().filter(i => i.status === 'sold' && i.sale).reduce((a, i) => a + num(i.cost), 0);
   const opex = -txs.filter(t => !NON_OPEX.includes(t.category) && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
-  // Profit counts everything sold, not just what has reached the bank: every sale record (net of eBay fees, minus
-  // refunds), but not the payouts themselves, which are the same money arriving later. Money still sitting at eBay
-  // is already earned and already taxable, so the tax jar has to cover it too.
+  // Profit counts everything sold (sale records net of eBay fees, minus refunds), not the payouts, which are the same money arriving later.
   const earned = Object.values(S.txs).filter(t => t.category === 'Sales' && !isPayoutTx(t)).reduce((a, t) => a + num(t.amount), 0);
   const profit = earned - soldCost - opex;
   const taxPaid = -txs.filter(t => t.category === 'Taxes & filing' && num(t.amount) < 0).reduce((a, t) => a + num(t.amount), 0);
   const paidOut = -txs.filter(t => t.category === 'Owner payout').reduce((a, t) => a + num(t.amount), 0);
-  const rs = roundState();
   const buckets = [
-    { key: 'tax', name: 'Tax jar', why: `${num(m.taxPct)}% of profit on everything sold (paid out or still at eBay), minus taxes already paid. This is owed — never touch it.`, need: Math.max(0, profit * num(m.taxPct) / 100 - taxPaid) },
-    { key: 'run', name: 'Running costs', why: `${num(m.cushionMonths)} months × ${money0(monthlyRunning())}/month of running costs${oneTimePending() ? ` + ${money0(oneTimePending())} of one-time costs not paid yet` : ''}.`, need: num(m.cushionMonths) * monthlyRunning() + oneTimePending() },
-    { key: 'acq', name: 'Next buy', round: rs, why: rs.goal ? `Round ${rs.n}: payouts fill it after tax and running costs; stock buys come out of it.` : 'Set the goal for the next round below.', need: rs.goal },
-    { key: 'float', name: 'eBay float', why: `Returns & refunds money. ${money0(num(m.floatMin))} first, growing to ${money0(num(m.floatTarget))}.`, need: num(m.floatTarget), mark: num(m.floatMin) },
+    { key: 'tax', name: 'Tax', why: `${num(m.taxPct)}% of profit on everything sold (paid out or still at eBay), minus taxes already paid. Owed, never touch it.`, need: Math.max(0, profit * num(m.taxPct) / 100 - taxPaid) },
+    { key: 'run', name: 'Running costs', why: `${num(m.cushionMonths)} month${num(m.cushionMonths) === 1 ? '' : 's'} × ${money0(monthlyRunning())}/month${oneTimePending() ? ` + ${money0(oneTimePending())} one-time not paid yet` : ''}.`, need: num(m.cushionMonths) * monthlyRunning() + oneTimePending() },
+    { key: 'float', name: 'eBay float', why: `Returns & refunds money, kept at eBay. ${money0(num(m.floatMin))} first${num(m.floatTarget) > num(m.floatMin) ? `, growing to ${money0(num(m.floatTarget))}` : ''}.`, need: Math.max(num(m.floatMin), num(m.floatTarget)), mark: num(m.floatTarget) > num(m.floatMin) ? num(m.floatMin) : 0 },
+    { key: 'acq', name: 'Next buy', why: 'What the owners reinvest from their halves. Funds the Planner.', need: 0 },
   ];
-  // Two places money sits: the bank, and the eBay balance (where the float is kept). The float jar is filled from
-  // the eBay balance first; everything else comes from the bank. Without Mercury, it's all one pool (the books).
-  // Two kinds of money: spendable now (bank + what eBay has available) and held (eBay funds on hold or still
-  // processing, which can't pay anything yet). The float sits at eBay, so held money fills it first. Next buy,
-  // tax and running costs use spendable money first; any held money left over only counts once eBay releases it.
+  // Two kinds of money: spendable (bank + payouts on their way + what eBay has available) and held (eBay funds on hold
+  // or processing). The float lives at eBay: it takes held money first, then eBay's available money, never bank money.
   const ef = bs && bs.ebayFunds ? bs.ebayFunds : null;
   let held = ef ? Math.max(0, num(ef.onHold) + num(ef.processing)) : 0;
-  let spend = Math.max(0, (bs ? num(bs.balance) + arriving + Math.max(0, atEbay) - held : cash));   // money on its way to the bank counts as bank money
+  let spend = Math.max(0, (bs ? num(bs.balance) + arriving + Math.max(0, atEbay) - held : cash));
   const take = need => { const a = Math.min(need, spend); spend -= a; const h = Math.min(need - a, held); held -= h; return [a, h]; };
-  const floatB = buckets.find(b => b.key === 'float'), acqB = buckets.find(b => b.key === 'acq');
-  { const h = Math.min(floatB.need, held); held -= h;
-    // The float lives in the eBay balance: with Mercury connected it only takes eBay money (held first, then what eBay
-    // has available), never bank money. Bank money goes to tax, running costs and Next buy.
-    const ebAvail = bs ? Math.max(0, Math.min(spend, atEbay - (h + held))) : spend;
-    const a = Math.min(floatB.need - h, ebAvail); spend -= a; floatB.have = h + a; floatB.atEbay = Math.min(floatB.have, atEbay); floatB.full = floatB.have >= floatB.need - 0.005; }
-  { const tb = buckets.find(b => b.key === 'tax'); const [a, h] = take(tb.need); tb.have = a + h; tb.held = h; tb.full = tb.have >= tb.need - 0.005; }   // tax is owed: it fills before anything else can be spent
-  { const rb = buckets.find(b => b.key === 'run'); const [a, h] = take(rb.need); rb.have = a + h; rb.held = h; rb.full = rb.have >= rb.need - 0.005; }   // running costs are bills: they fill before stock money
-  { const [a, h] = take(Math.max(0, rs.ready)); acqB.have = a + h; rs.readyNow = a; rs.readyHeld = h; rs.toTax = Math.max(0, rs.ready - a - h); acqB.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; }
-  for (const b of buckets) { if (b.key === 'acq' || b.key === 'float' || b.key === 'tax' || b.key === 'run') continue; const [a, h] = take(b.need); b.have = a + h; b.held = h; b.full = b.have >= b.need - 0.005; }
-  // What's left goes into Next buy automatically, up to the goal.
-  { const room = Math.max(0, rs.toCome); const a = Math.min(room, spend); spend -= a; const h = Math.min(room - a, held); held -= h; const t = a + h;
-    if (t > 0) { acqB.have += t; rs.topUp = t; rs.funded += t; rs.ready += t; rs.toCome -= t; rs.readyNow = (rs.readyNow || 0) + a; rs.readyHeld = (rs.readyHeld || 0) + h; acqB.full = rs.goal > 0 && rs.funded >= rs.goal - 0.005; } }
-  let left = spend + held;
-  const free = Math.max(0, left);
-  const firstShort = buckets.find(b => !b.full);
-  return { cash, books, earned, bank: bs ? num(bs.balance) : null, atEbay, arriving, transit, ebayFunds: bs ? bs.ebayFunds || null : null, ebayPerm: bs ? bs.ebayFinances || '' : '', real: !!bs, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, free, withdrawable: firstShort ? 0 : left, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.key === 'acq' ? rs.toCome : firstShort.need - firstShort.have, unset: firstShort.key === 'acq' && !firstShort.need } : null, round: rs };
+  const B = k => buckets.find(b => b.key === k);
+  { const fb = B('float'); const h = Math.min(fb.need, held); held -= h; const ebAvail = bs ? Math.max(0, Math.min(spend, atEbay - (h + held))) : spend;
+    const a = Math.min(fb.need - h, ebAvail); spend -= a; fb.have = h + a; fb.held = 0; fb.atEbay = Math.min(fb.have, atEbay); fb.full = fb.have >= fb.need - 0.005; }
+  { const tb = B('tax'); const [a, h] = take(tb.need); tb.have = a + h; tb.held = h; tb.full = tb.have >= tb.need - 0.005; }   // tax is owed: it fills before anything else
+  { const rb = B('run'); const [a, h] = take(rb.need); rb.have = a + h; rb.held = h; rb.full = rb.have >= rb.need - 0.005; }   // running costs are bills: next
+  const free = Math.max(0, spend + held), freeHeld = held;
+  // Owners: what's left is split 50/50. Withdrawals since the ledger date come off that owner's half only.
+  // Each owner picks how much of the rest of their half goes back into the business (Next buy).
+  const since = m.ownerSince || '';
+  const ownerTxs = Object.values(S.txs).filter(t => t.category === 'Owner payout' && num(t.amount) < 0 && (!since || (t.date || '') >= since));
+  const ids = ['o1', 'o2'];
+  const drawnOf = k => -ownerTxs.filter(t => t.owner === k || (!t.owner && (t.payee || '') === ownerName(k))).reduce((a, t) => a + num(t.amount), 0);
+  const drawn = ids.reduce((a, k) => a + drawnOf(k), 0), pool = free + drawn, half = pool / 2;
+  const owners = ids.map(k => { const d = drawnOf(k), avail = half - d, re = Math.max(0, Math.min(100, num((m.reinvest || {})[k] ?? 100))), into = Math.max(0, avail) * re / 100;
+    return { k, name: ownerName(k), half, drawn: d, avail, re, reinvest: into, take: Math.max(0, avail) - into, list: ownerTxs.filter(t => t.owner === k || (!t.owner && (t.payee || '') === ownerName(k))) }; });
+  const nextBuy = owners.reduce((a, o) => a + o.reinvest, 0);
+  { const ab = B('acq'); ab.have = nextBuy; ab.need = nextBuy; ab.full = nextBuy > 0; }
+  const withdrawable = owners.reduce((a, o) => a + o.take, 0);
+  const firstShort = buckets.find(b => b.key !== 'acq' && !b.full);
+  const margin = earned > 0 ? Math.max(0, Math.min(1, profit / earned)) : 0;
+  return { cash, books, earned, bank: bs ? num(bs.balance) : null, atEbay, arriving, transit, ebayFunds: bs ? bs.ebayFunds || null : null, ebayPerm: bs ? bs.ebayFinances || '' : '', real: !!bs, sales, soldCost, opex, profit, taxPaid, paidOut, buckets, free, freeHeld, owners, nextBuy, since, margin,
+    withdrawable: firstShort ? 0 : withdrawable, locked: !!firstShort, short: firstShort ? { name: firstShort.name, gap: firstShort.need - firstShort.have } : null };
 }
 /* Deadlines: dates move to the next business day when they land on a weekend. */
 function nextBizDay(d) { const x = new Date(d + 'T12:00:00'); while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1); return localISO(x); }
@@ -1275,27 +1309,81 @@ function taxHeadsUp(st) {
   if (n > 30 || short < 1) return '';
   return `<div class="notice">${ic('warn', 18)}<div><b>${esc(d.title)} is due in ${n} day${n === 1 ? '' : 's'}</b> and the tax jar is ${money0(short)} short. Payouts fill the tax jar first, so it fills as eBay pays out; keep it in the bank, or pay part of it from what’s ready to spend.</div></div>`;
 }
+// ── jars: a glass jar with moving liquid. fill/ghost are 0..1 of the jar; target draws a dashed goal line ──
+function jarSVG(id, col, dark, w, fill, ghost, target) {
+  const H = 168, BOT = 216, cl = v => Math.max(0, Math.min(1.06, +v || 0));
+  const body = 'M52 30 C52 44 22 52 18 86 L18 186 C18 204 30 212 48 212 L142 212 C160 212 172 204 172 186 L172 86 C168 52 138 44 138 30 Z';
+  const wv = y => `M0 ${y} Q25 ${y - 6} 50 ${y} T100 ${y} T150 ${y} T200 ${y} T250 ${y} T300 ${y} T350 ${y} T400 ${y} V700 H0 Z`;
+  const ty = target != null ? BOT - target * H : 0;
+  const tl = target != null ? `<line x1="22" x2="168" y1="${ty}" y2="${ty}" stroke="#5FE6AC" stroke-width="2" stroke-dasharray="6 5"/><text x="30" y="${ty - 6}" font-family="JetBrains Mono,monospace" font-size="10" fill="#5FE6AC">GOAL</text>` : '';
+  const bubs = cl(fill) > 0.04 ? [40, 78, 120, 150].map((x, i) => `<circle class="bub" cx="${x}" cy="${BOT - 10}" r="${2 + i % 2}" fill="#ffffff" style="animation-delay:${i * .7}s"/>`).join('') : '';
+  return `<svg class="jar" viewBox="0 0 190 220" width="${w}" height="${Math.round(w * 220 / 190)}" aria-hidden="true"><defs><clipPath id="jc${id}"><path d="${body}"/></clipPath>
+   <pattern id="jh${id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="${dark}"/><rect width="4" height="8" fill="${col}" opacity=".55"/></pattern>
+   <linearGradient id="jg${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
+   <ellipse cx="95" cy="214" rx="78" ry="6" fill="#000000" opacity=".45"/><path d="${body}" fill="#0E0E11" stroke="#2C2C33" stroke-width="2"/>
+   <g clip-path="url(#jc${id})"><g class="liq" style="transform:translate(0px,${-cl(ghost) * H}px)"><g class="wave2"><path d="${wv(BOT)}" fill="url(#jh${id})"/></g></g><g class="liq" style="transform:translate(0px,${-cl(fill) * H}px)"><g class="wave"><path d="${wv(BOT)}" fill="url(#jg${id})"/></g>${bubs}</g>${tl}</g>
+   <path d="${body}" fill="none" stroke="#3A3A44" stroke-width="2.5"/><rect x="44" y="18" width="102" height="16" rx="6" fill="#1A1A1F" stroke="#3A3A44" stroke-width="2"/>
+   <path d="M30 96 C30 70 44 60 56 56" stroke="#ffffff" stroke-opacity=".12" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
+}
+const JAR_COL = { tax: ['#F2C063', '#4A3610', '#B98A2A'], run: ['#8EC3FF', '#14304F', '#3D6FA8'], float: ['#CDB4F5', '#33224D', '#7A5BB0'], acq: ['#FF2E3B', '#5A0E14', '#E41F2C'] };
+function payoutSplit(po, st, m) {
+  const tax = po * st.margin * num(m.taxPct) / 100;
+  const gap = k => { const b = st.buckets.find(x => x.key === k); return b ? Math.max(0, b.need - b.have) : 0; };
+  let left = Math.max(0, po - tax); const run = Math.min(left, gap('run')); left -= run; const fl = Math.min(left, gap('float')); left -= fl;
+  const h = left / 2; return { tax, run, fl, h, owners: st.owners.map(o => ({ ...o, into: h * o.re / 100, out: h * (100 - o.re) / 100 })) };
+}
 function pMoney() {
-  const st = moneyState(), m = moneyCfg(), ppl = moneyPeople(), dl = moneyDeadlines().slice(0, 5), owner = isOwnerProfile(S.owner);
+  const st = moneyState(), m = moneyCfg(), dl = moneyDeadlines().slice(0, 5), owner = isOwnerProfile(S.owner), U = S.ui.money;
   const due = m.recurring.filter(c => c.next && c.next <= localISO() && c.every !== 'order' && rcFromCash(c) && !c.paid);
-  const share = st.withdrawable / ppl.length;
-  const paidBy = ppl.map(p => -Object.values(S.txs).filter(t => t.category === 'Owner payout' && t.payee === p).reduce((a, t) => a + num(t.amount), 0));
-  const mf = (k, label, o = {}) => `<div class="fld"><label for="mf-${k}">${label}</label>${o.money ? '<div class="money"><span>$</span>' : ''}<input class="in mono" id="mf-${k}" data-mfield="${k}" value="${esc(m[k] ?? '')}" ${o.num !== false ? 'inputmode="decimal"' : ''} placeholder="${esc(o.ph || '')}" ${owner ? '' : 'disabled'}>${o.money ? '</div>' : ''}</div>`;
-  return head('Where every dollar has to go before anyone gets paid.', 'Money', '', 'BYTEMARKET / MONEY') + taxHeadsUp(st) +
+  const mf = (k, label, o = {}) => `<div class="fld"><label for="mf-${k}">${label}</label>${o.money ? '<div class="money"><span>$</span>' : ''}<input class="in mono" id="mf-${k}" data-mfield="${k}" value="${esc(m[k] ?? '')}" ${o.date ? 'type="date"' : 'inputmode="decimal"'} ${owner ? '' : 'disabled'}>${o.money ? '</div>' : ''}</div>`;
+  const ebayFree = Math.max(0, st.atEbay - (st.buckets.find(b => b.key === 'float').atEbay || 0));
+  const bankFree = st.real ? Math.max(0, num(st.bank) + st.arriving - st.buckets.filter(b => b.key === 'tax' || b.key === 'run').reduce((a, b) => a + b.have - (b.held || 0), 0)) : 0;
+  const pull = st.real ? Math.max(0, Math.min(ebayFree - (st.ebayFunds ? num(st.ebayFunds.onHold) + num(st.ebayFunds.processing) : 0), st.nextBuy + st.withdrawable - bankFree)) : 0;
+  const rec = (num(m.floatTarget) > 1500 || num(m.floatMin) > 1500 || num(m.cushionMonths) > 2) && owner;
+  const jars = st.buckets.map(b => { const [c, d] = JAR_COL[b.key]; const f = b.key === 'acq' ? (st.nextBuy > 0 ? .86 : 0) : (b.need > 0 ? Math.min(1, b.have / b.need) * .86 : .86);
+    return `<div class="card mpot"><span class="mpt">${b.key === 'acq' ? 'NEXT BUY' : esc(b.name.toUpperCase())}</span>${jarSVG('m' + b.key, c, d, 116, f, f, null)}<span class="mono mpa">${money0(b.have)}</span>
+      <span class="sm mut2">${b.key === 'acq' ? 'from the owners’ reinvest %' : 'of ' + money0(b.need)}</span><span class="mps ${b.key === 'acq' ? 'i' : b.full ? 'f' : 'p'}">${b.key === 'acq' ? (st.nextBuy > 0 ? 'ready to spend' : 'nothing reinvested yet') : b.full ? '✓ full' : Math.round(b.need ? b.have / b.need * 100 : 0) + '% full'}</span>
+      <span class="sm mut2" style="line-height:1.45">${b.key === 'tax' ? 'Stays in Mercury' : b.key === 'run' ? 'Stays in Mercury' : b.key === 'float' ? 'Stays at eBay' : '<a href="#/planner">Spend it in the Planner →</a>'}</span></div>`; }).join('');
+  const segs = [['Tax', st.buckets[0].have, JAR_COL.tax[2]], ['Running costs', st.buckets[1].have, JAR_COL.run[2]], ['eBay float', st.buckets[2].have, JAR_COL.float[2]], ...st.owners.map((o, i) => [o.name + ' reinvests', o.reinvest, i ? '#FF5C66' : '#E41F2C']), ...st.owners.map((o, i) => [o.name + ' can take', o.take, i ? '#2E9E6E' : '#3DDC97'])].filter(s => s[1] > 0.5);
+  const tot = segs.reduce((a, s) => a + s[1], 0) || 1;
+  const wf = (list, total) => `<div class="mwf">${list.map(s => `<div style="flex:${s[1]};background:${s[2]}" title="${esc(s[0])} ${money0(s[1])}">${s[1] / total > .08 ? money0(s[1]) : ''}</div>`).join('')}</div><div class="mwfl">${list.map(s => `<span><i style="background:${s[2]}"></i>${esc(s[0])}<b class="mono">${money0(s[1])}</b></span>`).join('')}</div>`;
+  const po = U.po != null && U.po !== '' ? num(U.po) : (st.ebayFunds ? num(st.ebayFunds.available) : 1000), ps = payoutSplit(po, st, m);
+  const psegs = [['Tax', ps.tax, JAR_COL.tax[2]], ['Running costs', ps.run, JAR_COL.run[2]], ['eBay float', ps.fl, JAR_COL.float[2]], ...ps.owners.map((o, i) => [o.name + ' reinvests', o.into, i ? '#FF5C66' : '#E41F2C']), ...ps.owners.map((o, i) => [o.name + ' takes', o.out, i ? '#2E9E6E' : '#3DDC97'])].filter(s => s[1] > 0.5);
+  const ownerCard = o => { const mine = S.owner === o.k, col = OWNER_COLORS[o.k] || ['#C9CCD6', '#111']; const reUi = U['re_' + o.k] != null ? +U['re_' + o.k] : o.re;
+    return `<div class="card mown"><div class="moh"><span class="av" style="width:42px;height:42px;font-size:16px;background:${col[0]};color:${col[1]}">${esc((o.name || '?')[0])}</span><div><b style="font-size:16px">${esc(o.name)}</b><div class="sm mut2">Owner · 50%</div></div><div style="margin-left:auto;text-align:right"><div class="sm mut2">Can take now</div><b class="mono em" style="font-size:20px;color:#5FE6AC">${money0(st.locked ? 0 : o.take)}</b></div></div>
+      <div><div class="row"><span class="mut">Half of the free money</span><span class="mono">${money0(o.half)}</span></div><div class="row"><span class="mut">Withdrawn${st.since ? ' since ' + fmtShort(st.since) : ''}</span><span class="mono ${o.drawn ? 'cor' : ''}">${o.drawn ? '−' + money0(o.drawn) : '$0'}</span></div><div class="row"><span><b>Left in ${esc(o.name)}’s half</b></span><span class="mono"><b>${money0(o.avail)}</b></span></div></div>
+      <div class="mre"><div style="display:flex;justify-content:space-between;font-size:13px"><span>Reinvest into the business</span><b class="mono">${reUi}%</b></div>
+        <input type="range" min="0" max="100" step="5" value="${reUi}" data-mre="${o.k}" ${mine ? '' : 'disabled'} aria-label="${esc(o.name)} reinvest percent">
+        <div class="msplit"><i style="width:${reUi}%;background:#FF2E3B"></i><i style="width:${100 - reUi}%;background:#3DDC97"></i></div>
+        <div class="sm mut2" style="display:flex;justify-content:space-between"><span>→ Next buy <b class="mono" style="color:var(--tx)">${money0(Math.max(0, o.avail) * reUi / 100)}</b></span><span>→ ${esc(o.name)} <b class="mono" style="color:var(--tx)">${money0(Math.max(0, o.avail) * (100 - reUi) / 100)}</b></span></div>
+        ${mine ? '' : `<div class="sm mut2">Only ${esc(o.name)} can change this.</div>`}</div>
+      ${o.list.length ? `<div class="sm mut2">${o.list.slice(-3).map(t => `${fmtShort(t.date)} ${money(-num(t.amount))}`).join(' · ')}</div>` : ''}
+      ${owner ? `<div class="mdraw"><div class="money" style="flex:1"><span>$</span><input class="in mono" inputmode="decimal" placeholder="Amount taken" data-bind="ui.money.draw_${o.k}" value="${esc(U['draw_' + o.k] || '')}"></div><button class="btn" data-act="moneyDraw" data-k="${o.k}">Record withdrawal</button></div>
+        ${!st.locked && o.take >= 1 ? `<button class="btn pri" data-act="moneyOwnerPay" data-k="${o.k}">Log ${money0(o.take)} paid to ${esc(o.name)}</button>` : ''}` : ''}</div>`; };
+  return head('Where every dollar sits, what it’s set aside for, and what each owner gets.', 'Money', '', 'BYTEMARKET / MONEY') + taxHeadsUp(st) +
+    (rec ? `<div class="notice">${ic('warn', 18)}<div style="flex:1"><b>The float and cushion are bigger than the business right now.</b> A ${money0(Math.max(num(m.floatMin), num(m.floatTarget)))} eBay float and a ${num(m.cushionMonths)}-month cushion lock up everything. Recommended: a $600 float and 1 month of running costs.</div><button class="btn sm pri" data-act="moneyRec">Use $600 float · 1 month</button></div>` : '') +
     `<section class="grid g-auto">
-      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money0(st.cash)}</span><span class="sm mut2">${st.real ? `Mercury ${money0(st.bank)}${st.arriving ? ` + on its way ${money0(st.arriving)}` : ''}${st.atEbay ? ` + at eBay ${money0(st.atEbay)}` : ''} · real money` : 'everything in Bookkeeping'}</span>${st.real && Math.abs(st.books - st.cash) >= 1 ? `<span class="sm mut2">Books say ${money0(st.books)} · <a href="#/books">see why</a>${st.arriving ? ' · payouts are booked when they land' : ''}</span>` : ''}</div>
-      ${st.real ? `<div class="card kpi"><span class="mut" style="font-size:13px">eBay balance</span>${st.ebayFunds ? `<span class="v mono">${money(st.ebayFunds.total)}</span><span class="sm mut2">available ${money0(st.ebayFunds.available)} · processing ${money0(st.ebayFunds.processing)}${st.ebayFunds.onHold ? ` · on hold ${money0(st.ebayFunds.onHold)}` : ''}</span>${st.arriving ? `<span class="sm" style="color:#5FE6AC">${st.transit.map(p => `${money(p.amount)} payout sent ${fmtShort(p.payoutDate)}`).join(' · ')} · on its way to Mercury</span>` : ''}<span class="sm mut2">from eBay · ${agoText(st.ebayFunds.at)}</span>` : `<span class="v mono mut2">—</span><span class="sm mut2">${st.ebayPerm === 'reconnect' || !st.ebayPerm ? 'Press <b>Connect eBay</b> again in <a href="#/settings">Settings</a> to show it, then Sync Mercury.' : 'Shows after the next sync.'}</span>`}</div>` : ''}
+      <div class="card kpi"><span class="mut" style="font-size:13px">Cash in the business</span><span class="v mono">${money(st.cash)}</span><span class="sm mut2">${st.real ? `Mercury ${money0(st.bank)}${st.arriving ? ` + on its way ${money0(st.arriving)}` : ''}${st.atEbay ? ` + at eBay ${money0(st.atEbay)}` : ''}` : 'everything in Bookkeeping'}</span>${st.real && Math.abs(st.books - st.cash) >= 1 ? `<span class="sm mut2">Books say ${money0(st.books)} · <a href="#/books">see why</a></span>` : ''}</div>
       <div class="card kpi"><span class="mut" style="font-size:13px">Profit so far</span><span class="v mono ${st.profit >= 0 ? 'em' : 'cor'}">${money0(st.profit)}</span><span class="sm mut2">sales after fees ${money0(st.earned)} − item costs ${money0(st.soldCost)} − running costs ${money0(st.opex)}</span></div>
-      <div class="${st.locked ? 'card' : 'glow'} kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Withdrawable'}</span><span class="v mono ${st.locked ? 'cor' : 'em'}">${st.locked ? money0(st.short.gap) : money0(st.withdrawable)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : money0(share) + ' each if paid out'}</span></div></section>
+      <div class="card kpi"><span class="mut" style="font-size:13px">Taxes to set aside</span><span class="v mono">${money0(st.buckets[0].need)}</span><span class="sm mut2">${num(m.taxPct)}% of profit${st.taxPaid ? ` − ${money0(st.taxPaid)} paid` : ''} · ≈${money0(st.buckets[0].need / 2)} each · due Apr 15</span></div>
+      <div class="card kpi"><span class="mut" style="font-size:13px">${st.locked ? 'Payouts locked' : 'Free after set-asides'}</span><span class="v mono ${st.locked ? 'cor' : ''}">${money0(st.locked ? st.short.gap : st.free)}</span><span class="sm mut2">${st.locked ? 'to go · ' + esc(st.short.name) : 'split between the owners below'}</span></div></section>
+    ${st.real ? `<section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Where the money physically is</h2>
+      <div class="mwhere"><div><span class="sm mut2">Mercury</span><b class="mono">${money(st.bank)}</b><span class="sm mut2">in the bank now</span></div><div><span class="sm mut2">On its way to Mercury</span><b class="mono">${money(st.arriving)}</b><span class="sm mut2">${st.transit.length ? st.transit.map(p => `${money0(p.amount)} sent ${fmtShort(p.payoutDate)}`).join(' · ') : 'nothing in transit'}</span></div><div><span class="sm mut2">eBay balance</span><b class="mono">${st.ebayFunds ? money(st.ebayFunds.total) : '—'}</b><span class="sm mut2">${st.ebayFunds ? `${money0(st.ebayFunds.available)} can be paid out${num(st.ebayFunds.onHold) ? ` · ${money0(st.ebayFunds.onHold)} on hold` : ''}${num(st.ebayFunds.processing) ? ` · ${money0(st.ebayFunds.processing)} processing` : ''}` : 'connect eBay finances in Settings'}</span></div></div>
+      <div class="sm mut2">Tax and running costs stay in Mercury, leaving <b class="mono" style="color:var(--tx)">${money0(bankFree)}</b> free in the bank${st.arriving ? ' once the payout lands' : ''}. The float stays at eBay, so <b class="mono" style="color:var(--tx)">${money0(ebayFree)}</b> of the eBay balance is free.${pull >= 1 ? ` To use the free money, request about <b class="mono" style="color:var(--tx)">${money0(pull)}</b> from eBay.` : ''}</div></section>` : ''}
+    <section class="card pad" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>The pots</h2><span class="sm mut2">money fills them in order: tax, running costs, eBay float · what’s left goes to the owners</span></div>
+      <div class="mpots">${jars}</div>${wf(segs, tot)}
+      ${st.buckets.slice(0, 3).map(b => `<div class="sm mut2"><b style="color:var(--tx2)">${esc(b.name)}:</b> ${esc(b.why)}${b.held > 0.5 ? ` ${money0(b.held)} of it is still held by eBay.` : ''}</div>`).join('')}</section>
+    <section style="display:flex;flex-direction:column;gap:12px"><div><h2 style="font-size:18px">Owners</h2><div class="sm mut2" style="margin-top:4px">Each owner’s half of the free money. Withdrawals come off their own half. Each owner picks how much of their half goes back into the business.</div></div>
+      ${st.locked ? `<div class="notice">${ic('warn', 18)}<div>Nothing can be taken until the ${esc(st.short.name)} pot is full · ${money0(st.short.gap)} to go. Reinvested money still counts toward Next buy once it is.</div></div>` : ''}
+      <div class="mowners">${st.owners.map(ownerCard).join('')}</div></section>
+    <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h2>Next payout: projected split</h2><div class="sm mut2" style="margin-top:4px">How a payout gets divided when it lands, using this year’s profit margin and each owner’s reinvest %.</div></div>
+      <div class="fld"><label for="mpo">Payout amount</label><div class="money" style="width:160px"><span>$</span><input class="in mono" id="mpo" inputmode="decimal" data-bind="ui.money.po" value="${esc(U.po != null ? U.po : po.toFixed(2))}"></div></div></div>
+      ${wf(psegs, po || 1)}
+      <div class="sm mut2">Tax is ${Math.round(st.margin * 100)}% profit margin × ${num(m.taxPct)}% = about ${Math.round(st.margin * num(m.taxPct))}% of each payout.${ps.run + ps.fl < 0.5 ? ' Running costs and the float are already full, so they take nothing.' : ' It tops up running costs and the float first.'} Each owner gets half of the rest (${money0(ps.h)}), split by their reinvest %.</div></section>
     <div class="cols"><div class="col-main">
-    <section class="card pad" style="display:flex;flex-direction:column;gap:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Before anyone gets paid</h2><span class="sm mut2">payouts fill the tax jar, then running costs, then Next buy</span></div>
-      ${st.buckets.map((b, i) => b.key === 'acq' ? roundBlock(b.round, i + 1, owner, st.free) : `<div class="mbucket"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span style="font-weight:600">${i + 1}. ${esc(b.name)} ${b.full ? '<span class="tag" style="color:#5FE6AC">full</span>' : ''}</span><span class="mono">${money0(b.have)} <span class="mut2">of ${money0(b.need)}</span></span></div>${blocksBar(b.have, b.need, b.mark)}<div class="sm mut2">${esc(b.why)}${b.held > 0.5 ? ` ${money0(b.held)} of it is still held by eBay, so it isn’t usable yet.` : ''}${b.key === 'float' && st.real ? (st.ebayFunds ? ` ${money0(b.atEbay || 0)} of it is the eBay balance${num(st.ebayFunds.onHold) ? ', held money first' : ''}.` : ' Kept in the eBay balance: connect eBay finances to count it (Settings → Connect eBay).') : ''}</div></div>`).join('')}
-      <div class="mbucket ${st.locked ? '' : 'open'}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600">5. Withdrawable</span><span class="mono ${st.locked ? 'mut2' : 'em'}">${money0(st.withdrawable)}</span></div>
-        ${st.locked ? `<div class="sm" style="color:#F2C063">${st.short.unset ? 'Payouts locked until the next-buy goal is set (Rules, below).' : `Payouts locked until the ${esc(st.short.name)} is full · ${money0(st.short.gap)} to go.`}</div>` : `<div class="sm mut2">Reinvest adds it to the next buy. Pay out splits it ${ppl.length} ways (${money0(share)} each) and logs it in Bookkeeping.</div>
-        <div class="acts" style="justify-content:flex-start"><button class="btn pri" data-act="moneyReinvest" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Reinvest ${money0(st.withdrawable)}</button><button class="btn" data-act="moneyPayout" ${owner && st.withdrawable > 0 ? '' : 'disabled'}>Pay out ${money0(st.withdrawable)}</button></div>`}</div></section>
-    <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Running costs</h2><div class="sm mut2">What it costs to keep the business open. ${money0(monthlyRunning())} a month from business cash${monthlyFromFloat() ? ` · about ${money0(monthlyFromFloat())} a month eBay takes from the float` : ''}${oneTimePending() ? ` · ${money0(oneTimePending())} one-time still to pay` : ''}. Per-order and % costs are estimated from the last 30 days of sales.</div>
+    <section class="card pad" style="display:flex;flex-direction:column;gap:12px"><h2>Running costs</h2><div class="sm mut2">What it costs to keep the business open. ${money0(monthlyRunning())} a month from business cash${monthlyFromFloat() ? ` · about ${money0(monthlyFromFloat())} a month eBay takes from the float` : ''}${oneTimePending() ? ` · ${money0(oneTimePending())} one-time still to pay` : ''}.</div>
       ${due.map(c => `<div class="mdue"><span>${esc(c.name)} is due · <b class="mono">${money(rcAmountNow(c))}</b></span><button class="btn sm pri" data-act="moneyLogDue" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'}>Log it</button></div>`).join('')}
-      ${m.recurring.length ? `<div class="tblwrap"><table><thead><tr><th>Cost</th><th>Every</th><th>Next</th><th class="r">Amount</th><th></th></tr></thead><tbody>${m.recurring.map(c => `<tr><td>${esc(c.name)}<div class="sm mut2">${esc(c.category || 'Software & subscriptions')}${rcFromCash(c) ? '' : ' · from eBay float'}</div></td><td class="mut">${c.kind === 'pct' ? 'Month' : RC_EVERY[c.every] || 'Month'}</td><td class="mono mut">${rcNextCell(c)}</td><td class="mono r">${rcAmountCell(c)}</td><td class="r"><button class="btn sm" data-act="moneyDelCost" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'} aria-label="Remove ${esc(c.name)}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="sm mut2">No running costs yet — add the eBay store plan, shipping per order, Firebase, the $75 LLC report…</div>'}
+      ${m.recurring.length ? `<div class="tblwrap"><table><thead><tr><th>Cost</th><th>Every</th><th>Next</th><th class="r">Amount</th><th></th></tr></thead><tbody>${m.recurring.map(c => `<tr><td>${esc(c.name)}<div class="sm mut2">${esc(c.category || 'Software & subscriptions')}${rcFromCash(c) ? '' : ' · from eBay float'}</div></td><td class="mut">${c.kind === 'pct' ? 'Month' : RC_EVERY[c.every] || 'Month'}</td><td class="mono mut">${rcNextCell(c)}</td><td class="mono r">${rcAmountCell(c)}</td><td class="r"><button class="btn sm" data-act="moneyDelCost" data-id="${esc(c.id)}" ${owner ? '' : 'disabled'} aria-label="Remove ${esc(c.name)}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="sm mut2">No running costs yet. Add the eBay store plan, internet, the business share of your phone…</div>'}
       ${owner ? (() => { const u = S.ui.money, pct = u.kind === 'pct', ev = u.every || 'month';
         return `<div class="grid g4 stack" style="align-items:end"><div class="fld"><label for="rc-name">Name</label><input class="in" id="rc-name" data-bind="ui.money.name" value="${esc(u.name)}" placeholder="${pct ? 'Marketing' : ev === 'order' ? 'Shipping label' : ev === 'once' ? 'Label printer' : 'eBay store'}"></div>
         <div class="fld"><label for="rc-amt">${pct ? 'Percent' : 'Amount'}</label><div style="display:flex;gap:6px"><select class="sel" id="rc-kind" data-bind="ui.money.kind" aria-label="Amount or percent" style="width:68px;flex:none"><option value="amt" ${pct ? '' : 'selected'}>$</option><option value="pct" ${pct ? 'selected' : ''}>%</option></select>${pct ? `<input class="in mono" id="rc-amt" inputmode="decimal" data-bind="ui.money.pct" value="${esc(u.pct || '')}" placeholder="5">` : `<input class="in mono" id="rc-amt" inputmode="decimal" data-bind="ui.money.amount" value="${esc(u.amount)}" placeholder="0.00">`}</div></div>
@@ -1310,15 +1398,137 @@ function pMoney() {
       ${dl.map(d => { const n = daysTo(d.date); return `<div class="mdl ${n <= 14 ? 'soon' : ''}"><div style="display:flex;justify-content:space-between;gap:8px"><span style="font-weight:600">${esc(d.title)}</span><span class="mono sm" style="white-space:nowrap">${n === 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days'}</span></div><div class="sm mut2">${fmtShort(d.date)} · ${esc(d.what)}</div>${owner ? `<button class="btn sm" data-act="moneyDone" data-key="${esc(d.key)}">Done</button>` : ''}</div>`; }).join('')}
       <div class="sm mut2">Check dates and amounts with your accountant. Done items disappear.</div></section>
     ${notifCard()}
-    <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Per person</h2>
-      ${ppl.map((p, i) => `<div class="row"><span>${esc(p)}</span><span class="mono sm"><b class="${share > 0 ? 'em' : 'mut2'}">${money0(share)}</b> <span class="mut2">available · paid ${money0(paidBy[i])}</span></span></div>`).join('')}
-      <div class="sm mut2">${st.locked ? `Nothing is available until every jar above is full — ${money0(st.short.gap)} to go.` : 'What each person can take after tax, running costs, the eBay float and the next buy are covered.'}</div>
-      <div class="sm mut2">For taxes only: profit on paper is ${money0(Math.max(0, st.profit) / ppl.length)} each, and tax is owed on it even before it's paid out — the tax jar covers that.</div></section>
     <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><h2>Rules</h2>
-      <div class="grid g2" style="gap:12px">${mf('taxPct', 'Tax jar (% of profit)')}${mf('cushionMonths', 'Running-cost cushion (months)')}${mf('floatMin', 'eBay float — first', { money: 1 })}${mf('floatTarget', 'eBay float — full', { money: 1 })}${mf('acqBudget', 'Next buy goal (per round)', { money: 1 })}${mf('llcMonth', 'LLC formed in (month 1–12)')}</div>
-      ${mf('people', 'Split between (comma-separated)', { num: false, ph: ppl.join(', ') })}</section>
+      <div class="grid g2" style="gap:12px">${mf('taxPct', 'Tax (% of profit)')}${mf('cushionMonths', 'Running-cost cushion (months)')}${mf('floatMin', 'eBay float — first', { money: 1 })}${mf('floatTarget', 'eBay float — full', { money: 1 })}${mf('ownerSince', 'Count withdrawals since', { date: 1 })}${mf('llcMonth', 'LLC formed in (month 1–12)')}</div>
+      <div class="sm mut2">Withdrawals are Bookkeeping lines in “Owner payout”. Move “Count withdrawals since” forward when you two settle up, so each half starts fresh.</div></section>
     </div></div>`;
 }
+// ── PLANNER: weekly targeted buys that flip into resale, and a projection toward the monthly goal ──
+/* Pot 1 is the week's budget (capped by Next buy on the Money page). Pot 2 is the resale target: budget × multiplier.
+   The Vault suggests the mix of items that fits Pot 1 and resells for the most, from your own sold history and what's in stock.
+   Buying a target (ticked by hand, or linked to an intake from this week) drains Pot 1 and fills Pot 2.
+   Stored in settings.planner (owners write it). */
+const PL_FEE = 0.1325;
+const PL_DEFAULTS = { goal: 5000, mult: 1.75, st: 85, auto: true, weeks: {} };
+const plCfg = () => ({ ...PL_DEFAULTS, ...(S.settings.planner || {}) });
+const plWeekStart = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return localISO(x); };
+const plAddDays = (iso, n) => { const x = new Date(iso + 'T12:00:00'); x.setDate(x.getDate() + n); return localISO(x); };
+function plWeek(ws) { const c = plCfg(); const w = (c.weeks || {})[ws] || {}; return { budget: num(w.budget ?? 600), mult: num(w.mult || c.mult) || 1.75, targets: Array.isArray(w.targets) ? w.targets : [] }; }
+function savePlanner(patch) { return saveSetting({ planner: { ...plCfg(), ...patch } }); }
+function savePlWeek(ws, patch) { const c = plCfg(); const cur = (c.weeks || {})[ws] || {}; const weeks = { ...(c.weeks || {}), [ws]: { ...cur, ...patch } };
+  const keys = Object.keys(weeks).sort(); while (keys.length > 26) delete weeks[keys.shift()]; return savePlanner({ weeks }); }
+const plKey = t => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !['the', 'and', 'with', 'for', 'only', 'used', 'new', 'w', 'tested', 'working', 'lot', 'of'].includes(w)).slice(0, 5).join(' ');
+/* Suggestion pool: items you've sold (what you paid, what it sold for, how fast), grouped by a short title key, plus things in stock with a cost and an asking price. */
+function plPool() {
+  const g = new Map(), add = (key, o) => { if (!key) return; const x = g.get(key) || { key, n: o.title, c: o.cat, cost: [], price: [], days: [], sold: 0, stock: 0 }; x.cost.push(o.cost); x.price.push(o.price); if (o.days != null) x.days.push(o.days); if (o.sold) x.sold++; else x.stock++; g.set(key, x); };
+  for (const i of itemsArr()) {
+    const cost = num(i.cost); if (cost <= 0) continue;
+    if (i.status === 'sold' && i.sale) { const q = Math.max(1, num(i.sale.qty) || 1), price = num(i.sale.price) / q; if (price <= 0) continue;
+      const days = i.acquired && i.sale.date ? Math.max(1, Math.round((new Date(i.sale.date + 'T12:00:00') - new Date(i.acquired + 'T12:00:00')) / 864e5)) : null;
+      add(plKey(i.title), { title: i.title, cat: i.category || 'Other', cost, price, days, sold: true }); }
+    else if (i.status !== 'arch' && num(i.resale) > 0) add(plKey(i.title), { title: i.title, cat: i.category || 'Other', cost, price: num(i.resale), days: null, sold: false });
+  }
+  const avg = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+  return [...g.values()].map(x => { const b = Math.max(1, Math.round(avg(x.cost))), r = Math.round(avg(x.price)), d = x.days.length ? Math.round(avg(x.days)) : 21;
+    return { id: x.key, n: x.n.length > 60 ? x.n.slice(0, 58) + '…' : x.n, c: x.c, b, r, q: 1, d, src: x.sold ? `You sold ${x.sold} · ${x.days.length ? 'avg ' + d + ' days' : 'avg ' + money0(r)}` : `In stock · asking ${money0(r)}` }; })
+    .filter(p => p.r * (1 - PL_FEE) > p.b * 1.15);
+}
+function plSuggest(bud, skip, filt, fast, seed, used) {
+  const cand = plPool().filter(p => !used.has(p.id) && !skip.has(p.id) && (!filt.size || filt.has(p.c)) && (!fast || p.d <= 10)).slice(0, 80);
+  const B = Math.floor(bud); if (B <= 0 || !cand.length) return [];
+  const rnd = i => { const x = Math.sin((i + 1) * 9301 + seed * 49297) * 233280; return x - Math.floor(x); };
+  const dp = new Float64Array(B + 1), keep = cand.map(() => new Uint8Array(B + 1));
+  cand.forEach((p, i) => { const w = Math.ceil(p.b), v = p.r * (1 + Math.max(-0.3, (21 - p.d) / 60)) * (0.9 + rnd(i) * 0.2); if (w > B) return; for (let x = B; x >= w; x--) if (dp[x - w] + v > dp[x]) { dp[x] = dp[x - w] + v; keep[i][x] = 1; } });
+  const out = []; let x = B; for (let i = cand.length - 1; i >= 0; i--) if (keep[i][x]) { out.push(cand[i]); x -= Math.ceil(cand[i].b); }
+  return out.sort((a, b) => b.r - a.r);
+}
+const plProfit = t => t.r * t.q * (1 - PL_FEE) - (t.paid != null ? num(t.paid) : t.b * t.q);
+/* Projection: capital starts as Next buy. Each week buys min(plan, capital); items sell over the next 1–2 weeks (sell-through %).
+   Cash back = cost recovered + after-tax profit × the owners' average reinvest %. With "grow" on, the plan rises with capital. */
+function plProject(budget, mult, nextBuy, c, m, own) {
+  const st = num(c.st) / 100, tax = num(m.taxPct) / 100, reAvg = own.length ? own.reduce((a, o) => a + o.re, 0) / own.length / 100 : 1, W = 12;
+  let cap = nextBuy; const back = new Array(W + 3).fill(0), rows = [];
+  for (let w = 0; w < W; w++) {
+    cap += back[w]; const plan = c.auto ? Math.max(budget, cap * 0.6) : budget; const buy = Math.max(0, Math.min(plan, cap)); cap -= buy;
+    const resale = buy * mult, proceeds = resale * st * (1 - PL_FEE), costBack = buy * st, pr = proceeds - costBack, tx = Math.max(0, pr) * tax, re = (pr - tx) * reAvg, wd = pr - tx - re;
+    back[w + 1] += (costBack + re) / 2; back[w + 2] += (costBack + re) / 2; rows.push({ w, buy, resale, pr, tx, re, wd });
+  }
+  rows.forEach((r, i) => { const s = rows.slice(Math.max(0, i - 3), i + 1); r.month = s.reduce((a, x) => a + x.resale, 0) * 4.33 / s.length; });
+  return rows;
+}
+function plChart(rows, weekNeed, ws) {
+  const W = 1000, H = 260, pl = 56, pr = 12, pt = 14, pb = 30, n = rows.length;
+  const max = Math.max(weekNeed * 1.25, ...rows.map(r => r.resale), 1) * 1.05, x = i => pl + (i + .5) * (W - pl - pr) / n, bw = (W - pl - pr) / n * .34, y = v => H - pb - v / max * (H - pt - pb);
+  let g = ''; for (let k = 0; k <= 4; k++) { const v = max * k / 4; g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff12"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11" fill="#77777F">${money0(v)}</text>`; }
+  rows.forEach((r, i) => { g += `<rect x="${x(i) - bw - 1}" y="${y(r.buy)}" width="${bw}" height="${Math.max(0, H - pb - y(r.buy))}" rx="3" fill="#FF2E3B" opacity=".85"/><rect x="${x(i) + 1}" y="${y(r.resale)}" width="${bw}" height="${Math.max(0, H - pb - y(r.resale))}" rx="3" fill="#3DDC97"/><text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#909098">${fmtShort(plAddDays(ws, r.w * 7))}</text>`; });
+  g += `<line x1="${pl}" x2="${W - pr}" y1="${y(weekNeed)}" y2="${y(weekNeed)}" stroke="#F2C063" stroke-width="2" stroke-dasharray="7 6"/><text x="${W - pr}" y="${y(weekNeed) - 6}" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="11" fill="#F2C063">${money0(weekNeed)}/wk = goal pace</text>`;
+  g += `<polyline fill="none" stroke="#8EC3FF" stroke-width="2.5" points="${rows.map((r, i) => `${x(i)},${y(r.month / 4.33)}`).join(' ')}"/>` + rows.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.month / 4.33)}" r="3.5" fill="#8EC3FF"/>`).join('');
+  return `<svg class="plchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="12-week projection">${g}</svg>`;
+}
+function plUI() { return S.ui.pl || (S.ui.pl = { seed: 0, skip: [], filt: [], fast: false, edit: null, pay: '' }); }
+function pPlanner() {
+  const c = plCfg(), m = moneyCfg(), ms = moneyState(), owner = isOwnerProfile(S.owner), U = plUI();
+  const ws = plWeekStart(), we = plAddDays(ws, 6), wk = plWeek(ws), T = wk.targets, budget = wk.budget, mult = wk.mult, target = budget * mult;
+  const spent = T.reduce((a, t) => a + (t.paid != null ? num(t.paid) : 0), 0), planned = T.filter(t => t.paid == null).reduce((a, t) => a + t.b * t.q, 0), left = budget - spent;
+  const won = T.filter(t => t.paid != null).reduce((a, t) => a + t.r * t.q, 0), hunt = T.filter(t => t.paid == null).reduce((a, t) => a + t.r * t.q, 0);
+  const listCost = spent + planned, listRes = won + hunt;
+  const used = new Set(T.map(t => t.id)), skip = new Set(U.skip || []), filt = new Set(U.filt || []);
+  const pool = plPool(), cats = [...new Set(pool.map(p => p.c))].sort();
+  const sug = budget - listCost > 0 && target - listRes > 0 ? plSuggest(budget - listCost, skip, filt, U.fast, U.seed, used) : [];
+  const sc = sug.reduce((a, p) => a + p.b, 0), sr = sug.reduce((a, p) => a + p.r, 0);
+  // pace: sales records (after fees) in the last 90 days, turned back into roughly what buyers paid
+  const from = localISO(new Date(Date.now() - 90 * 864e5)); const s90 = Object.values(S.txs).filter(t => t.category === 'Sales' && !isPayoutTx(t) && (t.date || '') >= from).reduce((a, t) => a + num(t.amount), 0);
+  const firstSale = Object.values(S.txs).filter(t => t.category === 'Sales' && !isPayoutTx(t) && t.date).map(t => t.date).sort()[0];
+  const months = Math.max(1, Math.min(3, firstSale ? (Date.now() - new Date(firstSale + 'T12:00:00')) / (30.4 * 864e5) : 3)); const pace = s90 / months / (1 - PL_FEE);
+  const goal = num(c.goal) || 5000, weekNeed = goal / 4.33, rows = plProject(budget, mult, ms.nextBuy, c, m, ms.owners), hit = rows.find(r => r.w >= 3 && r.month >= goal), need = budget * 1.5;
+  const linkable = itemsArr().filter(i => (i.acquired || '') >= ws && (i.acquired || '') <= we && !T.some(t => t.vr === i.code)).sort((a, b) => (b.code || '').localeCompare(a.code || ''));
+  const hist = Object.keys(c.weeks || {}).filter(k => k < ws).sort().reverse().slice(0, 8).map(k => { const w = plWeek(k), t = w.targets, sp = t.reduce((a, x) => a + (x.paid != null ? num(x.paid) : 0), 0), wn = t.filter(x => x.paid != null).reduce((a, x) => a + x.r * x.q, 0), sold = t.filter(x => x.vr && S.items[x.vr] && S.items[x.vr].status === 'sold').length, got = t.filter(x => x.paid != null).length;
+    return `<tr><td>${fmtShort(k)}</td><td class="r mono">${money0(w.budget)}</td><td class="r mono">${money0(sp)}</td><td class="r mono">${money0(w.budget * w.mult)}</td><td class="r mono" style="color:#5FE6AC">${money0(wn)}</td><td class="r mono">${sold} of ${got}</td><td>${wn >= w.budget * w.mult - 0.5 ? '<span class="chip s-prep">hit</span>' : '<span class="chip s-proc">' + Math.round(wn / (w.budget * w.mult || 1) * 100) + '%</span>'}</td></tr>`; }).join('');
+  const dis = owner ? '' : 'disabled';
+  const row = (t, i) => { const g = t.paid != null; return `<tr class="${g ? 'plgot' : ''}"><td><div class="cell-item"><button class="plchk ${g ? 'on' : ''}" data-act="plTick" data-i="${i}" ${dis} aria-label="${g ? 'Undo' : 'Got it'}">${g ? '✓' : ''}</button><div style="min-width:0;white-space:normal"><b>${t.q > 1 ? t.q + ' × ' : ''}${esc(t.n)}</b><div class="sm mut2">${esc(t.c || '')}${t.src ? ' · ' + esc(t.src) : ''}${t.vr ? ` · linked to <a href="#/item/${esc(t.vr)}" class="mono">${esc(t.vr)}</a>` : ''}</div></div></div></td>
+    <td class="r mono">${money0(t.b * t.q)}</td><td class="r mono">${money0(t.r * t.q)}</td><td class="r mono" style="color:#5FE6AC">${money0(plProfit(t))}</td><td>${g ? '<span class="chip s-prep"><i></i>Got it</span>' : '<span class="chip pl-h"><i></i>Hunting</span>'}</td>
+    <td class="r">${g ? `<span class="mono">${money0(t.paid)}</span>` : U.edit === i ? `<div class="plpay"><div class="money"><span>$</span><input class="in mono" inputmode="decimal" data-bind="ui.pl.pay" value="${esc(U.pay)}"></div><button class="btn sm pri" data-act="plPay" data-i="${i}">OK</button></div>${linkable.length ? `<select class="sel sm" data-plink="${i}" aria-label="Link to an intake"><option value="">or link an intake…</option>${linkable.map(it => `<option value="${esc(it.code)}">${esc(it.code)} · ${esc((it.title || '').slice(0, 34))} · ${money0(it.cost)}</option>`).join('')}</select>` : ''}` : owner ? `<button class="btn sm" data-act="plDel" data-i="${i}" aria-label="Remove">✕</button>` : ''}</td></tr>`; };
+  return head('Plan each week’s buys, flip them into resale, and grow toward the monthly goal.', 'Planner', '', 'BYTEMARKET / PLANNER') +
+  `<section class="plgoal">
+    <div class="card kpi"><span class="mut" style="font-size:13px">Monthly resale goal</span><div style="display:flex;align-items:center;gap:10px"><span class="v mono">${money0(goal)}</span>${owner ? `<div class="money" style="width:120px"><span>$</span><input class="in mono" data-plf="goal" inputmode="decimal" value="${goal}" style="height:34px"></div>` : ''}</div><div class="bar"><div style="width:${Math.min(100, pace / goal * 100)}%"></div></div><span class="sm mut2">${Math.round(pace / goal * 100)}% of the goal at your current pace</span></div>
+    <div class="card kpi"><span class="mut" style="font-size:13px">Pace lately</span><span class="v mono">${money0(pace)}/mo</span><span class="sm mut2">what buyers paid, last ${Math.round(months * 30)} days</span></div>
+    <div class="card kpi"><span class="mut" style="font-size:13px">Weekly resale needed</span><span class="v mono">${money0(weekNeed)}</span><span class="sm mut2">≈ ${money0(weekNeed / mult)} of buying a week at ${+mult.toFixed(2)}×</span></div>
+    <div class="card kpi"><span class="mut" style="font-size:13px">Goal reached</span><span class="v mono" style="color:${hit ? '#5FE6AC' : '#F2C063'}">${hit ? 'Wk ' + (hit.w + 1) : 'Not yet'}</span><span class="sm mut2">${hit ? 'week of ' + fmtShort(plAddDays(ws, hit.w * 7)) + ' · if you keep hitting targets' : 'within 12 weeks at this budget'}</span></div></section>
+  <div class="plflip">
+    <section class="card plpot"><div class="plh"><span>POT 1 · THIS WEEK’S BUDGET</span>${owner ? `<div class="money" style="width:120px"><span>$</span><input class="in mono" data-plw="budget" inputmode="decimal" value="${budget}" style="height:34px" aria-label="This week's budget"></div>` : ''}</div>
+      <div class="plwrap">${jarSVG('pl1', '#FF2E3B', '#5A0E14', 160, budget ? Math.max(0, left - planned) / budget * .86 : 0, budget ? Math.max(0, left) / budget * .86 : 0, null)}<div style="display:flex;flex-direction:column;gap:10px"><div><div class="plbig mono" style="color:${left < 0 ? '#F2C063' : 'var(--tx)'}">${money0(left)}</div><div class="sm mut">left of ${money0(budget)} · ${money0(spent)} spent · ${money0(planned)} planned</div></div>
+        <div class="pllg"><span><i style="background:#FF2E3B"></i>Left</span><span><i class="hatch r"></i>Planned</span><span><i style="background:#1E1E23;border:1px solid #333"></i>Spent</span></div>
+        ${budget > ms.nextBuy + 0.5 ? `<div class="sm" style="color:#F2C063">That’s ${money0(budget - ms.nextBuy)} more than Next buy has (${money0(ms.nextBuy)}). Lower it, or raise a reinvest % on <a href="#/money">Money</a>.</div>` : `<div class="sm mut2">Funded from Next buy: <b class="mono" style="color:var(--tx)">${money0(ms.nextBuy)}</b> available.</div>`}
+        ${listCost > budget + 0.5 ? `<div class="sm" style="color:#F2C063">The hunt list at max prices is ${money0(listCost - budget)} over budget.</div>` : ''}</div></div></section>
+    <div class="plarrow" aria-hidden="true"><span>buy</span><svg viewBox="0 0 56 150"><path class="dash" d="M28 6 V140" stroke="#FF2E3B" stroke-width="3" fill="none" stroke-linecap="round"/><rect class="chipf" x="20" y="0" width="16" height="16" rx="3" fill="#FF2E3B"/><rect class="chipf" style="animation-delay:.8s" x="20" y="0" width="16" height="16" rx="3" fill="#FF5C66"/><rect class="chipf" style="animation-delay:1.6s" x="20" y="0" width="16" height="16" rx="3" fill="#3DDC97"/><path d="M18 130 L28 144 L38 130" stroke="#3DDC97" stroke-width="3" fill="none" stroke-linecap="round"/></svg><b class="mono">×${+mult.toFixed(2)}</b><span>flip</span></div>
+    <section class="card plpot"><div class="plh"><span>POT 2 · RESALE TARGET</span><div class="seg plmult">${[1.5, 1.75, 2, 2.25].map(x => `<button class="${Math.abs(x - mult) < .001 ? 'on' : ''}" data-act="plMult" data-v="${x}" ${dis}>${x}×</button>`).join('')}</div></div>
+      <div class="plwrap">${jarSVG('pl2', '#3DDC97', '#0B3A26', 160, target ? won / target * .82 : 0, target ? (won + hunt) / target * .82 : 0, .82)}<div style="display:flex;flex-direction:column;gap:10px"><div><div class="plbig mono" style="color:#5FE6AC">${money0(target)}</div><div class="sm mut">resale to hunt for · ${money0(won)} won · ${money0(hunt)} on the hunt</div></div>
+        <div class="pllg"><span><i style="background:#3DDC97"></i>Won</span><span><i class="hatch g"></i>On the hunt</span><span><i style="border:1.5px dashed #5FE6AC"></i>Goal</span></div>
+        <div class="sm mut2">Profit locked in <b class="mono" style="color:#5FE6AC">${money0(T.filter(t => t.paid != null).reduce((a, t) => a + plProfit(t), 0))}</b> · if every target hits <b class="mono" style="color:#5FE6AC">≈${money0(T.reduce((a, t) => a + plProfit(t), 0))}</b></div></div></div></section>
+  </div>
+  <section class="card"><div class="pad" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:10px"><div><h2>Suggested hunt</h2><div class="sm mut2" style="margin-top:4px">The mix that fits Pot 1 and resells for the most, from what you’ve sold before and what you have in stock.</div></div>
+    <div class="plfilt">${cats.map(k => `<button class="${filt.has(k) ? 'on' : ''}" data-act="plFilt" data-v="${esc(k)}">${esc(k)}</button>`).join('')}<button class="${U.fast ? 'on' : ''}" data-act="plFast">⚡ Fast sellers</button><button data-act="plShuffle">↻ Shuffle</button></div></div>
+    ${sug.length ? sug.map(p => `<div class="plsug"><div style="min-width:0"><b>${esc(p.n)}</b><div class="sm mut2">${esc(p.c)} · ${esc(p.src)} <span class="plspd ${p.d <= 10 ? 'f' : ''}">~${p.d} days to sell</span></div></div>
+      <div class="plnums"><div><small>Pay up to</small><span class="mono">${money0(p.b)}</span></div><div><small>Resells</small><span class="mono">${money0(p.r)}</span></div><div><small>Profit</small><span class="mono" style="color:#5FE6AC">${money0(p.r * (1 - PL_FEE) - p.b)}</span></div>
+      <button class="btn sm ic" data-act="plSkip" data-v="${esc(p.id)}" title="Swap for something else" aria-label="Swap">↻</button>${owner ? `<button class="btn sm ic" data-act="plAdd" data-v="${esc(p.id)}" title="Add to the hunt" aria-label="Add">${ic('plus', 14, 2.2)}</button>` : ''}</div></div>`).join('')
+      : `<div class="empty" style="padding:26px">${!pool.length ? 'Suggestions come from items you’ve sold or have in stock with a cost and a price. Sell a few and they show up here.' : listRes >= target ? '✓ The hunt list already reaches the resale target.' : budget - listCost <= 0 ? 'The budget is used up by the hunt list.' : 'Nothing fits with these filters. Turn a category back on or raise the budget.'}</div>`}
+    ${sug.length ? `<div class="pad" style="border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px"><span class="sm mut2">${sug.length} items · pay up to ${money0(sc)} · resell ${money0(sr)} ${listRes + sr >= target ? '<span style="color:#5FE6AC">✓ hits the target</span>' : `<span style="color:#F2C063">· ${money0(target - listRes - sr)} short: raise the budget or lower the multiplier</span>`}</span>${owner ? `<button class="btn pri" data-act="plAddAll">Add all to this week’s hunt</button>` : ''}</div>` : ''}</section>
+  <section class="card"><div class="pad" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:10px"><h2>This week’s hunt · ${fmtShort(ws)}–${fmtShort(we)}</h2><span class="sm mut2">${T.length ? `${T.length} targets · ${money0(listRes)} resale · ≈${money0(T.reduce((a, t) => a + plProfit(t), 0))} profit if all hit` : ''}</span></div>
+    ${linkable.length && T.some(t => t.paid == null) ? `<div class="notice" style="margin:0 22px 12px">${ic('box', 18)}<div>${linkable.length} intake${linkable.length === 1 ? '' : 's'} logged this week ${linkable.length === 1 ? 'isn’t' : 'aren’t'} linked to a target yet. Tick a target and pick the intake to link it.</div></div>` : ''}
+    <div class="tblwrap"><table><thead><tr><th>Target</th><th class="r">Pay up to</th><th class="r">Resells for</th><th class="r">Profit</th><th>Status</th><th class="r">Paid</th></tr></thead><tbody>${T.length ? T.map(row).join('') : '<tr><td colspan="6"><div class="empty">Nothing on the hunt yet. Add the suggestions above, or add your own below.</div></td></tr>'}</tbody></table></div>
+    ${owner ? `<div class="pad pladd" style="border-top:1px solid var(--line)"><div class="fld"><label for="pl-n">Item to hunt</label><input class="in" id="pl-n" data-bind="ui.pl.n" value="${esc(U.n || '')}" placeholder="e.g. PS5 Slim Disc 1TB"></div><div class="fld"><label for="pl-b">Pay up to</label><div class="money"><span>$</span><input class="in mono" id="pl-b" inputmode="decimal" data-bind="ui.pl.b" value="${esc(U.b || '')}"></div></div><div class="fld"><label for="pl-r">Resells for</label><div class="money"><span>$</span><input class="in mono" id="pl-r" inputmode="decimal" data-bind="ui.pl.r" value="${esc(U.r || '')}"></div></div><div class="fld"><label for="pl-q">Qty</label><input class="in mono" id="pl-q" inputmode="numeric" data-bind="ui.pl.q" value="${esc(U.q || '1')}"></div><button class="btn" data-act="plOwn">${ic('plus', 14, 2.2)}Add target</button></div>` : ''}</section>
+  <section class="card pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2>The road ahead</h2><div class="sm mut2" style="margin-top:4px">12 weeks, worked out from this week’s budget and multiplier, how fast things sell, the tax %, and how much each owner reinvests.</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">${hit ? `<span class="chip s-prep">✓ ${money0(goal)}/month pace by the week of ${fmtShort(plAddDays(ws, hit.w * 7))}</span>` : `<span class="chip s-proc">Doesn’t reach ${money0(goal)}/month in 12 weeks</span>${owner ? `<button class="btn sm pri" data-act="plToGoal" data-v="${Math.ceil(weekNeed / mult / 10) * 10}">Set budget to hit the goal (${money0(Math.ceil(weekNeed / mult / 10) * 10)}/wk)</button>` : ''}`}</div></div>
+    ${ms.nextBuy < need ? `<div class="notice">${ic('warn', 18)}<div>Buying ${money0(budget)} every week needs about ${money0(need)} of working cash, because items take 1–2 weeks to sell and pay back. Next buy has ${money0(ms.nextBuy)}, so early weeks dip until sales come back in.</div></div>` : ''}
+    <div class="plctl"><label>Sells within 2 weeks <b class="mono">${num(c.st)}%</b><input type="range" min="50" max="100" step="5" value="${num(c.st)}" data-plf="st" ${dis}></label><label class="plsw"><input type="checkbox" data-plf="auto" ${c.auto ? 'checked' : ''} ${dis}> Grow the budget as cash comes back</label><span class="sm mut2">Budget and multiplier come from this week (above). Reinvest % comes from <a href="#/money">Money</a>: ${ms.owners.map(o => `${esc(o.name)} ${o.re}%`).join(' · ')}.</span></div>
+    ${plChart(rows, weekNeed, ws)}
+    <div class="pllg"><span><i style="background:#3DDC97"></i>Weekly resale</span><span><i style="background:#FF2E3B"></i>Weekly buying</span><span><i style="border:1.5px dashed #F2C063"></i>Goal pace</span><span><i style="background:#8EC3FF"></i>Monthly pace ÷ 4.33</span></div>
+    <div class="tblwrap"><table><thead><tr><th>Week of</th><th class="r">Buy</th><th class="r">Resale</th><th class="r">Profit</th><th class="r">Tax</th><th class="r">Back into buying</th><th class="r">Owners can take</th><th class="r">Monthly pace</th></tr></thead><tbody>${rows.map(r => `<tr><td>${fmtShort(plAddDays(ws, r.w * 7))}</td><td class="r mono">${money0(r.buy)}</td><td class="r mono" style="color:#5FE6AC">${money0(r.resale)}</td><td class="r mono">${money0(r.pr)}</td><td class="r mono">${money0(r.tx)}</td><td class="r mono">${money0(r.re)}</td><td class="r mono">${money0(r.wd)}</td><td class="r mono" style="${r.month >= goal ? 'color:#5FE6AC' : ''}">${money0(r.month)}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card pad" style="display:flex;flex-direction:column;gap:10px"><h2>Track record</h2><div class="sm mut2">Each finished week lands here: target vs what you got, and how many of those items have sold.</div>
+    <div class="tblwrap"><table><thead><tr><th>Week</th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Resale target</th><th class="r">Resale won</th><th class="r">Sold</th><th>Result</th></tr></thead><tbody>${hist || `<tr><td colspan="7"><div class="empty">The first row shows up when this week closes on ${fmtShort(we)}.</div></td></tr>`}</tbody></table></div></section>`;
+}
+function plSugNow() { const ws = plWeekStart(), wk = plWeek(ws), T = wk.targets, U = plUI(); const listCost = T.reduce((a, t) => a + (t.paid != null ? num(t.paid) : t.b * t.q), 0), listRes = T.reduce((a, t) => a + t.r * t.q, 0);
+  return wk.budget - listCost > 0 && wk.budget * wk.mult - listRes > 0 ? plSuggest(wk.budget - listCost, new Set(U.skip || []), new Set(U.filt || []), U.fast, U.seed, new Set(T.map(t => t.id))) : []; }
 if ((window.VAULT_CONFIG || {}).test) window.__vault = { S, moneyState, moneyCfg, moneyDeadlines };   // test hook, off in real configs
 /* NOTIFICATIONS (Web Push). On iPhone this works once the Vault is added to the Home Screen and opened from
    there (iOS 16.4+). Each person turns it on per device; the server sends sales, payouts, deadlines, returns. */
@@ -1363,12 +1573,12 @@ function deviceName() { const u = navigator.userAgent; return /iPhone/.test(u) ?
 
 function dashMoneyStrip() {
   const st = moneyState();
-  const parts = [['tax', 'Tax'], ['run', 'Costs'], ['float', 'eBay float'], ['acq', 'Next buy']].map(([k, l]) => { const b = st.buckets.find(x => x.key === k) || { have: 0, need: 0 }; return { l, pct: b.need > 0 ? Math.min(100, b.have / b.need * 100) : (k === 'acq' ? 0 : 100), full: b.need > 0 ? b.have >= b.need - 0.005 : k !== 'acq', have: b.have, need: b.need, w: k === 'run' ? 0.5 : k === 'tax' ? 1 : 1.6 }; });
-  const short = parts.find(p => !p.full);
+  const parts = [['tax', 'Tax'], ['run', 'Costs'], ['float', 'eBay float'], ['acq', 'Next buy']].map(([k, l]) => { const b = st.buckets.find(x => x.key === k) || { have: 0, need: 0 }; return { l, pct: k === 'acq' ? (b.have > 0 ? 100 : 0) : b.need > 0 ? Math.min(100, b.have / b.need * 100) : 100, full: k === 'acq' ? b.have > 0 : b.need > 0 ? b.have >= b.need - 0.005 : true, have: b.have, need: b.need, w: k === 'run' ? 0.5 : k === 'tax' ? 1 : 1.6 }; });
+  const short = parts.find(p => !p.full && p.l !== 'Next buy');
   return `<a href="#/money" class="card dpay" style="color:inherit;text-decoration:none">
     <div class="dpay-h"><span class="mut" style="font-size:14px">${st.locked ? 'Payouts in' : 'Withdrawable'}</span> <b class="mono" style="color:${st.locked ? '#F2C063' : '#5FE6AC'}">${money0(st.locked ? st.short.gap : st.withdrawable)}</b></div>
     <div class="dpay-bar" role="img" aria-label="${parts.map(p => `${p.l} ${p.full ? 'full' : Math.round(p.pct) + '%'}`).join(', ')}">${parts.map(p => `<span style="flex:${p.w}"><i style="width:${p.pct}%;background:${p.full ? '#3DDC97' : '#F2C063'}"></i><em>${p.l}${p.full ? ' ✓' : ''}</em></span>`).join('')}</div>
-    <div class="sm mut2">${st.locked ? (short ? (short.need ? `${esc(short.l)} jar ${money0(short.have)} of ${money0(short.need)}` : `Set the ${esc(short.l.toLowerCase())} budget on the Money page`) : '') : `${money0(st.withdrawable / moneyPeople().length)} each if paid out`}</div></a>`;
+    <div class="sm mut2">${st.locked ? (short ? (short.need ? `${esc(short.l)} jar ${money0(short.have)} of ${money0(short.need)}` : `Set the ${esc(short.l.toLowerCase())} budget on the Money page`) : '') : `${st.owners.map(o => esc(o.name) + ' ' + money0(o.take)).join(' · ')} can take`}</div></a>`;
 }
 
 /* Unsold profit, counted the way the stock really is:
@@ -4344,6 +4554,33 @@ const ACT = {
     }
     if (n) { toast(`Added ${n} tasks.`); logAct('SYS', 'added the admin starter checklist', 'ADMIN', '', n + ' tasks'); }
   },
+  // ── Money: owners ──
+  moneyRec: async () => { await saveMoney({ floatMin: 600, floatTarget: 600, cushionMonths: 1 }); logAct('SYS', 'set the eBay float to $600 and the cushion to 1 month', ''); toast('Float $600 · cushion 1 month.'); },
+  moneyDraw: async el => { const k = el.dataset.k, amt = +num(S.ui.money['draw_' + k]).toFixed(2); if (!(amt > 0)) return toast('Type the amount that was taken.', 'err'); const nm = ownerName(k);
+    if (!await confirmBox({ title: `Record ${money(amt)} taken by ${nm}?`, body: `It’s logged in Bookkeeping as an Owner payout and comes off ${nm}’s half only. Only record money that has actually left the business.`, ok: 'Record it' })) return;
+    const tx = await nextCode('TX'); await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: `Withdrawal · ${nm}`, amount: -amt, category: 'Owner payout', method: 'Transfer', by: S.owner, owner: k, payee: nm, ref: '', link: '', tags: 'payout', notes: '', createdAt: nowISO() }), tx);
+    S.ui.money['draw_' + k] = ''; logAct('SYS', `recorded a withdrawal by ${nm}`, tx, money(amt)); toast(`${money(amt)} recorded for ${nm}.`); },
+  moneyOwnerPay: async el => { const k = el.dataset.k, st = moneyState(), o = st.owners.find(x => x.k === k); if (!o || st.locked || o.take < 1) return; const amt = +o.take.toFixed(2);
+    if (!await confirmBox({ title: `Log ${money(amt)} paid to ${o.name}?`, body: 'Only do this once the money has actually been sent. It’s logged in Bookkeeping as an Owner payout.', ok: 'Log payout' })) return;
+    const tx = await nextCode('TX'); await write(() => ref('txs/' + tx).set({ code: tx, date: localISO(), desc: `Payout · ${o.name}`, amount: -amt, category: 'Owner payout', method: 'Transfer', by: S.owner, owner: k, payee: o.name, ref: '', link: '', tags: 'payout', notes: '', createdAt: nowISO() }), tx);
+    logAct('SYS', `paid out to ${o.name}`, tx, money(amt)); toast('Payout logged.'); },
+  // ── Planner ──
+  plTick: el => { const i = +el.dataset.i, ws = plWeekStart(), T = plWeek(ws).targets.slice(), t = T[i]; if (!t) return; const U = plUI();
+    if (t.paid != null) { T[i] = { ...t, paid: null, vr: null }; savePlWeek(ws, { targets: T }); return; }
+    U.edit = U.edit === i ? null : i; U.pay = String(t.b * t.q); render(); },
+  plPay: el => { const i = +el.dataset.i, ws = plWeekStart(), T = plWeek(ws).targets.slice(), U = plUI(); if (!T[i]) return; const v = num(U.pay); if (!(v >= 0)) return;
+    T[i] = { ...T[i], paid: +v.toFixed(2) }; U.edit = null; savePlWeek(ws, { targets: T }); logAct('SYS', 'got a planner target', '', T[i].n, money(v)); toast('Got it · Pot 1 down, Pot 2 up.'); },
+  plDel: el => { const ws = plWeekStart(), T = plWeek(ws).targets.slice(); T.splice(+el.dataset.i, 1); savePlWeek(ws, { targets: T }); },
+  plMult: el => { savePlWeek(plWeekStart(), { mult: num(el.dataset.v) }); savePlanner({ mult: num(el.dataset.v) }); },
+  plFilt: el => { const U = plUI(), v = el.dataset.v, f = new Set(U.filt || []); f.has(v) ? f.delete(v) : f.add(v); U.filt = [...f]; render(); },
+  plFast: () => { const U = plUI(); U.fast = !U.fast; render(); },
+  plShuffle: () => { const U = plUI(); U.seed = (U.seed || 0) + 1; U.skip = []; render(); },
+  plSkip: el => { const U = plUI(); U.skip = (U.skip || []).concat(el.dataset.v); render(); },
+  plAdd: el => { const p = plPool().find(x => x.id === el.dataset.v); if (!p) return; const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat({ id: p.id, n: p.n, c: p.c, b: p.b, r: p.r, q: 1, d: p.d, src: p.src, paid: null }) }); toast('Added to this week’s hunt.'); },
+  plAddAll: () => { const sug = plSugNow(); if (!sug.length) return; const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat(sug.map(p => ({ id: p.id, n: p.n, c: p.c, b: p.b, r: p.r, q: 1, d: p.d, src: p.src, paid: null }))) }); logAct('SYS', `added ${sug.length} targets to the planner`, ''); toast(`Added ${sug.length} targets.`); },
+  plOwn: () => { const U = plUI(), n = String(U.n || '').trim(), b = num(U.b), r = num(U.r), q = Math.max(1, Math.round(num(U.q) || 1)); if (!n || !(b > 0) || !(r > 0)) return toast('Add a name, a max price and a resale price.', 'err');
+    const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat({ id: 'own-' + Date.now().toString(36), n, c: 'Your pick', b, r, q, src: '', paid: null }) }); U.n = U.b = U.r = ''; U.q = '1'; },
+  plToGoal: el => { savePlWeek(plWeekStart(), { budget: num(el.dataset.v) }); },
   moneyDone: el => { const m = moneyCfg(); saveMoney({ done: { ...(m.done || {}), [el.dataset.key]: localISO() } }); logAct('SYS', 'marked deadline done', '', el.dataset.key); },
   roundAdd: async el => { const v = num(el.dataset.v); if (!(v > 0)) return; const m = moneyCfg(); const rs = roundState();
     if (!await confirmBox({ title: `Move ${money(v)} into round ${rs.n}?`, body: 'It becomes ready to spend on stock. It only uses money that is free after the tax jar, running costs and the float are covered.', ok: 'Move it' })) return;
@@ -4909,6 +5146,7 @@ document.addEventListener('input', ev => {
   }
   if (el.dataset.ifield) { (S.ui.edit[el.dataset.code] = S.ui.edit[el.dataset.code] || {})[el.dataset.ifield] = el.value; if (el.dataset.ifield !== 'status') autoStatus(el.dataset.code, 'proc', 'started working on'); }
   if (el.dataset.genedit) genDraftOf(el.dataset.code)[el.dataset.genedit] = el.value;
+  if (el.dataset.mre) { S.ui.money['re_' + el.dataset.mre] = Math.round(num(el.value)); renderSoon(); }
 });
 document.addEventListener('change', ev => {
   const el = ev.target;
@@ -4921,7 +5159,11 @@ document.addEventListener('change', ev => {
   if (el.dataset.sellopt) { const code = el.dataset.code; const it = S.items[code]; if (it) { const so = JSON.parse(JSON.stringify(sellOf(it))); const k = el.dataset.sellopt; const v = el.type === 'checkbox' ? el.checked : (el.value.trim() === '' ? '' : num(el.value));
       if (k.startsWith('bestOffer.')) { so.bestOffer = { ...(so.bestOffer || {}), [k.split('.')[1]]: v }; if (k === 'bestOffer.on' && v && !so.bestOffer.accept && !so.bestOffer.decline) { const d = boDefaults(it); so.bestOffer.accept = d.accept || ''; so.bestOffer.decline = d.decline || ''; } } else so[k] = v;
       write(() => ref('items/' + code).update({ packet: { selling: so }, updatedAt: nowISO() }), code).then(() => logAct('LT', 'changed selling options for', code, it.title, k)).catch(() => {}); } }
-  if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
+  if (el.dataset.mfield) { const k = el.dataset.mfield; const v = k === 'people' || k === 'ownerSince' ? el.value.trim() : num(el.value); saveMoney({ [k]: v }); }
+  if (el.dataset.mre) { const k = el.dataset.mre, v = Math.max(0, Math.min(100, Math.round(num(el.value)))); delete S.ui.money['re_' + k]; saveMoney({ reinvest: { ...(moneyCfg().reinvest || {}), [k]: v } }); logAct('SYS', `set ${ownerName(k)}’s reinvest to ${v}%`, ''); }
+  if (el.dataset.plw) { const v = num(el.value); if (v >= 0) savePlWeek(plWeekStart(), { [el.dataset.plw]: v }); }
+  if (el.dataset.plf) { const k = el.dataset.plf; savePlanner({ [k]: k === 'auto' ? el.checked : num(el.value) }); }
+  if (el.dataset.plink) { const i = +el.dataset.plink, code = el.value; const it = S.items[code]; if (it) { const ws = plWeekStart(), T = plWeek(ws).targets.slice(); if (T[i]) { T[i] = { ...T[i], paid: +num(it.cost).toFixed(2), vr: code }; plUI().edit = null; savePlWeek(ws, { targets: T }); toast(`Linked ${code} · Pot 2 filled.`); } } }
   if (el.dataset.sfield) { const path = el.dataset.sfield; let v = el.value; if (['feePct', 'shipFlat', 'riskPct', 'autoLock', 'offerLow', 'offerFair', 'offerTop'].includes(path)) v = num(v); if (path.includes('.')) { const [a, b] = path.split('.'); saveSetting({ [a]: { ...S.settings[a], [b]: typeof v === 'string' ? v.trim() : v } }); } else saveSetting({ [path]: v }); }
   if (el.dataset.pkqty) { setListingQty(S.items[el.dataset.pkqty], el.value); return; }
   if (el.dataset.pkbox) { const code = el.dataset.code; const cur = ((S.items[code] || {}).packet || {}).package || {}; const v = Math.max(0, num(el.value)); write(() => ref('items/' + code).update({ packet: { package: { ...cur, [el.dataset.pkbox]: v } }, updatedAt: nowISO() }), code); }
