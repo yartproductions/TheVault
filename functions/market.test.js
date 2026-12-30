@@ -143,3 +143,11 @@ test('price lookup can ask for new, used or for-parts listings', () => {
   assert.match(m.ebayFilter('used', '56083'), /^conditions:\{USED\},buyingOptions/);
   assert.match(m.ebayFilter('parts', ''), /^conditionIds:\{7000\}/);
 });
+
+test('hot list: every model has a unique market key and a usable query', () => {
+  const keys = m.HOT_LIST.map(h => m.marketKey(h.title, h.specs, h.condition));
+  assert.ok(m.HOT_LIST.length >= 25);
+  assert.equal(new Set(keys).size, keys.length);
+  for (const k of keys) assert.match(k, /--used$/);
+  for (const h of m.HOT_LIST) assert.ok(m.marketQuery(h.title, h.specs).length >= 6);
+});

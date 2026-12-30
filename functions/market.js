@@ -105,7 +105,25 @@ function ebayChallengeResponse(challengeCode, verificationToken, endpoint) {
   return crypto.createHash('sha256').update(String(challengeCode) + String(verificationToken) + String(endpoint)).digest('hex');
 }
 
-module.exports = { IN_STOCK, condGroup, storageOf, marketQuery, marketKey, ebayCategory, ebayFilter, landedPrice, priceStats, diffListings, weeklyGone, ebayChallengeResponse };
+
+// ── Hot list: popular flips the market collector always tracks, so the Planner can suggest what to go buy,
+// not only things already in stock. category is the Vault category (drives the eBay leaf category).
+const HOT_LIST = [
+  ['PlayStation 5 Slim Disc Console', '1TB', 'Console'], ['PlayStation 5 Digital Edition Console', '', 'Console'], ['PlayStation 4 Pro Console', '1TB', 'Console'],
+  ['Xbox Series X Console', '1TB', 'Console'], ['Xbox Series S Console', '512GB', 'Console'], ['Nintendo Switch OLED Console', '64GB', 'Console'],
+  ['Nintendo Switch Console V2', '32GB', 'Console'], ['Nintendo Switch Lite', '32GB', 'Console'], ['Steam Deck OLED', '512GB', 'Console'],
+  ['Steam Deck LCD', '256GB', 'Console'], ['ASUS ROG Ally Z1 Extreme', '512GB', 'Console'], ['Meta Quest 3', '128GB', 'Console'],
+  ['Meta Quest 2', '128GB', 'Console'], ['Nintendo 3DS XL', '', 'Console'], ['Game Boy Advance SP', '', 'Console'],
+  ['iPad 9th Generation Wi-Fi', '64GB', 'Tablet'], ['iPad 10th Generation Wi-Fi', '64GB', 'Tablet'], ['iPad Air 5th Generation Wi-Fi', '64GB', 'Tablet'],
+  ['iPad mini 6th Generation Wi-Fi', '64GB', 'Tablet'], ['iPad Pro 11 3rd Generation Wi-Fi', '128GB', 'Tablet'],
+  ['MacBook Air M1 2020 8GB', '256GB', 'Laptop'], ['MacBook Air M2 2022 8GB', '256GB', 'Laptop'], ['MacBook Pro 14 M1 Pro 16GB', '512GB', 'Laptop'],
+  ['iPhone 13 Unlocked', '128GB', 'Smartphone'], ['iPhone 14 Pro Unlocked', '128GB', 'Smartphone'],
+  ['NVIDIA GeForce RTX 3060 12GB', '', 'Computer Parts'], ['NVIDIA GeForce RTX 3070 8GB', '', 'Computer Parts'], ['NVIDIA GeForce RTX 3080 10GB', '', 'Computer Parts'],
+  ['AMD Radeon RX 6700 XT 12GB', '', 'Computer Parts'], ['AMD Ryzen 7 5800X3D', '', 'Computer Parts'], ['Samsung 990 PRO NVMe SSD', '2TB', 'Computer Parts'],
+  ['64GB DDR4 ECC RDIMM PC4-2933', '', 'Computer Parts'], ['AirPods Pro 2nd Generation', '', 'Audio'], ['Apple Watch Series 8 GPS 45mm', '', 'Smart Watch'],
+].map(([title, specs, category]) => ({ title, specs, category, condition: 'Good' }));
+
+module.exports = { HOT_LIST, IN_STOCK, condGroup, storageOf, marketQuery, marketKey, ebayCategory, ebayFilter, landedPrice, priceStats, diffListings, weeklyGone, ebayChallengeResponse };
 
 // ── Precise matching to eBay item specifics ──────────────────────
 // Words in a listing title that mean it isn't the device itself (or not a working one).

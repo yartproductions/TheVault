@@ -409,6 +409,8 @@ tr.plgot td{background:#0E1A15}.pl-h{background:var(--emd);color:var(--em2)}
 .plctl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.plctl label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);min-width:200px}.plctl label b{color:var(--tx);font-size:13px}.plctl input[type=range]{accent-color:#FF2E3B}
 .plsw{flex-direction:row!important;align-items:center;gap:8px!important;font-size:13px!important;min-width:0!important}.plsw input{width:18px;height:18px;accent-color:#FF2E3B}
 .plchart{width:100%;height:260px;display:block}
+.plhot{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:0 22px 20px}.plhc{border:1px solid var(--line);background:var(--card2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.plhn{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.plhn b{font-size:14px;line-height:1.3}.plhn .plspd{white-space:nowrap;flex:none}
 /* ByteMarket brand */
 .bm{display:inline-flex;align-items:center;gap:calc(var(--h) * .3)}
 .bm-w{font-family:'Russo One','Inter Tight',sans-serif;font-size:calc(var(--h) * .52);line-height:1;color:var(--tx);letter-spacing:.01em;white-space:nowrap}
@@ -1419,7 +1421,7 @@ function savePlWeek(ws, patch) { const c = plCfg(); const cur = (c.weeks || {})[
   const keys = Object.keys(weeks).sort(); while (keys.length > 26) delete weeks[keys.shift()]; return savePlanner({ weeks }); }
 const plKey = t => String(t || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w && !['the', 'and', 'with', 'for', 'only', 'used', 'new', 'w', 'tested', 'working', 'lot', 'of'].includes(w)).slice(0, 5).join(' ');
 /* Suggestion pool: items you've sold (what you paid, what it sold for, how fast), grouped by a short title key, plus things in stock with a cost and an asking price. */
-function plPool() {
+function plPool(mult = plWeek(plWeekStart()).mult) {
   const g = new Map(), add = (key, o) => { if (!key) return; const x = g.get(key) || { key, n: o.title, c: o.cat, cost: [], price: [], days: [], sold: 0, stock: 0 }; x.cost.push(o.cost); x.price.push(o.price); if (o.days != null) x.days.push(o.days); if (o.sold) x.sold++; else x.stock++; g.set(key, x); };
   for (const i of itemsArr()) {
     const cost = num(i.cost); if (cost <= 0) continue;
@@ -1429,16 +1431,27 @@ function plPool() {
     else if (i.status !== 'arch' && num(i.resale) > 0) add(plKey(i.title), { title: i.title, cat: i.category || 'Other', cost, price: num(i.resale), days: null, sold: false });
   }
   const avg = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
-  return [...g.values()].map(x => { const b = Math.max(1, Math.round(avg(x.cost))), r = Math.round(avg(x.price)), d = x.days.length ? Math.round(avg(x.days)) : 21;
+  return plMarketPool(mult).concat([...g.values()].map(x => { const b = Math.max(1, Math.round(avg(x.cost))), r = Math.round(avg(x.price)), d = x.days.length ? Math.round(avg(x.days)) : 21;
     return { id: x.key, n: x.n.length > 60 ? x.n.slice(0, 58) + '…' : x.n, c: x.c, b, r, q: 1, d, src: x.sold ? `You sold ${x.sold} · ${x.days.length ? 'avg ' + d + ' days' : 'avg ' + money0(r)}` : `In stock · asking ${money0(r)}` }; })
-    .filter(p => p.r * (1 - PL_FEE) > p.b * 1.15);
+    .filter(p => p.r * (1 - PL_FEE) > p.b * 1.15));
 }
-function plSuggest(bud, skip, filt, fast, seed, used) {
-  const cand = plPool().filter(p => !used.has(p.id) && !skip.has(p.id) && (!filt.size || filt.has(p.c)) && (!fast || p.d <= 10)).slice(0, 80);
+/* eBay market models (the hot list plus everything being watched): resale = the low-quartile asking price (a quick-sale price),
+   pay up to = resale ÷ the week's multiplier, speed = weeks to sell what's listed right now at the current sales pace. */
+function plMarketPool(mult) {
+  return Object.values(S.market || {}).filter(d => d.active !== false && d.last && d.last.median > 0).map(d => {
+    const l = d.last, sp = speedOf(d), r = Math.round(l.p25 || l.median * 0.9), b = Math.max(5, Math.floor(r / (mult || 1.75) / 5) * 5);
+    const days = sp.weeks != null ? Math.max(3, Math.min(60, Math.round(sp.weeks * 7))) : 21;
+    const cat = d.hotCategory || ((d.codes || []).map(c => S.items[c] && S.items[c].category).find(Boolean)) || 'Market';
+    return { id: 'mk:' + d.key, n: d.title || d.label || d.key, c: cat, b, r, q: 1, d: days, hot: !!d.hot, perWeek: d.perWeek || 0, listed: l.total || 0, label: sp.label,
+      src: `eBay ${d.perWeek > 0 ? '~' + d.perWeek + ' sell a week · ' : ''}${l.total != null ? l.total + ' listed · ' : ''}median ${money0(l.median)}${d.hot ? ' · hot list' : ''}` };
+  }).filter(p => p.r * (1 - PL_FEE) > p.b * 1.1);
+}
+function plSuggest(bud, skip, filt, fast, seed, used, mult) {
+  const cand = plPool(mult).filter(p => !used.has(p.id) && !skip.has(p.id) && (!filt.size || filt.has(p.c)) && (!fast || p.d <= 10)).slice(0, 80);
   const B = Math.floor(bud); if (B <= 0 || !cand.length) return [];
   const rnd = i => { const x = Math.sin((i + 1) * 9301 + seed * 49297) * 233280; return x - Math.floor(x); };
   const dp = new Float64Array(B + 1), keep = cand.map(() => new Uint8Array(B + 1));
-  cand.forEach((p, i) => { const w = Math.ceil(p.b), v = p.r * (1 + Math.max(-0.3, (21 - p.d) / 60)) * (0.9 + rnd(i) * 0.2); if (w > B) return; for (let x = B; x >= w; x--) if (dp[x - w] + v > dp[x]) { dp[x] = dp[x - w] + v; keep[i][x] = 1; } });
+  cand.forEach((p, i) => { const w = Math.ceil(p.b), v = (p.r * (1 - PL_FEE) - p.b * 0.5) * (1 + Math.max(-0.4, Math.min(0.8, (21 - p.d) / 25))) * (p.hot ? 1.15 : 1) * (0.9 + rnd(i) * 0.2); if (w > B) return; for (let x = B; x >= w; x--) if (dp[x - w] + v > dp[x]) { dp[x] = dp[x - w] + v; keep[i][x] = 1; } });
   const out = []; let x = B; for (let i = cand.length - 1; i >= 0; i--) if (keep[i][x]) { out.push(cand[i]); x -= Math.ceil(cand[i].b); }
   return out.sort((a, b) => b.r - a.r);
 }
@@ -1473,8 +1486,8 @@ function pPlanner() {
   const won = T.filter(t => t.paid != null).reduce((a, t) => a + t.r * t.q, 0), hunt = T.filter(t => t.paid == null).reduce((a, t) => a + t.r * t.q, 0);
   const listCost = spent + planned, listRes = won + hunt;
   const used = new Set(T.map(t => t.id)), skip = new Set(U.skip || []), filt = new Set(U.filt || []);
-  const pool = plPool(), cats = [...new Set(pool.map(p => p.c))].sort();
-  const sug = budget - listCost > 0 && target - listRes > 0 ? plSuggest(budget - listCost, skip, filt, U.fast, U.seed, used) : [];
+  const pool = plPool(mult), cats = [...new Set(pool.map(p => p.c))].sort();
+  const sug = budget - listCost > 0 && target - listRes > 0 ? plSuggest(budget - listCost, skip, filt, U.fast, U.seed, used, mult) : [];
   const sc = sug.reduce((a, p) => a + p.b, 0), sr = sug.reduce((a, p) => a + p.r, 0);
   // pace: sales records (after fees) in the last 90 days, turned back into roughly what buyers paid
   const from = localISO(new Date(Date.now() - 90 * 864e5)); const s90 = Object.values(S.txs).filter(t => t.category === 'Sales' && !isPayoutTx(t) && (t.date || '') >= from).reduce((a, t) => a + num(t.amount), 0);
@@ -1506,7 +1519,14 @@ function pPlanner() {
         <div class="pllg"><span><i style="background:#3DDC97"></i>Won</span><span><i class="hatch g"></i>On the hunt</span><span><i style="border:1.5px dashed #5FE6AC"></i>Goal</span></div>
         <div class="sm mut2">Profit locked in <b class="mono" style="color:#5FE6AC">${money0(T.filter(t => t.paid != null).reduce((a, t) => a + plProfit(t), 0))}</b> · if every target hits <b class="mono" style="color:#5FE6AC">≈${money0(T.reduce((a, t) => a + plProfit(t), 0))}</b></div></div></div></section>
   </div>
-  <section class="card"><div class="pad" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:10px"><div><h2>Suggested hunt</h2><div class="sm mut2" style="margin-top:4px">The mix that fits Pot 1 and resells for the most, from what you’ve sold before and what you have in stock.</div></div>
+  ${(() => { const hotL = pool.filter(p => p.id.startsWith('mk:') && !used.has(p.id)).sort((a, b) => (b.perWeek * (b.r * (1 - PL_FEE) - b.b)) - (a.perWeek * (a.r * (1 - PL_FEE) - a.b)) || a.d - b.d).slice(0, 8);
+    const meta = Object.values(S.market || {}).some(d => d.hot);
+    return `<section class="card"><div class="pad" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:10px"><div><h2>🔥 Hot right now</h2><div class="sm mut2" style="margin-top:4px">What’s selling fastest on eBay for the most profit, from the hot list and the models you watch. Pay-up-to prices are set so each one flips at ${+mult.toFixed(2)}×.</div></div>
+      ${S.mode === 'firebase' ? `<button class="btn sm" data-act="mkRefresh" ${(S.ui.market || {}).busy ? 'disabled' : ''}>${(S.ui.market || {}).busy ? 'Refreshing…' : '↻ Refresh eBay data'}</button>` : ''}</div>
+      ${hotL.length ? `<div class="plhot">${hotL.map(p => `<div class="plhc"><div class="plhn"><b>${esc(p.n)}</b><span class="plspd ${p.d <= 14 ? 'f' : ''}">${esc(p.label)}${p.perWeek > 0 ? ' · ~' + p.perWeek + '/wk' : ''}</span></div><div class="sm mut2">${esc(p.c)} · ${p.listed} listed on eBay</div>
+        <div class="plnums" style="justify-content:space-between"><div style="text-align:left"><small>Pay up to</small><span class="mono">${money0(p.b)}</span></div><div><small>Sells ~</small><span class="mono">${money0(p.r)}</span></div><div><small>Profit</small><span class="mono" style="color:#5FE6AC">${money0(p.r * (1 - PL_FEE) - p.b)}</span></div>${owner ? `<button class="btn sm ic" data-act="plAdd" data-v="${esc(p.id)}" aria-label="Add to the hunt">${ic('plus', 14, 2.2)}</button>` : ''}</div></div>`).join('')}</div>`
+        : `<div class="empty" style="padding:22px">${meta ? 'eBay data for the hot list is still coming in. It updates every 6 hours.' : 'The hot list (consoles, iPads, MacBooks, GPUs and more) starts tracking on the next eBay market refresh, every 6 hours. Hit Refresh eBay data to start it now.'}</div>`}</section>`; })()}
+  <section class="card"><div class="pad" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding-bottom:10px"><div><h2>Suggested hunt</h2><div class="sm mut2" style="margin-top:4px">The mix that fits Pot 1 and resells for the most: hot eBay models, what you’ve sold before, and what you have in stock.</div></div>
     <div class="plfilt">${cats.map(k => `<button class="${filt.has(k) ? 'on' : ''}" data-act="plFilt" data-v="${esc(k)}">${esc(k)}</button>`).join('')}<button class="${U.fast ? 'on' : ''}" data-act="plFast">⚡ Fast sellers</button><button data-act="plShuffle">↻ Shuffle</button></div></div>
     ${sug.length ? sug.map(p => `<div class="plsug"><div style="min-width:0"><b>${esc(p.n)}</b><div class="sm mut2">${esc(p.c)} · ${esc(p.src)} <span class="plspd ${p.d <= 10 ? 'f' : ''}">~${p.d} days to sell</span></div></div>
       <div class="plnums"><div><small>Pay up to</small><span class="mono">${money0(p.b)}</span></div><div><small>Resells</small><span class="mono">${money0(p.r)}</span></div><div><small>Profit</small><span class="mono" style="color:#5FE6AC">${money0(p.r * (1 - PL_FEE) - p.b)}</span></div>
@@ -1528,7 +1548,7 @@ function pPlanner() {
     <div class="tblwrap"><table><thead><tr><th>Week</th><th class="r">Budget</th><th class="r">Spent</th><th class="r">Resale target</th><th class="r">Resale won</th><th class="r">Sold</th><th>Result</th></tr></thead><tbody>${hist || `<tr><td colspan="7"><div class="empty">The first row shows up when this week closes on ${fmtShort(we)}.</div></td></tr>`}</tbody></table></div></section>`;
 }
 function plSugNow() { const ws = plWeekStart(), wk = plWeek(ws), T = wk.targets, U = plUI(); const listCost = T.reduce((a, t) => a + (t.paid != null ? num(t.paid) : t.b * t.q), 0), listRes = T.reduce((a, t) => a + t.r * t.q, 0);
-  return wk.budget - listCost > 0 && wk.budget * wk.mult - listRes > 0 ? plSuggest(wk.budget - listCost, new Set(U.skip || []), new Set(U.filt || []), U.fast, U.seed, new Set(T.map(t => t.id))) : []; }
+  return wk.budget - listCost > 0 && wk.budget * wk.mult - listRes > 0 ? plSuggest(wk.budget - listCost, new Set(U.skip || []), new Set(U.filt || []), U.fast, U.seed, new Set(T.map(t => t.id)), wk.mult) : []; }
 if ((window.VAULT_CONFIG || {}).test) window.__vault = { S, moneyState, moneyCfg, moneyDeadlines };   // test hook, off in real configs
 /* NOTIFICATIONS (Web Push). On iPhone this works once the Vault is added to the Home Screen and opened from
    there (iOS 16.4+). Each person turns it on per device; the server sends sales, payouts, deadlines, returns. */
@@ -4576,7 +4596,7 @@ const ACT = {
   plFast: () => { const U = plUI(); U.fast = !U.fast; render(); },
   plShuffle: () => { const U = plUI(); U.seed = (U.seed || 0) + 1; U.skip = []; render(); },
   plSkip: el => { const U = plUI(); U.skip = (U.skip || []).concat(el.dataset.v); render(); },
-  plAdd: el => { const p = plPool().find(x => x.id === el.dataset.v); if (!p) return; const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat({ id: p.id, n: p.n, c: p.c, b: p.b, r: p.r, q: 1, d: p.d, src: p.src, paid: null }) }); toast('Added to this week’s hunt.'); },
+  plAdd: el => { const p = plPool(plWeek(plWeekStart()).mult).find(x => x.id === el.dataset.v); if (!p) return; const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat({ id: p.id, n: p.n, c: p.c, b: p.b, r: p.r, q: 1, d: p.d, src: p.src, paid: null }) }); toast('Added to this week’s hunt.'); },
   plAddAll: () => { const sug = plSugNow(); if (!sug.length) return; const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat(sug.map(p => ({ id: p.id, n: p.n, c: p.c, b: p.b, r: p.r, q: 1, d: p.d, src: p.src, paid: null }))) }); logAct('SYS', `added ${sug.length} targets to the planner`, ''); toast(`Added ${sug.length} targets.`); },
   plOwn: () => { const U = plUI(), n = String(U.n || '').trim(), b = num(U.b), r = num(U.r), q = Math.max(1, Math.round(num(U.q) || 1)); if (!n || !(b > 0) || !(r > 0)) return toast('Add a name, a max price and a resale price.', 'err');
     const ws = plWeekStart(); savePlWeek(ws, { targets: plWeek(ws).targets.concat({ id: 'own-' + Date.now().toString(36), n, c: 'Your pick', b, r, q, src: '', paid: null }) }); U.n = U.b = U.r = ''; U.q = '1'; },

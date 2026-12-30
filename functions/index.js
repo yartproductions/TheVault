@@ -854,7 +854,8 @@ const market = require('./market');
 const EBAY_VERIFICATION_TOKEN = defineSecret('EBAY_VERIFICATION_TOKEN');
 const EBAY_SECRETS = [EBAY_CLIENT_ID, EBAY_CLIENT_SECRET];
 const EBAY_DELETION_ENDPOINT = 'https://us-east1-obsidian-vault-38dfd.cloudfunctions.net/ebayAccountDeletion';
-const MARKET_MAX_MODELS = 60;
+const MARKET_MAX_MODELS = 60;        // models watched from stock or added by hand
+const MARKET_COLLECT_MAX = 120;      // stock + hand-added + the hot list
 const MARKET_MAX_PAGES = 5; // up to 1,000 listings per model
 const MARKET_HISTORY = 180;
 
@@ -984,6 +985,20 @@ async function refreshAutoWatchlist() {
   await batch.commit();
 }
 
+// Adds the built-in hot list to the watch list once. A hot model someone stopped watching stays stopped.
+async function refreshHotList() {
+  const snap = await db.collection('market').where('hot', '==', true).get();
+  const have = new Set(snap.docs.map(d => d.id));
+  const batch = db.batch(); let n = 0;
+  for (const h of market.HOT_LIST) {
+    const key = market.marketKey(h.title, h.specs, h.condition); if (!key || have.has(key)) continue;
+    const query = market.marketQuery(h.title, h.specs);
+    batch.set(db.doc(`market/${key}`), { key, label: query, query, title: h.title, specs: h.specs, group: market.condGroup(h.condition), hotCategory: h.category, ...(market.ebayCategory(h.category, h.title) ? { category: market.ebayCategory(h.category, h.title) } : {}), hot: true, active: true, addedAt: new Date().toISOString() }, { merge: true }); n++;
+  }
+  if (n) await batch.commit();
+  return n;
+}
+
 async function collectModel(token, ref, doc) {
   const now = new Date().toISOString();
   try {
@@ -1023,11 +1038,11 @@ async function collectModel(token, ref, doc) {
 }
 
 async function collectMarket(onlyKey) {
-  if (!onlyKey) await refreshAutoWatchlist();
+  if (!onlyKey) { await refreshAutoWatchlist(); await refreshHotList().catch(e => writeSyslog('warn', 'ebayMarket', 'Hot list could not be added.', String(e.message || e))); }
   const snap = onlyKey ? await db.collection('market').where('key', '==', onlyKey).get() : await db.collection('market').where('active', '==', true).get();
   const token = await ebayToken();
   const results = [];
-  for (const d of snap.docs.slice(0, MARKET_MAX_MODELS)) results.push(await collectModel(token, d.ref, d.data()));
+  for (const d of snap.docs.slice(0, MARKET_COLLECT_MAX)) results.push(await collectModel(token, d.ref, d.data()));
   const failed = results.filter(r => !r.ok);
   if (failed.length) await writeSyslog('warn', 'ebayMarket', `${failed.length} of ${results.length} eBay model(s) could not be collected.`, failed.map(f => `${f.key}: ${f.error}`).join('\n'));
   await db.doc('meta/market').set({ lastRun: new Date().toISOString(), models: results.length, failed: failed.length }, { merge: true });
@@ -1067,7 +1082,7 @@ exports.ebayMarketWatch = onCall({ secrets: EBAY_SECRETS, timeoutSeconds: 120 },
   const condition = data.condition === 'For Parts' ? 'For Parts' : 'Good';
   const key = market.marketKey(title, data.specs || '', condition);
   const query = market.marketQuery(title, data.specs || '');
-  const count = (await db.collection('market').where('active', '==', true).get()).size;
+  const count = (await db.collection('market').where('active', '==', true).get()).docs.filter(d => !d.data().hot).length;
   if (count >= MARKET_MAX_MODELS) throw new HttpsError('resource-exhausted', `Watching ${MARKET_MAX_MODELS} models already. Remove one first.`);
   const ref = db.doc(`market/${key}`);
   await ref.set({ key, label: query, query, title, specs: String(data.specs || ''), group: market.condGroup(condition), category: market.ebayCategory(String(data.category || ''), title), auto: false, active: true, addedAt: new Date().toISOString() }, { merge: true });
